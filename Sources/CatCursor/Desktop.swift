@@ -13,6 +13,9 @@ final class Desktop: NSObject {
     var readPointer: () -> CGPoint = { NSEvent.mouseLocation }
     /// 現在是否不該顯示（鎖定、睡眠、切到別的使用者）；測試時可換掉
     var isBlocked: () -> Bool = Desktop.sessionBlocked
+    /// 滑鼠在這裡時貓先讓開，只留游標（控制面板畫花紋時，貓會擋住要畫的地方）
+    var aside: (CGPoint) -> Bool = { _ in false }
+    private(set) var away = false
     let cursor = DesktopCursor()
     /// 只在游標藏著的時候監看
     private let watchdog = DesktopGuard()
@@ -87,7 +90,7 @@ final class Desktop: NSObject {
         guard let d = CGSessionCopyCurrentDictionary() as? [String: Any] else { return false }
         return d["CGSSessionScreenIsLocked"] as? Bool == true || d["kCGSSessionOnConsoleKey"] as? Bool == false
     }
-    private func front() { catWindow.orderFrontRegardless(); markerWindow.orderFrontRegardless() }
+    private func front() { if !away { catWindow.orderFrontRegardless() }; markerWindow.orderFrontRegardless() }
 
     private func resume() {
         guard suspended else { return }
@@ -134,6 +137,9 @@ final class Desktop: NSObject {
         i.dt = Float(min(0.1, max(0.001, now - lastTime))); lastTime = max(now, lastTime)
         i.busy = cursor.kind == .busy
         let touched = gather(&i)
+        let off = aside(i.pointer)
+        if off { i.left = false; i.right = false; i.middle = false; i.scroll = 0 }
+        if off != away { away = off; redraw = true; if off { catWindow.orderOut(nil) } else if !suspended { front() } }
         let f = brain.update(i)
         if touched || f.active { lastActive = now }
 
@@ -145,7 +151,7 @@ final class Desktop: NSObject {
             lastDraw = now; redraw = false
             let c = Rig.canvasCenter
             catWindow.place(center: CGPoint(x: f.root.x + CGFloat(c.x) * scale, y: f.root.y + CGFloat(c.y) * scale), side: catSide)
-            drawCat(f, now)
+            if !away { drawCat(f, now) }
         }
         drawMarker(f, at: i.pointer)
         CATransaction.commit()

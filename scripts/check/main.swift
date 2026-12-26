@@ -143,6 +143,13 @@ if only == "all" || only == "false" {
     } }
 }
 if only == "all" || only == "react" {
+    // 往上走會背對，停下 3 秒後才轉回看得到臉的方向；中途再動一下要重新算
+    for (name, dx, dy) in [("正上", 0.0, 200.0), ("左上", -80, 190), ("右上", 80, 190)] {
+        let q = Run(); q.go(0.3); q.line(dx, dy, 0.6); let t0 = q.f.time; var back: Double?
+        q.go(5, each: { o, f in if back == nil, sin(o.yaw) < 0 { back = f.time - t0 } })
+        check(back.map { (2.9...3.6).contains($0) } ?? false, "\(name)停下後 \(back.map { String(format: "%.2f", $0) } ?? "沒有轉回來") 秒轉回來")
+    }
+    do { let q = Run(); q.go(0.3); q.line(0, 200, 0.6); q.go(2.5); q.line(0, 40, 0.15); q.go(2.5); let still = sin(q.out.yaw) > 0; q.go(1.5); check(still && sin(q.out.yaw) < 0, "中途再往上走，重新算 3 秒") }
     print("== 打斷與反應")
     var late: [String] = []
     for m in Mode.allCases where ![.move, .pawL].contains(m) { let q = Run(); q.go(0.3); q.b.play(m); q.go(0.7)

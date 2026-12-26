@@ -15,7 +15,7 @@
 | 左下 | 選貓、「＋」新增。三隻以上只放貓臉。四隻以內全部看得到；更多時用箭頭或滾輪捲動，或把視窗拉寬 |
 | 分頁「試試動作」 | 14 個動作貼紙，點了大貓和桌面的貓一起做；大小（50–200%）、點擊記號、特效、休息。右上角換語言 |
 | 分頁「調整體型」 | 4 種一鍵體型、11 條滑桿。見 [04_rig.md](04_rig.md) |
-| 分頁「調整毛色」 | 選要改的顏色 → 常見毛色、色碼或三條滑桿；開關花色；匯出、改名、刪除 |
+| 分頁「調整毛色」 | 選要改的顏色 → 常見毛色、色碼或三條滑桿；用畫筆畫花紋（[12_paint_coat.md](12_paint_coat.md)）；開關花色；匯出、改名、刪除 |
 | 按「＋」之後 | 右邊換成基本毛色清單、名字、新增、匯入、取消。毛色資料見 [05_base_coats.md](05_base_coats.md) |
 | 第一次打開 | 右邊直接是「做你的第一隻貓」，見下一節 |
 | 選單列 | 換貓、暫停、打開面板、語言、結束 |
@@ -57,6 +57,7 @@ app 不附任何貓。`CatLibrary` 發現一隻都沒有時：
 | `PanelView.swift` | 版面、分頁切換、選貓、新增／改名／刪除的流程、「試試動作」頁 |
 | `PanelShape.swift` | 「調整體型」頁、一鍵體型 `PanelPreset`、鈕扣滑桿 |
 | `PanelCoat.swift` | 「調整毛色」頁、常見毛色 `CatPalette`、顏色滑桿、輸入框 |
+| `PanelPaint.swift` | 畫花紋：畫布的滑鼠操作、筆的圓圈、工具 |
 | `PanelNewCat.swift` | 選基本毛色、貓排捲動 `CatStrip`、錯誤訊息 |
 | `PanelStage.swift` | 大貓的動作、轉向、鏡頭；全部縮圖的快取 `PanelArt` |
 | `PanelMotion.swift` | 動作貼紙清單：名稱、觸發方式、演多久、縮圖取哪一刻 |
@@ -78,14 +79,14 @@ app 不附任何貓。`CatLibrary` 發現一隻都沒有時：
 
 - 貓的清單在 `CatLibrary`，新增、改名、刪除後走同樣的路。
 - 畫貓一律用 `settings.dressed(cat)`，它會套上改過的毛色和體型。
-- 改體型用 `settings.reshape`，改顏色用 `settings.paint`，開關花色用 `settings.flip`。跟原本一樣的值會自動拿掉，不留紀錄。這三個都要傳**還沒套設定**的 `cat`。
+- 改體型用 `settings.reshape`，改顏色用 `settings.paint`，開關花色用 `settings.flip`，畫花紋用 `settings.draw`。跟原本一樣的值會自動拿掉，不留紀錄。這四個都要傳**還沒套設定**的 `cat`。
 - 試播動作是例外：直接呼叫 `play` → `brain.play()`，暫停時只有大貓會動。
 
 ## 什麼時候重畫
 
 | 東西 | 存在哪 | 什麼時候重畫 |
 |---|---|---|
-| 花紋貼圖 | `Renderer.coats` | 顏色或花色開關變了，一次約 12–16 ms |
+| 花紋貼圖 | `Renderer.coats` | 顏色、花色開關或畫的花紋變了。全部重畫約 12–16 ms；只有畫的變了就只重畫那幾個部位 |
 | 貓臉、動作貼紙 | `PanelArt` | `Coat.style` 變了（體型、毛色、花色開關、眼鼻耳與毛線色） |
 | 一鍵體型貼紙 | `PanelArt` | 毛色變了；跟目前體型無關 |
 | 基本毛色縮圖 | `PanelArt` | 每次開面板畫一次，一張一張補上 |
@@ -140,7 +141,7 @@ swift build -c release
 .build/release/CatCursor --cats cats --panel-shot preview/panel.png
 ```
 
-不開視窗，輸出 14 張到 `preview/`，檔名結尾 `-dark` 是深色模式，加 `--lang en` 可以換語言：`cats/` 每隻貓的動作頁、`-shape` 體型頁、`-coat` 毛色頁、`panel-new` 新增頁、`panel-welcome` 第一次打開的引導、`panel-calico-coat` 新增的三花。
+不開視窗，輸出 18 張到 `preview/`，檔名結尾 `-dark` 是深色模式，加 `--lang en` 可以換語言：`cats/` 每隻貓的動作頁、`-shape` 體型頁、`-coat` 毛色頁、`panel-new` 新增頁、`panel-welcome` 第一次打開的引導、`panel-calico-coat` 新增的三花、`panel-paint` 畫花紋、`panel-paint-head` 拉近看頭。
 
 截圖工具畫不出 Metal 圖層、系統輸入框和 AppKit 元件，所以 `still` 為真時會換成靜態的圖或文字。新元件用到這些時也要處理 `still`。
 
@@ -162,6 +163,7 @@ scripts/check/panel.sh coat strip    # 只跑這兩項
 | `strip` | 四隻全部看得到、拉寬看到更多；很多隻時的箭頭、滾輪、＋、Esc | `testCoat.swift` |
 | `window` | 選單列選單、開關視窗、拉大小、記憶體 | `testWindow.swift` |
 | `colors` | 改色能完整還原、花色轉得到、文字對比、縮圖快取 | `testColour.swift` |
+| `paint`、`brush` | 用畫筆畫花紋：整個操作流程；筆畫的位置準不準 | `testPaint.swift` |
 | `fit`、`play` | 各種體型做每個動作，大貓都不超出預覽區 | `testFit.swift` |
 
 檔案都在 `scripts/check/panel/`，共用工具在 `bench.swift`。
@@ -181,6 +183,6 @@ scripts/check/panel.sh coat strip    # 只跑這兩項
 
 - 拉大視窗時，右邊的紙不會變寬，也不會放大，多出來的高度留白。
 - 名字最多 16 字，超過只留前 16 字（12/26 從 12 放寬，英文、西班牙文的毛色名稱比較長）。
-- 沒有復原（⌘Z 只對輸入框有效），只能恢復原本的顏色或體型。
+- 只有畫花紋可以復原（⌘Z）。調顏色和體型沒有，只能恢復原本的樣子。
 - `scripts/check.sh` 不含面板。改完面板要另外跑 `scripts/check/panel.sh`，再照上面的清單手動試。
 - 用 Tab 走到滑桿時，方向鍵有作用，但系統的輔助功能不知道焦點在滑桿上，VoiceOver 可能不會念。

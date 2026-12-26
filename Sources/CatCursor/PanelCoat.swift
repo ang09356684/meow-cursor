@@ -37,11 +37,15 @@ extension Settings {
         var e = coatEdits[cat.id] ?? CoatEdit(); change(&e)
         e.colors = e.colors.filter { $0.value.uppercased() != cat.color($0.key).uppercased() }
         if let h = e.hidden, Set(h) == Set(cat.hidden ?? []) { e.hidden = nil }
+        if e.painted?.isEmpty == true { e.painted = nil }
         let next = e.isEmpty ? nil : e
         if coatEdits[cat.id] != next { coatEdits[cat.id] = next }
     }
     /// hex 是 nil 就還原這個顏色
     func paint(_ cat: Coat, _ id: String, _ hex: String?) { edit(cat) { $0.colors[id] = hex } }
+    /// 換掉所有用畫筆畫的花紋
+    func draw(_ cat: Coat, _ painted: [Coat.Shape]) { edit(cat) { $0.painted = painted } }
+    func painted(_ cat: Coat) -> [Coat.Shape] { coatEdits[cat.id]?.painted ?? [] }
     func flip(_ cat: Coat, _ group: String) {
         edit(cat) { e in
             var h = e.hidden ?? cat.hidden ?? []
@@ -102,12 +106,17 @@ final class Throttle: ObservableObject {
 
 // MARK: - 頁面
 
+enum PaintStep { case start, undo, clear, done }
+
 struct CoatPage: View {
     /// 還沒套設定的貓
     let cat: Coat, mine: Bool, removable: Bool
     @ObservedObject var settings: Settings
     /// 正在拖顏色滑桿；這時候主題色和小圖先不動
     @Binding var dragging: Bool
+    /// 正在畫花紋時拿的筆
+    @Binding var brush: PaintBrush?
+    let undoable: Bool, paint: (PaintStep) -> Void
     let turn: (PanelFacing) -> Void, rename: (String) -> Void, remove: () -> Void, export: () -> Void
     var still = false
     /// 正在改哪個顏色
@@ -116,15 +125,22 @@ struct CoatPage: View {
     @Environment(\.panelTheme) private var theme
 
     var body: some View {
-        let now = settings.dressed(cat), swatches = cat.swatches
-        let part = swatches.first { $0.id == picked } ?? swatches.first { $0.id == "main" } ?? swatches[0]
+        let now = settings.dressed(cat), swatches = brush == nil ? now.swatches : cat.inks
+        let part = swatches.first { $0.id == brush?.color ?? picked } ?? swatches.first { $0.id == "main" } ?? swatches[0]
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 0) { ForEach(swatches) { patch($0, now: now, on: $0.id == part.id).frame(maxWidth: .infinity) } }
+            HStack(spacing: 0) { ForEach(swatches) { patch($0, now: now, on: $0.id == part.id, tight: swatches.count > 8).frame(maxWidth: .infinity) } }
             ToneEditor(part: part, hex: now.color(part.id).uppercased(), home: cat.color(part.id).uppercased(), dragging: $dragging, pen: pen, still: still) { settings.paint(cat, part.id, $0) }
                 .id(cat.id + part.id).padding(.top, PanelGap.s)
-            // 照片描的貓和白貓沒有可以開關的花色，整區不顯示
-            if !cat.groups.isEmpty { seam; parts(now) }
-            if mine {
+            seam
+            if brush != nil {
+                PaintTools(brush: Binding { brush ?? PaintBrush() } set: { brush = $0 }, ink: Coat.rgb(now.color(part.id)), undoable: undoable, clearable: !settings.painted(cat).isEmpty,
+                           undo: { paint(.undo) }, clear: { paint(.clear) }, done: { paint(.done) })
+            } else {
+                PaintIntro { pen.flush(); paint(.start) }
+                // 照片描的貓和白貓沒有可以開關的花色，整區不顯示
+                if !cat.groups.isEmpty { parts(now).padding(.top, PanelGap.xs) }
+            }
+            if mine, brush == nil {
                 Spacer(minLength: 0)
                 CatOwner(name: cat.name, removable: removable, still: still, rename: rename, remove: remove, export: export).id(cat.id)
             }
@@ -139,16 +155,16 @@ struct CoatPage: View {
 
     // MARK: 選要改的顏色
 
-    private func patch(_ s: Coat.Swatch, now: Coat, on: Bool) -> some View {
+    private func patch(_ s: Coat.Swatch, now: Coat, on: Bool, tight: Bool) -> some View {
         let hex = now.color(s.id), changed = hex.uppercased() != cat.color(s.id).uppercased()
-        let go = { pen.flush(); picked = s.id; if ["eye", "nose", "earInner", "smudge"].contains(s.id) { turn(.front) } }
+        let go = { pen.flush(); if brush != nil { brush?.color = s.id; return }; picked = s.id; if ["eye", "nose", "earInner", "smudge"].contains(s.id) { turn(.front) } }
         return Button(action: go) {
             VStack(spacing: PanelGap.xs) {
                 FabricPatch(color: Coat.rgb(hex)).frame(width: 42, height: 36)
                     .overlay(alignment: .topTrailing) { if changed { Circle().fill(Color(theme.ink)).stroke(Color(theme.page), lineWidth: 1.5).frame(width: 8, height: 8).padding(3) } }
                 Text(s.title).font(PanelType.note.weight(on ? .semibold : .regular)).lineLimit(1).minimumScaleFactor(0.75)
             }
-            .padding(.vertical, 7).padding(.horizontal, 8)
+            .padding(.vertical, 7).padding(.horizontal, tight ? 4 : 8)
             .overlay(YarnLoop(shown: on))
         }
         .buttonStyle(StickerStyle()).keyOperable(go)

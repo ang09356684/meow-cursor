@@ -30,6 +30,7 @@ final class ControlPanel: NSObject, NSWindowDelegate, NSMenuDelegate {
     private let library: CatLibrary, renderer: Renderer, settings: Settings, play: (Mode) -> Void
     private var cats: [Coat] { library.cats }
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+    private weak var stage: PanelStage?
     private var window: NSWindow?, input: PanelInput?, bag = Set<AnyCancellable>(), faces: [String: (style: Coat.Style, image: NSImage)] = [:]
 
     init(library: CatLibrary, renderer: Renderer, settings: Settings, play: @escaping (Mode) -> Void) {
@@ -64,7 +65,7 @@ final class ControlPanel: NSObject, NSWindowDelegate, NSMenuDelegate {
             // 第一次打開直接進引導，先幫他選好一種
             let first = library.starter.map { _ in CatDraft(template: CatLibrary.firstPick.id) }
             let stage = PanelStage(coat: first?.coat.borrowed("panel-draft") ?? settings.dressed(cat)), input = PanelInput()
-            stage.asleep = settings.paused
+            stage.asleep = settings.paused; self.stage = stage
             let view = PanelView(library: library, art: PanelArt(renderer: renderer), settings: settings, stage: stage, play: play, draft: first).environmentObject(input)
             let w = NSWindow(contentRect: CGRect(origin: .zero, size: PanelView.size), styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                              backing: .buffered, defer: false)
@@ -81,6 +82,9 @@ final class ControlPanel: NSObject, NSWindowDelegate, NSMenuDelegate {
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
     }
+
+    /// 螢幕上這一點是不是正在畫花紋的畫布
+    func painting(at p: CGPoint) -> Bool { stage?.canvas?.covers(p) ?? false }
 
     /// 在 Finder 連按兩下貓咪檔
     func take(_ files: [URL]) { show(); input?.files = files }
@@ -146,7 +150,8 @@ final class ControlPanel: NSObject, NSWindowDelegate, NSMenuDelegate {
 
     /// 把面板畫成 PNG，不開視窗。path 是 a/b.png 時輸出：
     /// a/b-<貓>.png 與 -dark（動作頁）、第一隻的 -shape 與第二隻的 -shape-dark（體型頁）、第一隻的 -coat 與 -coat-dark（毛色頁）、
-    /// a/b-new.png 與 -dark（選毛色）、a/b-welcome.png 與 -dark（第一次打開的引導）、a/b-calico-coat.png 與 -dark（新增的三花，改過顏色並關掉一塊）。
+    /// a/b-new.png 與 -dark（選毛色）、a/b-welcome.png 與 -dark（第一次打開的引導）、a/b-calico-coat.png 與 -dark（新增的三花，改過顏色並關掉一塊）、
+    /// a/b-paint.png 與 -dark（畫花紋）、a/b-paint-head.png 與 -dark（拉近看頭）。
     /// path 以 .iconset 結尾時改成輸出 app 圖示（scripts/build.sh 用）。
     static func snapshot(cats: [Coat], renderer: Renderer, to path: String) {
         _ = NSApplication.shared
@@ -176,6 +181,25 @@ final class ControlPanel: NSObject, NSWindowDelegate, NSMenuDelegate {
             for dark in [false, true] {
                 save(calico, .coat, "calico-coat", dark: dark) { $0.paint(calico, "orange", "#B4682B"); $0.flip(calico, calico.groups[0]) }
             }
+            guard let white = CoatTemplates.all.first(where: { $0.id == "white" }), let plain = try? library.add(white, name: "麻糬") else { return }
+            for look in [PaintBrush.Look.whole, .head] { for dark in [false, true] {
+                let s = Settings(store: nil), stage = PanelStage(coat: plain), head = look == .head; s.catID = plain.id
+                stage.drag((head ? -0.35 : -1.05) - stage.yaw, dt: 0); stage.brush = PaintBrush(color: head ? "orange" : "dark", look: look); for _ in 0..<240 { stage.step(1 / 60) }
+                scribble(s, plain, stage); stage.past = [[]]; stage.coat = s.dressed(plain).borrowed("panel-paint")
+                let out = "\(stem)-paint\(head ? "-head" : "")\(dark ? "-dark" : "").png"
+                if let im = image(library: library, art: art, settings: s, stage: stage, dark: dark, page: .coat) { Preview.write(im, out); print(out) }
+            } }
+        }
+    }
+    /// 截圖用：在白貓身上畫幾筆。位置是離骨架上那一點多遠
+    @MainActor private static func scribble(_ s: Settings, _ c: Coat, _ stage: PanelStage) {
+        let rig = PanelArt.rig(stage.shown, stage.pose, yaw: stage.yaw, center: V2(0, 0), span: 2, px: 800, ink: 0, border: 0, time: 0), skin = CoatSkin(rig), back = rig.screen(7), head = rig.headScreen
+        let strokes: [(String, Float, [V2])] = [("dark", 0.05, [back + V2(-0.06, 0.05), back + V2(0.08, 0.06)]), ("orange", 0.045, [back + V2(-0.02, -0.03), back + V2(0.06, -0.02)]),
+                                                ("orange", 0.05, [head + V2(0.10, 0.17), head + V2(0.12, 0.10)]), ("dark", 0.02, [head + V2(-0.04, 0.17), head + V2(-0.03, 0.10)])]
+        for (color, r, path) in strokes {
+            var k = CoatPaint.Stroke(color: color), last: V2?
+            for p in path { k.drag(skin, from: last, to: p, radius: r); last = p }
+            s.draw(c, CoatPaint.add(k, to: s.painted(c)))
         }
     }
     @MainActor static func image(library: CatLibrary, art: PanelArt, settings: Settings, stage: PanelStage, dark: Bool, page: PanelPage = .actions,

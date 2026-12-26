@@ -15,6 +15,12 @@ struct Rig {
     /// 世界座標（x 右、y 遠、z 高）投影到螢幕
     static func project(_ w: V3) -> V2 { V2(w.x, w.y * sinB + w.z * cosB) }
 
+    /// 第 i 個骨架點在螢幕上的位置（相對腳底，單位）
+    func screen(_ i: Int) -> V2 {
+        func v(_ i: Int) -> V3 { V3(uniforms[i].x, uniforms[i].y, uniforms[i].z) }
+        return Rig.project(simd_float3x3(v(2), v(3), v(4)).transpose * (v(i) - v(5)))
+    }
+
     static func ik(_ s: V3, _ p: V3, _ l1: Float, _ l2: Float, _ bend: V3) -> V3 {
         let d = p - s, len = max(simd_length(d), 1e-4), dir = d / len
         if len >= (l1 + l2) * 0.999 { return s + d * (l1 / (l1 + l2)) }

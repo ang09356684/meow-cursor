@@ -25,6 +25,7 @@
 - `Shader.swift`：SDF 光線行進；膠囊與球平滑融合成身體，畫花紋、臉、外框、陰影。
 - `L10n.swift`＋`locales/`：六種語言的介面文字，見 `10_languages.md`。
 - `CatFile.swift`：匯出、匯入貓咪檔，見 `11_share_cats.md`。
+- `CoatSkin.swift`、`CoatPaint.swift`、`PanelPaint.swift`：用畫筆改花紋，見 `12_paint_coat.md`。`CoatSkin` 用跟 `Shader.swift` 一樣的公式算滑鼠點在哪，**改身體形狀時兩邊要一起改**。
 - `ReadmeArt.swift`＋`scripts/readme.sh`：README 的動畫和截圖。改了貓、動作或面板之後跑一次。
 - `cats/`：墨墨和橘子，開發和測試用的範例貓，**不會打包進 app**。
 - `my-cats/`：作者自己的四隻貓：黑糖、粉圓、芝麻、湯圓。截圖和圖示用的是黑糖和粉圓。**不會打包進 app**，連按兩下檔案才會加進去。
@@ -52,7 +53,7 @@
 - `legFL/FR/HL/HR`：[0 大腿根、1 腳掌；角度 0 外側、90 前、-90 後、180 內側]
 - `earL/earR`：[0 根部、1 尖端；-1 內側緣、+1 外側緣]
 - `tail`：[0 根部、1 尖端；不用]
-- `pts` 是封閉輪廓，`line`＋`width` 是線條；由上往下依序畫，後面蓋前面；`clip: true` 只畫在主色塊上；`fur` 是毛邊程度。
+- `pts` 是封閉輪廓，`line`＋`width` 是線條；由上往下依序畫，後面蓋前面；`clip: true` 只畫在主色塊上；`fur` 是毛邊程度。`brush: true` 是畫筆畫的，位置可以超出上面的範圍，用來畫圓頭（屁股、胸口、大腿根、腳掌），見 `12_paint_coat.md` 第 4 節；手寫花紋時不要加。
 
 **外型（全部的貓共用，在 `Rig.swift` 與 `Shader.swift`）**：大頭、楔形臉（下巴窄、口鼻往前突）、折成 V 形的大耳殼（任何角度都有寬度）、身體與腿偏修長。脖子在 `Rig.swift` 依「胸口到頭」的方向多拉長 0.045，姿勢檔裡的 `head` 是拉長前的位置；`girth` 變大（縮成球）時自動不拉。
 

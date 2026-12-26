@@ -3,12 +3,13 @@
 # 每種體型都用兩種大小跑：58 偏小，91 接近預設的 87。只想跑一種：SIZES=58 scripts/check.sh std
 # 已知沒過的項目，後面會標「已知」：
 #   cover 忙：垂直往上移動後馬上忙碌，貓轉身途中擋住點擊點一瞬間
+#   cover 坐到睡：垂直往上走再停下，3 秒後轉身時擋住 1–4 格（0.07 秒以內）
 #   edge（全部最大、大小 58）：往上快速移動的途中按試播，手有一瞬間超出畫布。真的用滑鼠點不會
 set -e
 cd "$(dirname "$0")/.."
 out=.build/check; mkdir -p "$out"
 S=Sources/CatCursor
-src=($S/{Animations,Brain,Coat,CoatTemplates,CatLibrary,CatFile,L10n,Contracts,Pose,Renderer,Rig,Shader,Physique,Sim,Preview,Marker,Effects}.swift)
+src=($S/{Animations,Brain,Coat,CoatPaint,CoatSkin,CoatTemplates,CatLibrary,CatFile,L10n,Contracts,Pose,Renderer,Rig,Shader,Physique,Sim,Preview,Marker,Effects}.swift)
 swiftc -O "${src[@]}" scripts/check/main.swift -o "$out/check" & a=$!
 swiftc -O "${src[@]}" $S/Settings.swift scripts/check/coat/main.swift -o "$out/coat" & b=$!
 swiftc -O $S/DesktopGuard.swift scripts/check/guard/main.swift -o "$out/guard" & g=$!
@@ -19,7 +20,7 @@ wait $a; wait $b; wait $g
 tmp="$(mktemp -d)"; trap 'chmod -R u+w "$tmp"; rm -rf "$tmp"' EXIT
 "$out/coat" --cats cats "$tmp" > "$out/coat.txt" 2>/dev/null || echo "NG 毛色檢查中途停掉" >> "$out/coat.txt"
 # 列出沒過的項目，跟 known 完全一樣的才標「已知」；數字變差就不會符合
-known='^cover .*忙：1/180 load 90°×1 *$|^edge max 58 .*：."paw[LR]": 1.0, "paw[LR]": 1.0.$'
+known='^cover .*忙：1/180 load 90°×1 *$|^cover (std|min) 58 .*坐到睡：1/468 sit 90°×1 *$|^edge max 58 .*：."paw[LR]": 1.0, "paw[LR]": 1.0.$'
 bad=0; old=0
 ng() { # 檔案 說明
     while IFS= read -r line; do

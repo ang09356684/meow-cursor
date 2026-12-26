@@ -173,12 +173,47 @@ final class PanelStage: ObservableObject {
     @Published private(set) var playing: Mode?
     @Published private(set) var facing: PanelFacing?
     /// 要畫的貓（已套上體型）。換貓直接換，只改體型時會慢慢變過去。
-    var coat: Coat { didSet { if coat.id != oldValue.id { settle() } } }
+    var coat: Coat { didSet { wet = []; if coat.id != oldValue.id { settle() } } }
     private(set) var shape = Physique()
     /// 取景：放不下時才拉遠、抬高
     private(set) var frame = Framing.home
-    var span: Float { frame.span }
-    var center: V2 { frame.center }
+    var span: Float { lerp(frame.span, close.span, near) }
+    var center: V2 { frame.center + (close.at - frame.center) * near }
+
+    // MARK: 畫花紋
+
+    /// 現在拿的筆；nil 是沒有在畫
+    @Published var brush: PaintBrush? {
+        didSet {
+            if (brush == nil) != (oldValue == nil) { blend(); playing = nil; clock = 0; wet = []; past = [] } else if brush?.size != oldValue?.size { sample = 1.2 }
+        }
+    }
+    /// 正在畫、還沒放開的這一筆
+    var wet: [Coat.Shape] = []
+    /// 每畫一筆之前的樣子，復原用
+    @Published var past: [[Coat.Shape]] = []
+    /// 畫完一筆、畫滿了
+    var finish: ((CoatPaint.Stroke) -> Void)?, full: (() -> Void)?
+    /// 還要在畫布中間示範粗細幾秒
+    private(set) var sample: Float = 0
+    weak var canvas: PaintCanvas?
+    /// 拉近看：0 是整隻，1 是只看 close 那一塊
+    private var near: Float = 0, close = (at: V2(0, 0.5), span: Float(1))
+    /// 拉近時畫布上緣讓給貓名、下緣讓給角度按鈕，少用這兩段
+    static let lid: Float = 16, trim: Float = 34
+
+    private func zoom(_ dt: Float) {
+        let look = brush?.look ?? .whole
+        if look != .whole {
+            let rig = Rig(pose: pose, yaw: yaw, coat: shown, pixels: V2(1, 1), unitsPerPixel: 1, ink: 0, border: 0, time: 0), h = max(1, shape.head)
+            var to = look == .head ? (at: rig.headScreen + V2(0, 0.06 * h), span: 0.86 * h) : (at: rig.screen(7) - V2(0, 0.07), span: Float(1.02) * max(1, shape.girth, shape.length))
+            to.at.y -= (Self.trim - Self.lid) / 2 / Framing.side * to.span
+            let k = near < 0.01 ? 1 : 1 - exp(-dt * 12)
+            close = (close.at + (to.at - close.at) * k, lerp(close.span, to.span, k))
+        }
+        let goal: Float = look == .whole ? 0 : 1
+        near = abs(goal - near) < 0.002 ? goal : lerp(near, goal, 1 - exp(-dt * 11))
+    }
     /// 暫停時預覽裡的貓在睡覺
     var asleep = false { didSet { if asleep != oldValue { blend(); clock = 0 } } }
     static let restYaw: Float = -1.05
@@ -192,11 +227,11 @@ final class PanelStage: ObservableObject {
     init(coat: Coat) { self.coat = coat; pose = PanelMotion.pose(.move, t: 0, time: 0); settle() }
 
     /// 這一幀實際要畫的貓
-    var shown: Coat { var c = coat; c.physique = shape; return c }
+    var shown: Coat { var c = coat; c.physique = shape; c.shapes += wet; return c }
     /// 體型直接到位
     func settle() { shape = coat.homePhysique; frame = goal; framing = false }
-    private var mode: Mode { playing ?? (asleep ? .sleep : .move) }
-    private var goal: Framing { Framing.fit(PanelStage.reach(shown, playing == nil && !asleep ? PanelMotion.idle : PanelMotion.action(mode) ?? PanelMotion.idle)) }
+    private var mode: Mode { brush != nil ? .move : playing ?? (asleep ? .sleep : .move) }
+    private var goal: Framing { Framing.fit(PanelStage.reach(shown, mode == .move ? PanelMotion.idle : PanelMotion.action(mode) ?? PanelMotion.idle)) }
     private var framing = false
     private var morphing: Bool { shape != coat.homePhysique || framing }
     private func morph(_ dt: Float) {
@@ -255,7 +290,7 @@ final class PanelStage: ObservableObject {
     func play(_ m: Mode) { blend(); clock = 0; playing = m }
 
     /// 正在轉或正在演，需要高更新率
-    var lively: Bool { playing != nil || morphing || held || aim != nil || abs(spin) > 0.02 || since < 0.24 }
+    var lively: Bool { !wet.isEmpty || (near > 0 && near < 1) || playing != nil || morphing || held || aim != nil || abs(spin) > 0.02 || since < 0.24 }
 
     func turn(to f: PanelFacing) { aim = f.yaw; spin = 0 }
     func grab() { held = true; spin = 0; aim = nil }
@@ -263,6 +298,8 @@ final class PanelStage: ObservableObject {
         yaw = PanelStage.wrap(yaw + dx); spin = dt > 0 ? min(12, max(-12, dx / dt)) : 0; note()
     }
     func release() { held = false }
+    /// 停住，開始畫
+    func hold() { spin = 0; aim = nil }
     private func note() { let f = PanelFacing.nearest(yaw); if f != facing { facing = f } }
 
     func step(_ dt: Float) {
@@ -272,7 +309,7 @@ final class PanelStage: ObservableObject {
         let mode = mode
         if time > blinkAt + 0.16 { blinkAt = time + 1.8 + 2.6 * abs(sin(time * 12.9)) }
         let blink = bump((time - blinkAt) / 0.16)
-        let target = PanelMotion.pose(mode, t: clock, time: time, blink: blink)
+        let target = brush != nil ? PanelMotion.posing(yaw: yaw) : PanelMotion.pose(mode, t: clock, time: time, blink: blink)
         pose = since < 0.24 ? Pose.mix(from, target, smooth(0, 0.24, since)) : target
         reframe(dt)
         effect = PanelMotion.effect(mode).map { Effect(kind: $0, t: clock) }
@@ -284,6 +321,7 @@ final class PanelStage: ObservableObject {
         } else if !held, abs(spin) > 0.02 {
             yaw = PanelStage.wrap(yaw + spin * dt); spin *= exp(-dt * 5); note()
         }
+        sample = max(0, sample - dt); zoom(dt)
     }
     /// 毛線球在螢幕上的位置（相對腳底，單位）與滾動角
     var ball: (at: V2, angle: Float)? {
@@ -311,6 +349,7 @@ final class CatStageView: NSView {
     /// 有沒有在畫（測試用）
     var isRunning: Bool { link.map { !$0.isPaused } ?? false }
     private(set) var frames = 0
+    private(set) var canvas: PaintCanvas!
 
     init(renderer: Renderer, stage: PanelStage) {
         self.renderer = renderer; self.stage = stage
@@ -321,17 +360,32 @@ final class CatStageView: NSView {
         ballLayer.isHidden = true; fxLayer.zPosition = 2
         [ballLayer, catLayer, fxLayer].forEach { layer?.addSublayer($0) }
         setAccessibilityElement(false)
+        canvas = PaintCanvas(self, stage); stage.canvas = canvas
     }
     required init?(coder: NSCoder) { fatalError() }
     deinit { link?.invalidate(); watching.forEach(NotificationCenter.default.removeObserver) }
 
     override var mouseDownCanMoveWindow: Bool { false }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-    override func mouseDown(with e: NSEvent) { stage.grab(); lastDrag = e.timestamp }
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas(); trackingAreas.forEach(removeTrackingArea)
+        addTrackingArea(NSTrackingArea(rect: .zero, options: [.activeAlways, .inVisibleRect, .mouseEnteredAndExited, .mouseMoved], owner: self))
+    }
+    override func mouseEntered(with e: NSEvent) { canvas.enter(true); canvas.follow(e) }
+    override func mouseMoved(with e: NSEvent) { canvas.enter(true); canvas.follow(e) }
+    override func mouseExited(with e: NSEvent) { canvas.enter(false) }
+    /// 畫花紋時兩指左右滑也能轉
+    override func scrollWheel(with e: NSEvent) {
+        guard stage.brush != nil, !canvas.busy else { return super.scrollWheel(with: e) }
+        stage.hold(); stage.drag(Float(e.scrollingDeltaX) * 0.012, dt: 0)
+    }
+    override func mouseDown(with e: NSEvent) { if !canvas.down(e) { stage.grab(); lastDrag = e.timestamp } }
     override func mouseDragged(with e: NSEvent) {
+        if canvas.busy { return canvas.drag(e) }
         stage.drag(Float(e.deltaX) * 0.012, dt: Float(e.timestamp - lastDrag)); lastDrag = e.timestamp
     }
     override func mouseUp(with e: NSEvent) {
+        if canvas.busy { return canvas.up() }
         // 停住才放手就不要再滑出去
         if e.timestamp - lastDrag > 0.08 { stage.drag(0, dt: 1) }
         stage.release()
@@ -387,6 +441,7 @@ final class CatStageView: NSView {
         let rig = PanelArt.rig(coat, stage.pose, yaw: stage.yaw, center: stage.center, span: stage.span,
                                px: Float(catLayer.drawableSize.width), ink: 0.011, border: 0.026, time: stage.time)
         renderer.draw(rig, coat: coat, layer: catLayer)
+        canvas.rig = rig; canvas.tick()
         CATransaction.begin(); CATransaction.setDisableActions(true)
         if let b = stage.ball {
             let d = CGFloat(PanelStage.ballRadius) * 2 * unit

@@ -147,6 +147,21 @@
 "on" = "オン";
 "off" = "オフ";
 
+/* 畫花紋 */
+"paint" = "模様を描く";
+"paint.note" = "ブラシで猫に直接描いて、好きな場所に模様をつけられます。";
+"paint.start" = "描く";
+"paint.hint" = "左の猫に直接描けます。猫の横をドラッグすると向きが変わります。";
+"paint.size" = "太さ";
+"paint.view" = "見る場所";
+"paint.view.whole" = "全身";
+"paint.view.head" = "頭";
+"paint.view.body" = "体";
+"paint.undo" = "元に戻す";
+"paint.clear" = "描いた模様を消す";
+"paint.done" = "完了";
+"paint.full" = "これ以上は描けません。先に少し消してください。";
+
 /* 第一次打開的引導 */
 "welcome" = "最初のねこを作ろう";
 "welcome.hint" = "近い毛色を選んで名前を付けると、ポインタになります。あとで変えられます。";

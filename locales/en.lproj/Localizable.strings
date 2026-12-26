@@ -147,6 +147,21 @@
 "on" = "On";
 "off" = "Off";
 
+/* 畫花紋 */
+"paint" = "Paint";
+"paint.note" = "Paint right on the cat to put markings anywhere.";
+"paint.start" = "Start painting";
+"paint.hint" = "Paint on the cat on the left. Drag beside it to turn it.";
+"paint.size" = "Brush size";
+"paint.view" = "View";
+"paint.view.whole" = "Whole cat";
+"paint.view.head" = "Head";
+"paint.view.body" = "Body";
+"paint.undo" = "Undo";
+"paint.clear" = "Clear paint";
+"paint.done" = "Done";
+"paint.full" = "There’s no room for more paint. Clear some first.";
+
 /* 第一次打開的引導 */
 "welcome" = "Make your first cat";
 "welcome.hint" = "Pick the closest coat and give it a name. It becomes your pointer.";

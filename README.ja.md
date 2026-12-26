@@ -9,7 +9,7 @@ Mac のマウスポインタが、動くねこになります。ねこは赤い�
 ![三毛猫がデスクトップを歩き、ボタンを押し、毛糸玉を転がし、目を回す様子](docs/images/readme/hero.gif)
 
 - 動きは 14 種類。移動、クリック、ドラッグ、スクロール、音量の変更に反応します。
-- 基本の毛色は 13 種類。色や模様を一つずつ変えられ、体型も調整できます。
+- 基本の毛色は 13 種類。色を変えたり、ブラシで猫に直接模様を描いたりできます。体型も調整できます。
 - 写真から自分のねこを作れます。ねこをファイルに保存して、友だちに渡すこともできます。
 - ネットワークには接続せず、システムの権限も必要ありません。
 - 日本語、英語、繁体字中国語、タイ語、韓国語、スペイン語に対応し、システムの言語に合わせて表示します。
@@ -89,7 +89,7 @@ Mac のマウスポインタが、動くねこになります。ねこは赤い�
 <td align="center"><img src="docs/images/readme/panel/ja-shape.jpg" width="410" alt="体型"><br><b>体型</b><br>プリセット 4 種類とスライダー 11 本</td>
 </tr>
 <tr>
-<td align="center"><img src="docs/images/readme/panel/ja-coat.jpg" width="410" alt="毛色"><br><b>毛色</b><br>色の変更、模様の切り替え、書き出し</td>
+<td align="center"><img src="docs/images/readme/panel/ja-coat.jpg" width="410" alt="毛色"><br><b>毛色</b><br>色の変更、模様を描く、書き出し</td>
 <td align="center"><img src="docs/images/readme/panel/ja-new.jpg" width="410" alt="ねこを追加"><br><b>ねこを追加</b><br>毛色と名前を選ぶか、ファイルを読み込む</td>
 </tr>
 </table>

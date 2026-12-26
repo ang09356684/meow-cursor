@@ -290,6 +290,8 @@ final class Brain {
         return D2(Double(x), Double(y))
     }
 
+    /// 停下幾秒後轉回斜前方，看得到臉
+    static let lookAway = 3.0
     private func updateYaw(_ dt: Float) {
         // 指標拖著繩子走，繩子的方向就是朝向
         var rope = pointer - tailEnd
@@ -306,7 +308,8 @@ final class Brain {
         }
         let quarter: Float = facingRight ? -50 : -130
         switch mode {
-        case .move where idle < 1.1, .pawL, .pawR, .meow: break
+        case .move where idle < Brain.lookAway, .pawL, .pawR, .meow: break
+        case .sit where idle < Brain.lookAway && playing == nil: break // 坐下比轉身早，先背對著坐
         case .drag: if sin(yawTarget) > 0.52 { yawTarget = (facingRight ? 30 : 150) * .pi / 180 }
         case .both: yawTarget = (facingRight ? -72 : -108) * .pi / 180 // 轉向觀眾，兩隻手才都看得到
         case .roll: yawTarget = (facingRight ? -40 : -140) * .pi / 180

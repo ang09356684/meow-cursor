@@ -9,7 +9,7 @@
 ![三花貓在桌面上走路、按按鈕、推毛線球、被晃暈](docs/images/readme/hero.gif)
 
 - 14 種動作，跟著你移動、點擊、拖曳、捲動、調音量而變。
-- 13 種基本毛色，每一塊斑和每個顏色都能改，體型也能調。
+- 13 種基本毛色，每個顏色都能改，也可以拿畫筆直接在貓身上畫花紋，體型也能調。
 - 可以用照片做出自己的貓，也可以把貓存成檔案傳給朋友。
 - 不連網路，也不需要任何系統權限。
 - 介面有繁體中文、英文、日文、泰文、韓文、西班牙文，預設跟著系統。
@@ -89,7 +89,7 @@
 <td align="center"><img src="docs/images/readme/panel/zh-Hant-shape.jpg" width="410" alt="調整體型"><br><b>調整體型</b><br>4 種一鍵體型，11 條滑桿</td>
 </tr>
 <tr>
-<td align="center"><img src="docs/images/readme/panel/zh-Hant-coat.jpg" width="410" alt="調整毛色"><br><b>調整毛色</b><br>改顏色、開關花色、匯出</td>
+<td align="center"><img src="docs/images/readme/panel/zh-Hant-coat.jpg" width="410" alt="調整毛色"><br><b>調整毛色</b><br>改顏色、畫花紋、匯出</td>
 <td align="center"><img src="docs/images/readme/panel/zh-Hant-new.jpg" width="410" alt="新增貓咪"><br><b>新增貓咪</b><br>選毛色、取名字，或匯入別人的貓</td>
 </tr>
 </table>

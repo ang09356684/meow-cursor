@@ -15,6 +15,7 @@ final class AppController: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ n: Notification) {
         apply(); _ = panel
+        desktop.aside = { [weak self] in self?.panel.painting(at: $0) ?? false }
         // 用 DispatchQueue：RunLoop.main 在開選單、拖曳控制項時會延後
         library.objectWillChange.receive(on: DispatchQueue.main).sink { [weak self] in self?.apply() }.store(in: &bag)
         settings.objectWillChange.receive(on: DispatchQueue.main).sink { [weak self] in self?.apply() }.store(in: &bag)

@@ -147,6 +147,21 @@
 "on" = "Sí";
 "off" = "No";
 
+/* 畫花紋 */
+"paint" = "Pintar";
+"paint.note" = "Pinta directamente sobre el gato y pon manchas donde quieras.";
+"paint.start" = "Empezar";
+"paint.hint" = "Pinta sobre el gato de la izquierda. Arrastra a su lado para girarlo.";
+"paint.size" = "Grosor";
+"paint.view" = "Ver";
+"paint.view.whole" = "Todo";
+"paint.view.head" = "Cabeza";
+"paint.view.body" = "Cuerpo";
+"paint.undo" = "Deshacer";
+"paint.clear" = "Borrar pintura";
+"paint.done" = "Listo";
+"paint.full" = "Ya no cabe más pintura. Borra un poco primero.";
+
 /* 第一次打開的引導 */
 "welcome" = "Crea tu primer gato";
 "welcome.hint" = "Elige el pelaje más parecido y ponle nombre. Será tu puntero.";

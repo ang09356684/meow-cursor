@@ -48,7 +48,7 @@ try {
     $took = Measure-Until { $next = Get-Guard; $next -and $next.Id -ne $guard.Id -and (Test-Log $mainLog "guard ready, process $($next.Id)") }
     Write-Result 'guard ended by force: another one takes over' ($took -lt 2) $took
 
-    $second = Start-Process "$bin\MeowCursor.exe" -ArgumentList '--test-keep-cursor' -PassThru
+    $second = Start-Process "$bin\MeowCursor.exe" -ArgumentList '--test-keep-cursor', '--test-data', "`"$data`"" -PassThru
     $took = Measure-Until { Test-Log $mainLog "\[$($second.Id)\] start, cursor restored = True" }
     Write-Result 'second start restores the cursor before anything else' ($took -lt 3) $took
     Stop-Process -Id $second.Id -Force -ErrorAction SilentlyContinue

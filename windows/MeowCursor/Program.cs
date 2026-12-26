@@ -15,10 +15,10 @@ internal static class Program
         // First of all, even when another copy is running: that copy may be stuck with the cursor hidden.
         // A healthy copy hides it again within half a second.
         Log.Write($"start, cursor restored = {SystemCursor.Restore()}");
-        using var instance = new SingleInstance();
+        using var instance = new SingleInstance(isTest: options.DataFolder is not null);
         if (!instance.IsFirst)
         {
-            if (SingleInstance.Send(files)) return 0;
+            if (instance.Send(files)) return 0;
             var texts = new Texts(SystemLanguage.Current);
             MessageBox.Show(texts["win.running"], texts["app.name"], MessageBoxButton.OK, MessageBoxImage.Information);
             return 1;

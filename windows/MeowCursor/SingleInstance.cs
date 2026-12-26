@@ -18,15 +18,17 @@ internal sealed class SingleInstance : IDisposable
     private static readonly TimeSpan TellWithin = TimeSpan.FromSeconds(3);
     private const PipeOptions Options = PipeOptions.CurrentUserOnly | PipeOptions.Asynchronous;
 
-    /// <summary>The same user can be signed in twice, with a pointer in each session.</summary>
-    private static readonly string PipeOfSession = $"{PipeName}.{Process.GetCurrentProcess().SessionId}";
-
     private readonly Mutex mutex;
+    private readonly string pipeName;
     private readonly CancellationTokenSource stop = new();
 
-    public SingleInstance()
+    /// <param name="isTest">A test with its own settings never talks to the copy the user is using.</param>
+    public SingleInstance(bool isTest)
     {
-        mutex = new Mutex(initiallyOwned: true, MutexName, out var isFirst);
+        var suffix = isTest ? ".Test" : "";
+        // The same user can be signed in twice, with a pointer in each session.
+        pipeName = $"{PipeName}.{Process.GetCurrentProcess().SessionId}{suffix}";
+        mutex = new Mutex(initiallyOwned: true, MutexName + suffix, out var isFirst);
         IsFirst = isFirst;
     }
 
@@ -38,11 +40,11 @@ internal sealed class SingleInstance : IDisposable
     public void Listen() => _ = Task.Run(ListenAsync);
 
     /// <summary>False when the first one does not answer.</summary>
-    public static bool Send(IReadOnlyList<string> files)
+    public bool Send(IReadOnlyList<string> files)
     {
         try
         {
-            using var pipe = new NamedPipeClientStream(".", PipeOfSession, PipeDirection.Out, PipeOptions.CurrentUserOnly);
+            using var pipe = new NamedPipeClientStream(".", pipeName, PipeDirection.Out, PipeOptions.CurrentUserOnly);
             pipe.Connect(AnswerWithinMs);
             // The user started this copy, so only this one may bring a window to the front. Hand that right over.
             PInvoke.AllowSetForegroundWindow(AnyProgram);
@@ -81,7 +83,7 @@ internal sealed class SingleInstance : IDisposable
         {
             try
             {
-                await using var pipe = new NamedPipeServerStream(PipeOfSession, PipeDirection.In, 1, PipeTransmissionMode.Byte, Options);
+                await using var pipe = new NamedPipeServerStream(pipeName, PipeDirection.In, 1, PipeTransmissionMode.Byte, Options);
                 await pipe.WaitForConnectionAsync(stop.Token);
                 Opened?.Invoke(await ReadAsync(pipe));
             }

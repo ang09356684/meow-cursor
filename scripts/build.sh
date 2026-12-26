@@ -1,0 +1,65 @@
+#!/bin/bash
+# 編譯並打包成 dist/CatCursor.app。可重複執行，不安裝、不啟動 app。
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+VERSION="0.1.0"
+APP="$ROOT/dist/CatCursor.app"
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/catcursor.XXXXXX")"
+trap 'rm -rf "$WORK"' EXIT
+
+echo "1/5 編譯"
+swift build -c release --package-path "$ROOT"
+BIN="$(swift build -c release --package-path "$ROOT" --show-bin-path)/CatCursor"
+
+echo "2/5 組裝"
+NEW="$WORK/CatCursor.app"
+mkdir -p "$NEW/Contents/MacOS" "$NEW/Contents/Resources/cats"
+cp "$BIN" "$NEW/Contents/MacOS/CatCursor"
+cp "$ROOT"/cats/*.json "$NEW/Contents/Resources/cats/"
+cat > "$NEW/Contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key><string>zh-Hant</string>
+	<key>CFBundleDisplayName</key><string>貓滑鼠指標</string>
+	<key>CFBundleExecutable</key><string>CatCursor</string>
+	<key>CFBundleIconFile</key><string>AppIcon</string>
+	<key>CFBundleIdentifier</key><string>local.catcursor</string>
+	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+	<key>CFBundleName</key><string>CatCursor</string>
+	<key>CFBundlePackageType</key><string>APPL</string>
+	<key>CFBundleShortVersionString</key><string>$VERSION</string>
+	<key>CFBundleVersion</key><string>$VERSION</string>
+	<key>LSApplicationCategoryType</key><string>public.app-category.entertainment</string>
+	<key>LSMinimumSystemVersion</key><string>14.0</string>
+	<key>LSUIElement</key><true/>
+	<key>NSHighResolutionCapable</key><true/>
+	<key>NSPrincipalClass</key><string>NSApplication</string>
+</dict>
+</plist>
+PLIST
+plutil -lint -s "$NEW/Contents/Info.plist"
+
+echo "3/5 圖示"
+"$BIN" --cats "$ROOT/cats" --panel-shot "$WORK/AppIcon.iconset"
+iconutil -c icns "$WORK/AppIcon.iconset" -o "$NEW/Contents/Resources/AppIcon.icns"
+
+echo "4/5 簽章"
+xattr -cr "$NEW"
+codesign --force --sign - "$NEW"
+codesign --verify --strict "$NEW"
+
+echo "5/5 檢查 bundle 讀得到自己的貓"
+(cd / && "$NEW/Contents/MacOS/CatCursor" --panel-shot "$WORK/check/panel.png" >/dev/null)
+for f in "$ROOT"/cats/*.json; do
+	id="$(plutil -extract id raw -o - "$f")"
+	[ -s "$WORK/check/panel-$id.png" ] || { echo "bundle 裡找不到 $id" >&2; exit 1; }
+done
+
+# 全部成功才換掉舊的
+mkdir -p "$ROOT/dist"
+rm -rf "$APP"
+ditto "$NEW" "$APP"
+echo "完成：$APP"

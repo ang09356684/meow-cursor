@@ -1,0 +1,6 @@
+.build/
+dist/
+preview/
+.DS_Store
+simout/
+cats/*-check/

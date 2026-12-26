@@ -1,0 +1,269 @@
+import simd
+
+/// 11 種互動，加上休息時的幾個小動作。
+enum Mode: String, CaseIterable {
+    case move, pawL, pawR, both, drag, load, roll, meow, purr, dizzy
+    case sit, groom, lie, sleep, stretch
+}
+
+/// 動作函式需要知道的外部狀況。
+struct AnimContext {
+    var time: Float = 0          // 全域時間（呼吸、尾巴）
+    var gait: Float = 0          // 步態相位，1 = 走完一個循環
+    var run: Float = 0           // 0 走、1 跑
+    var moving: Float = 0        // 0 站著、1 正在移動
+    var spin: Float = 0          // 滾動時累積的翻滾角
+    var target = V3(0.55, 0, 0.1) // 點擊位置換算到貓座標
+    var press: Float = 0         // 按住時 1，放開回 0
+    var blink: Float = 0
+    /// 觀眾看到的是貓的哪一側：1 左側、-1 右側。尾巴、側躺、理毛都朝那側做，才看得到
+    var side: Float = 1
+}
+
+enum Anim {
+    static let pawZ: Float = 0.045
+
+    static func stand(_ c: AnimContext) -> Pose {
+        var p = Pose()
+        let br = sin(c.time * 2.2)
+        p.hip = V3(-0.25, 0, 0.385 + br * 0.003)
+        p.chest = V3(0.15, 0, 0.40 + br * 0.006)
+        p.head = V3(0.31, 0, 0.66 + br * 0.007)
+        p.pawFL = V3(0.18, 0.075, pawZ); p.pawFR = V3(0.18, -0.075, pawZ)
+        p.pawHL = V3(-0.27, 0.085, pawZ); p.pawHR = V3(-0.27, -0.085, pawZ)
+        p.tailPitch = 0.75 + sin(c.time * 1.3) * 0.06
+        p.tailCurl = 0.10 + sin(c.time * 1.3 + 0.8) * 0.05
+        p.tailYaw = sin(c.time * 1.7) * 0.12
+        p.tailYawCurl = sin(c.time * 1.7 - 0.7) * 0.08
+        p.eyeOpen = 1 - c.blink
+        return p
+    }
+
+    static func move(_ c: AnimContext) -> Pose {
+        let s = stand(c)
+        guard c.moving > 0.001 else { return s }
+        return Pose.mix(s, Pose.mix(walk(c, s), run(c, s), c.run), c.moving)
+    }
+
+    private static func foot(_ phase: Float, stride: Float, lift: Float, stance: Float) -> (Float, Float) {
+        let f = phase - floor(phase)
+        if f < stance { return (lerp(stride, -stride, f / stance), 0) }
+        let k = (f - stance) / (1 - stance)
+        return (lerp(-stride, stride, k * k * (3 - 2 * k)), sin(k * .pi) * lift)
+    }
+
+    private static func walk(_ c: AnimContext, _ s: Pose) -> Pose {
+        var p = s
+        func step(_ base: V3, _ off: Float) -> V3 {
+            let (x, z) = foot(c.gait + off, stride: 0.125, lift: 0.085, stance: 0.6)
+            return base + V3(x, 0, z)
+        }
+        p.pawHL = step(s.pawHL, 0); p.pawFL = step(s.pawFL, 0.25)
+        p.pawHR = step(s.pawHR, 0.5); p.pawFR = step(s.pawFR, 0.75)
+        let a = c.gait * tau
+        p.hip += V3(0, sin(a) * 0.012, cos(a * 2) * 0.010)
+        p.chest += V3(0, -sin(a) * 0.012, cos(a * 2 + 1.2) * 0.010)
+        p.head += V3(cos(a * 2) * 0.008, -sin(a) * 0.006, cos(a * 2 + 1.6) * 0.012 - 0.01)
+        p.tailPitch = 0.95; p.tailCurl = 0.09 + sin(a) * 0.03
+        p.tailYaw = sin(a) * 0.16; p.tailYawCurl = sin(a - 0.9) * 0.07
+        return p
+    }
+
+    private static func run(_ c: AnimContext, _ s: Pose) -> Pose {
+        var p = s
+        func step(_ base: V3, _ off: Float) -> V3 {
+            let (x, z) = foot(c.gait + off, stride: 0.23, lift: 0.13, stance: 0.42)
+            return base + V3(x, 0, z)
+        }
+        p.pawHL = step(s.pawHL, 0); p.pawHR = step(s.pawHR, 0.1)
+        p.pawFL = step(s.pawFL, 0.52); p.pawFR = step(s.pawFR, 0.62)
+        let a = c.gait * tau
+        let ext = sin(a + 0.6)
+        p.hip += V3(-0.03 * ext - 0.02, 0, 0.035 * sin(a + 2.2) - 0.03)
+        p.chest += V3(0.05 * ext + 0.02, 0, 0.035 * sin(a - 0.9) - 0.04)
+        p.head += V3(0.05 * ext + 0.07, 0, 0.025 * sin(a - 1.4) - 0.10)
+        p.arch = -0.05 * ext
+        p.lift = max(0, sin(a + 1.2)) * 0.05
+        p.earBack = 0.55
+        p.tailPitch = 0.25 + sin(a) * 0.12; p.tailCurl = 0.03 - sin(a + 0.6) * 0.05
+        p.tailYaw = 0; p.tailYawCurl = 0
+        return p
+    }
+
+    /// 單手拍：先收再打出去，按住不放就一直壓著。目標在高處（背對觀眾時）會站起來搆。
+    static func paw(_ c: AnimContext, t: Float, left: Bool) -> Pose {
+        var p = move(c)
+        let k = smooth(0, 0.06, t) * c.press, side: Float = left ? 1 : -1
+        let up = smooth(0.45, 0.85, c.target.z), low = 1 - up
+        let far = clamp01((c.target.x - 0.45) / 0.3) * low
+        let rest = left ? p.pawFL : p.pawFR, other = left ? p.pawFR : p.pawFL
+        p.hip = simd_mix(p.hip, V3(-0.12, 0, 0.32), V3(repeating: up * k)) + V3(0.03 * far, 0, 0.01 * low) * k
+        p.chest = simd_mix(p.chest, V3(0.05, 0, 0.62), V3(repeating: up * k)) + V3(0.05 + 0.05 * far, side * 0.01, -0.03 - 0.04 * far) * (k * low)
+        p.head = simd_mix(p.head, V3(0.06, -side * 0.05, 0.84), V3(repeating: up * k)) + V3(0.05 + 0.03 * far, -side * 0.03, -0.05 - 0.03 * far) * (k * low)
+        let hit = rest + (c.target - rest) * k + V3(-0.02, 0, 0.10) * bump(t / 0.09)
+        let idle = simd_mix(other, V3(0.20, -side * 0.08, 0.50), V3(repeating: up * k))
+        if left { p.pawFL = hit; p.pawFR = idle } else { p.pawFR = hit; p.pawFL = idle }
+        p.pin = k
+        p.headYaw = side * 0.10 * k; p.headPitch = (0.25 * up - 0.12 * low) * k; p.headRoll = -side * 0.06 * k
+        p.tailPitch = lerp(p.tailPitch, 0.25, up * k); p.tailCurl = 0.10 + sin(t * 16) * 0.05
+        return p
+    }
+
+    /// 中鍵：站起來張開雙手。
+    static func both(_ c: AnimContext, t: Float) -> Pose {
+        var p = stand(c)
+        let k = smooth(0, 0.12, t)
+        let w = sin(t * 11) * 0.02
+        p.hip = simd_mix(p.hip, V3(-0.12, 0, 0.30), V3(repeating: k))
+        p.chest = simd_mix(p.chest, V3(0.02, 0, 0.60), V3(repeating: k))
+        p.head = simd_mix(p.head, V3(0.09, 0, 0.87), V3(repeating: k))
+        p.pawFL = simd_mix(p.pawFL, V3(0.22, 0.31, 0.76 + w), V3(repeating: k))
+        p.pawFR = simd_mix(p.pawFR, V3(0.22, -0.31, 0.76 - w), V3(repeating: k))
+        p.pawHL = V3(-0.08, 0.10, pawZ); p.pawHR = V3(-0.08, -0.10, pawZ)
+        p.tailPitch = lerp(p.tailPitch, 0.15, k)
+        p.lift = bump(t / 0.22) * 0.06
+        return p
+    }
+
+    /// 拖曳：兩隻前手搭在毛線球上緣，屁股抬高往前推。
+    static func drag(_ c: AnimContext) -> Pose {
+        var p = move(c)
+        let w = sin(c.time * 7) * 0.04
+        p.chest = V3(0.13, 0, 0.31); p.hip = V3(-0.23, w * 0.4, 0.40)
+        p.head = V3(0.22, 0, 0.55); p.headPitch = -0.15
+        p.pawFL = c.target + V3(-0.07, 0.08, 0.17 + w * 0.4); p.pawFR = c.target + V3(-0.07, -0.08, 0.17 - w * 0.4)
+        p.pin = 1; p.tailPitch = 1.15; p.tailYaw = sin(c.time * 6) * 0.35; p.tailYawCurl = sin(c.time * 6 - 1) * 0.08
+        p.earBack = 0; p.lift = 0; p.arch = -0.03
+        return p
+    }
+
+    static func sit(_ c: AnimContext) -> Pose {
+        var p = stand(c)
+        let br = sin(c.time * 2.0)
+        p.hip = V3(-0.17, 0, 0.165); p.chest = V3(0.06, 0, 0.40 + br * 0.006)
+        p.head = V3(0.15, 0, 0.68 + br * 0.008)
+        p.pawFL = V3(0.17, 0.06, pawZ); p.pawFR = V3(0.17, -0.06, pawZ)
+        p.pawHL = V3(0.05, 0.135, pawZ); p.pawHR = V3(0.05, -0.135, pawZ)
+        p.kneeUp = 1; p.arch = 0.03
+        p.tailPitch = -0.35; p.tailCurl = 0.06
+        p.tailYaw = c.side * (0.75 + sin(c.time * 1.1) * 0.10); p.tailYawCurl = c.side * (0.27 + sin(c.time * 1.1 - 0.8) * 0.06)
+        let look = sin(c.time * 0.55)
+        p.headYaw = look * abs(look) * 0.35
+        p.headRoll = sin(c.time * 0.37) * 0.05
+        return p
+    }
+
+    static func load(_ c: AnimContext) -> Pose {
+        var p = sit(c)
+        let a = c.time * 4
+        p.headYaw = cos(a) * 0.16; p.headPitch = sin(a) * 0.12
+        p.lookY = cos(a) * 0.012; p.lookZ = sin(a) * 0.012
+        p.tailYaw = c.side * (0.3 + sin(c.time * 5) * 0.40); p.tailYawCurl = c.side * (0.12 + sin(c.time * 5 - 0.9) * 0.12)
+        return p
+    }
+
+    /// 坐著舔手。
+    static func groom(_ c: AnimContext, t: Float) -> Pose {
+        var p = sit(c)
+        let k = smooth(0, 0.35, t) * (1 - smooth(2.6, 2.95, t))
+        let lick = sin(t * 13)
+        let up = V3(0.33, 0.045 * c.side, 0.54 + lick * 0.018)
+        if c.side > 0 { p.pawFL = simd_mix(p.pawFL, up, V3(repeating: k)) } else { p.pawFR = simd_mix(p.pawFR, up, V3(repeating: k)) }
+        p.headPitch = (-0.30 + lick * 0.10) * k; p.headYaw = 0.10 * k * c.side; p.headRoll = 0.12 * k * c.side
+        p.eyeOpen = lerp(p.eyeOpen, 0.0, k); p.mouth = k * (0.25 + 0.2 * lick)
+        return p
+    }
+
+    static func lie(_ c: AnimContext) -> Pose {
+        var p = stand(c)
+        let br = sin(c.time * 1.7)
+        p.hip = V3(-0.21, 0, 0.145 + br * 0.004); p.chest = V3(0.12, 0, 0.155 + br * 0.006)
+        p.head = V3(0.24, 0, 0.39 + br * 0.008)
+        p.pawFL = V3(0.27, 0.075, pawZ); p.pawFR = V3(0.27, -0.075, pawZ)
+        p.pawHL = V3(-0.04, 0.155, pawZ); p.pawHR = V3(-0.04, -0.155, pawZ)
+        p.kneeUp = 1; p.girth = 0.012
+        p.tailPitch = -0.50; p.tailCurl = 0.08 // 往下垂到地上，不然會浮在半空
+        p.tailYaw = 0.5 * c.side; p.tailYawCurl = (0.27 + sin(c.time * 0.9) * 0.05) * c.side
+        p.eyeOpen = min(p.eyeOpen, 0.72)
+        return p
+    }
+
+    static func sleep(_ c: AnimContext) -> Pose {
+        var p = lie(c)
+        let br = sin(c.time * 1.25)
+        p.hip = V3(-0.17, 0.02 * c.side, 0.15 + br * 0.006); p.chest = V3(0.10, 0.02 * c.side, 0.145 + br * 0.008)
+        p.head = V3(0.24, 0.05 * c.side, 0.20 + br * 0.006)
+        p.pawFL = V3(0.36, 0.05 * c.side + 0.075, pawZ); p.pawFR = V3(0.36, 0.05 * c.side - 0.075, pawZ) // 下巴枕在前掌上
+        p.headPitch = -0.22; p.headRoll = 0.16 * c.side
+        p.girth = 0.016 + br * 0.006
+        p.eyeOpen = 0; p.earBack = 0.12
+        p.tailYaw = 0.7 * c.side; p.tailYawCurl = 0.36 * c.side
+        return p
+    }
+
+    /// 睡醒伸懶腰：前手往前趴、屁股翹高。
+    static func stretch(_ c: AnimContext, t: Float) -> Pose {
+        let s = stand(c)
+        var p = s
+        p.hip = V3(-0.25, 0, 0.43); p.chest = V3(0.08, 0, 0.20)
+        p.head = V3(0.27, 0, 0.36); p.headPitch = 0.22
+        p.pawFL = V3(0.42, 0.085, pawZ); p.pawFR = V3(0.42, -0.085, pawZ)
+        p.tailPitch = 1.35; p.tailCurl = 0.02
+        p.eyeOpen = 0; p.arch = -0.05; p.mouth = 0.55 * bump((t - 0.25) / 0.7)
+        return Pose.mix(s, p, smooth(0, 0.28, t) * (1 - smooth(1.05, 1.35, t)))
+    }
+
+    static func meow(_ c: AnimContext, t: Float) -> Pose {
+        var p = move(c)
+        let k = smooth(0, 0.10, t) * (1 - smooth(0.62, 0.8, t))
+        p.headPitch += 0.28 * k; p.head += V3(0.01, 0, 0.02) * k
+        p.mouth = k; p.eyeOpen = lerp(p.eyeOpen, 0.55, k)
+        return p
+    }
+
+    /// 滾輪：縮成一顆球滾。球心就是 Rig 的旋轉中心 (0, 0, 0.27)，尾巴貼著肚子繞、耳朵往後收。
+    static func roll(_ c: AnimContext) -> Pose {
+        var p = Pose()
+        p.hip = V3(-0.05, 0, 0.25); p.chest = V3(0.05, 0, 0.29); p.girth = 0.13; p.arch = 0.02
+        p.head = V3(0.10, 0, 0.19); p.headPitch = 0.25
+        p.pawFL = V3(0.15, 0.10, 0.085); p.pawFR = V3(0.15, -0.10, 0.085)
+        p.pawHL = V3(0.00, 0.11, 0.045); p.pawHR = V3(0.00, -0.11, 0.045)
+        p.kneeUp = 1; p.earBack = 0.65; p.eyeOpen = 1
+        p.tailPitch = -1.32; p.tailCurl = -0.46
+        p.lift = 0.03; p.pitch = c.spin
+        return p
+    }
+
+    /// 輕晃：瞇眼呼嚕，原地慢慢轉一圈。
+    static func purr(_ c: AnimContext, t: Float) -> Pose {
+        var p = stand(c)
+        let w = sin(t * 38) * 0.006
+        p.hip.y += w; p.chest.y -= w; p.head.y += w
+        p.eyeHappy = smooth(0, 0.15, t); p.headPitch = 0.10
+        p.headRoll = sin(t * 5) * 0.13
+        p.tailPitch = 1.30; p.tailCurl = 0.05; p.tailYaw = sin(t * 7) * 0.20
+        p.yaw = smooth(0.35, 1.95, t) * tau
+        return p
+    }
+
+    /// 大力晃：轉兩圈後倒下，肚子朝觀眾、腳抽動，最後爬起來。
+    static func dizzy(_ c: AnimContext, t: Float) -> Pose {
+        var p = stand(c)
+        let up = smooth(2.3, 2.6, t), k = smooth(0.55, 0.80, t) * (1 - up)
+        p.yaw = smooth(0, 0.65, t) * tau * 2
+        p.dizzy = smooth(0.1, 0.3, t) * (1 - up)
+        p.eyeOpen = 1; p.earBack = 0.15 * (1 - up)
+        p.headRoll = sin(t * 20) * 0.12 * smooth(0, 0.2, t) * (1 - k)
+        var f = p
+        let tw = sin(t * 15) * 0.02
+        f.hip = V3(-0.18, 0, 0.20); f.chest = V3(0.10, 0, 0.20); f.head = V3(0.29, 0, 0.27)
+        f.headPitch = -0.70 + sin(t * 3) * 0.06; f.headYaw = 0.12 * c.side; f.headRoll = 0
+        let near = V3(0.24, 0.10 * c.side, -0.08 + tw), farF = V3(0.18, -0.08 * c.side, -0.06 - tw)
+        f.pawFL = c.side > 0 ? near : farF; f.pawFR = c.side > 0 ? farF : near
+        f.pawHL = V3(-0.16, 0.11, -0.10 - tw); f.pawHR = V3(-0.20, -0.11, -0.08 + tw)
+        f.roll = 1.95 * c.side; f.lift = -0.05
+        f.tailPitch = 0.1; f.tailCurl = 0; f.tailYaw = 0.35 * c.side; f.tailYawCurl = (0.12 + sin(t * 6) * 0.05) * c.side
+        f.mouth = 0.25
+        return Pose.mix(p, f, k)
+    }
+}

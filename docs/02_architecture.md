@@ -1,0 +1,64 @@
+# 架構
+
+原生 macOS（Swift + AppKit + Metal），沒有第三方套件。
+
+## 為什麼這樣選
+
+- **即時運算的骨架，不用預先算好的圖**：腳掌要拍到實際點擊的位置，貓要能朝任何角度。預先算圖一隻貓約 1,900 張（15 動作 × 8 方向 × 16 幀），改花紋要全部重算。
+- **不沿用 desktop_pet 的 Tauri**：指標要跟手，原生視窗的延遲較低。
+- **shader 用字串在執行時編譯**：不必另外安裝 Metal toolchain。
+
+骨架、動作、體型的做法與修改步驟見 `docs/04_rig.md`。
+
+## 座標
+
+- 貓座標：+x 往前、+y 往左、+z 往上，地面 z = 0，1 單位約等於站高。
+- 世界座標：x 往右、y 往遠處、z 往上；鏡頭俯角 27 度，正交投影。
+- `yaw`：0 面向畫面右、-90 度面向觀眾、90 度背對。
+
+## 檔案
+
+- `Pose.swift`：姿勢＝一排數字（SIMD64），可直接相減相加做過場。
+- `Animations.swift`：`Mode` 列出 15 種動作；`Anim.*` 是「時間 → 姿勢」的函式。
+- `Rig.swift`：姿勢 → 骨架點（脊椎 3、頭 1、腿 4×3、尾 8、耳 2×3），腿用兩節 IK；打包成 shader 的 uniform。
+- `Physique.swift`：體型參數（頭大小、腿長、胖瘦等 11 項倍率）與滑桿的名稱、範圍，做法見 `docs/04_rig.md`。
+- `Shader.swift`：SDF 光線行進；膠囊與球平滑融合成身體，畫花紋、臉、外框、陰影。
+- `Coat.swift`＋`cats/*.json`：一隻貓的長相。`shapes` 是照片描下來的輪廓，載入時畫成每個部位一張貼圖（共 9 張）給 shader 取樣。
+- `PhotoCoat.swift`：照片 → `cats/<id>.json` 的工具（macOS Vision 去背與抓關節點，本機執行）。
+- `Renderer.swift`：Metal 上螢幕與離屏輸出。
+- `Desktop.swift`：桌面層主體（更新節奏、滑鼠輸入、畫貓與標記）。`DesktopCursor.swift` 藏游標與判斷形狀、`DesktopWindow.swift` 透明視窗、`DesktopVolume.swift` 音量監聽。
+- `Settings.swift`：設定與存檔。`ControlPanel.swift`：控制面板視窗與選單列。
+- `PanelView.swift` 面板版面、`PanelShape.swift` 調整體型分頁與一鍵體型、`PanelStage.swift` 預覽與貓臉、`PanelMotion.swift` 動作按鈕清單、`PanelControls.swift` 滑桿與開關、`PanelCraft.swift` 毛線與針織、`PanelTheme.swift` 顏色（由貓的設定檔算出）、`PanelIcon.swift` 圖示。
+- `scripts/check.sh`：自動檢查行為與極端體型。
+- `scripts/build.sh`：打包成 `dist/CatCursor.app`，不安裝也不啟動。
+- `Marker.swift`：點擊點標記與毛線球。`Effects.swift`：愛心、Zzz、喵、星星、抖動線、載入點。
+- `Preview.swift`：`--preview <資料夾>` 輸出 8 方向圖與動作表。
+
+改 uniform 順序時，`Rig.swift` 的索引和 `Shader.swift` 開頭的 `#define` 要一起改。
+
+## 花紋座標（cats/*.json 的 `shapes`）
+
+- `torso`：[沿脊椎 -0.1 到 1.5：0 臀、1 肩、1.4 後腦；繞身體角度：0 背脊、+90 左側、±180 肚子]
+- `head`：[左右角度（+ 是貓的左邊）；上下角度（+ 往上）]，單位是度。眼睛在 ±28 度
+- `head` 加 `space: "front"`：正面平面座標 [左右, 上下]（身體單位），鼻子約在 [0, -0.048]，畫鼻子嘴邊的小斑用。口鼻是突出的，畫面上會比填的數字往外放大約 1.18 倍，描的時候要先除以 1.18。鼻子最後畫，會蓋住底下的花紋，含輪廓約佔 x ±0.032、y -0.026 到 -0.069。卡通的眼睛又大又低，鼻子旁的斑要對準鼻子來畫，照照片的距離往上畫會跑到兩眼中間。用 `preview/<id>-face.png` 核對
+- `legFL/FR/HL/HR`：[0 大腿根、1 腳掌；角度 0 外側、90 前、-90 後、180 內側]
+- `earL/earR`：[0 根部、1 尖端；-1 內側緣、+1 外側緣]
+- `tail`：[0 根部、1 尖端；不用]
+- `pts` 是封閉輪廓，`line`＋`width` 是線條；由上往下依序畫，後面蓋前面；`clip: true` 只畫在主色塊上；`fur` 是毛邊程度。
+
+**外型（全部的貓共用，在 `Rig.swift` 與 `Shader.swift`）**：大頭、楔形臉（下巴窄、口鼻往前突）、折成 V 形的大耳殼（任何角度都有寬度）、身體與腿偏修長。脖子在 `Rig.swift` 依「胸口到頭」的方向多拉長 0.045，姿勢檔裡的 `head` 是拉長前的位置；`girth` 變大（縮成球）時自動不拉。
+
+**後頸怎麼畫**：站姿看得到的範圍是 `torso` u 0.85–1.32（再往上被頭擋住）。脖子往上折，背脊側的 u 會從約 0.87 直接跳到約 1.15，只畫在中間的花紋看不到，輪廓要跨過這段。後腦的花紋畫在 `head`，左右角度 ±135–180。
+
+**左右的定義**：貓自己的左右。貓面向畫面左邊時，看到的是牠的**左**側。
+`desktop_pet/runs/<id>/pet_request.json` 的 `pet_notes` 把身體左右側寫反了，只信「facing LEFT/RIGHT」那半句，並以照片為準。
+
+## macOS 26 實測
+
+- `CGSSetConnectionProperty(SetsCursorInBackground)` 加 `CGDisplayHideCursor` 可在背景藏住游標（私有 API，未來系統更新可能失效）。
+- `NSCursor.currentSystem` 可讀到目前的游標形狀，不需權限。
+- 滾輪用 `NSEvent` 全域監聽，不需權限，數值有正負。位置與按鍵用輪詢；點太快時靠系統的按鍵計數補一幀。
+- 程式正常結束、SIGTERM、`kill -9` 之後，系統游標都會自己回來。
+- 用量：移動時 CPU 5–15%（單核）、靜止約 1%；移動時系統的 WindowServer 會升到約 40%。
+- 尚未實測：音量鍵、真的鎖定或睡眠、全螢幕 app、多螢幕、真人點擊與拖曳。
+- 終端機沒有螢幕錄製權限，不能截圖，所以外觀靠離屏輸出檢查。

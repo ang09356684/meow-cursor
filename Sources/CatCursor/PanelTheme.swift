@@ -1,0 +1,86 @@
+import AppKit
+import SwiftUI
+
+/// 面板的顏色、字級、間距。顏色全部從選中的貓算出來，加新貓不用另外配色。
+struct PanelTheme: Equatable {
+    /// 右半邊的紙、紙上的字、次要的字
+    let page: V3, ink: V3, soft: V3
+    /// 針織底（毛線色）與上面的字
+    let knit: V3, onKnit: V3
+    /// 貓主色的針織帶、上面的字、帶子上的花樣
+    let band: V3, onBand: V3, cream: V3
+    /// 主要按鈕
+    let solid: V3, onSolid: V3
+    /// 毛線本身、毛線的深色邊（跟背景要分得開）
+    let yarn: V3, yarnEdge: V3
+    let dark: Bool
+
+    init(_ c: Coat, dark: Bool) {
+        self.dark = dark
+        let base = Coat.rgb(c.colors["base"] ?? "#FBF7F3"), main = Coat.rgb(c.colors["main"] ?? "#333333"), yarn = Coat.rgb(c.yarn)
+        let black = V3(0.075, 0.062, 0.058), kraft = V3(0.90, 0.82, 0.73)
+        let deep = PanelTheme.mix(main, black, 0.78)
+        self.yarn = yarn; cream = base
+        if dark {
+            page = PanelTheme.mix(PanelTheme.mix(black, main, 0.10), base, 0.035)
+            ink = PanelTheme.mix(base, page, 0.05); soft = PanelTheme.mix(base, page, 0.34)
+            knit = PanelTheme.mix(yarn, black, 0.60); onKnit = base
+            band = PanelTheme.mix(main, black, PanelTheme.lum(main) > 0.1 ? 0.45 : 0.15); onBand = PanelTheme.readable(on: band, base, black)
+        } else {
+            page = PanelTheme.mix(PanelTheme.mix(base, kraft, 0.30), main, 0.015)
+            ink = PanelTheme.push(deep, on: page, to: 7); soft = PanelTheme.push(PanelTheme.mix(ink, page, 0.30), on: page, to: 4.6)
+            knit = yarn; onKnit = deep
+            band = main; onBand = PanelTheme.readable(on: main, base, deep)
+        }
+        // 主色跟底色太接近時（黑貓配深色模式）改用淺色按鈕
+        solid = PanelTheme.contrast(main, page) >= 3 || !dark && PanelTheme.contrast(main, page) >= 1.8 ? main : base
+        onSolid = PanelTheme.readable(on: solid, base, deep)
+        var e = yarn, k: Float = 0
+        let toward = dark ? V3(1, 1, 1) : deep
+        while PanelTheme.contrast(e, page) < 3, k < 1 { k += 0.05; e = PanelTheme.mix(yarn, toward, k) }
+        yarnEdge = dark ? PanelTheme.mix(yarn, black, 0.45) : e
+    }
+
+    static func mix(_ a: V3, _ b: V3, _ t: Float) -> V3 { a + (b - a) * t }
+    static func lum(_ c: V3) -> Float {
+        func f(_ x: Float) -> Float { x <= 0.04045 ? x / 12.92 : pow((x + 0.055) / 1.055, 2.4) }
+        return 0.2126 * f(c.x) + 0.7152 * f(c.y) + 0.0722 * f(c.z)
+    }
+    static func contrast(_ a: V3, _ b: V3) -> Float {
+        let x = lum(a) + 0.05, y = lum(b) + 0.05; return max(x, y) / min(x, y)
+    }
+    /// 兩色選比較清楚的，還不夠就再推深或推淺
+    static func readable(on bg: V3, _ a: V3, _ b: V3) -> V3 { push(contrast(a, bg) >= contrast(b, bg) ? a : b, on: bg, to: 4.6) }
+    private static func push(_ c: V3, on bg: V3, to goal: Float) -> V3 {
+        let end = lum(c) > lum(bg) ? V3(1, 1, 1) : V3(0, 0, 0)
+        var out = c, k: Float = 0
+        while contrast(out, bg) < goal, k < 1 { k += 0.05; out = mix(c, end, k) }
+        return out
+    }
+}
+
+extension Color {
+    init(_ c: V3, _ a: Double = 1) { self.init(.sRGB, red: Double(c.x), green: Double(c.y), blue: Double(c.z), opacity: a) }
+}
+
+/// 字只有四級，間距是 4 的倍數。
+enum PanelType {
+    /// 貓名與小標用手寫體，其他用系統字；沒裝手札體就退回圓體
+    static func hand(_ size: CGFloat) -> Font {
+        for n in ["HannotateTC-W7", "STYuanti-TC-Bold"] where NSFont(name: n, size: size) != nil { return .custom(n, fixedSize: size) }
+        return .system(size: size, weight: .bold, design: .rounded)
+    }
+    static let name = hand(48), title = hand(22)
+    static let label = Font.system(size: 14, weight: .semibold), note = Font.system(size: 12, weight: .regular)
+}
+enum PanelGap { static let xs: CGFloat = 4, s: CGFloat = 8, m: CGFloat = 16, l: CGFloat = 24, xl: CGFloat = 32 }
+
+private struct PanelThemeKey: EnvironmentKey {
+    static let defaultValue = PanelTheme(Coat(id: "", name: "", order: nil, colors: [:], eye: "#000000", nose: "#000000",
+                                              earInner: "#000000", yarn: "#F08DB3", shapes: []), dark: false)
+}
+extension EnvironmentValues {
+    var panelTheme: PanelTheme {
+        get { self[PanelThemeKey.self] } set { self[PanelThemeKey.self] = newValue }
+    }
+}

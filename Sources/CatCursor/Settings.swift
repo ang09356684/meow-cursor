@@ -1,0 +1,63 @@
+import Foundation
+
+/// 使用者設定，存 UserDefaults。讀到壞值就用預設。
+final class Settings: ObservableObject {
+    static let shared = Settings()
+    static let scaleRange: ClosedRange<Double> = 36...110
+    static let defaultScale: Double = 58
+
+    private enum Key {
+        static let catID = "catID", scale = "scale", marker = "marker", effects = "effects", rest = "rest", paused = "paused", physiques = "physiques"
+    }
+    /// nil 表示不存檔（截圖與測試用）
+    private let store: UserDefaults?
+
+    @Published var catID = "heitang" { didSet { store?.set(catID, forKey: Key.catID) } }
+    /// 1 單位等於幾 pt
+    @Published var scale: Double = Settings.defaultScale {
+        didSet {
+            let ok = Settings.clampScale(scale)
+            if ok != scale { scale = ok } else { store?.set(scale, forKey: Key.scale) }
+        }
+    }
+    @Published var marker: MarkerStyle = .laser { didSet { store?.set(marker.rawValue, forKey: Key.marker) } }
+    @Published var effects = true { didSet { store?.set(effects, forKey: Key.effects) } }
+    @Published var rest = true { didSet { store?.set(rest, forKey: Key.rest) } }
+    /// 每隻貓各自調過的體型，沒調過的不在裡面
+    @Published var physiques: [String: Physique] = [:] {
+        didSet { if physiques != oldValue { store?.set(try? JSONEncoder().encode(physiques), forKey: Key.physiques) } }
+    }
+    @Published var paused = false { didSet { store?.set(paused, forKey: Key.paused) } }
+
+    init(store: UserDefaults? = .standard) {
+        self.store = store
+        guard let s = store else { return }
+        // 直接寫進 Published 的儲存值，不觸發 didSet
+        if let v = s.object(forKey: Key.catID) as? String, !v.isEmpty { _catID = Published(initialValue: v) }
+        if let v = Settings.number(s.object(forKey: Key.scale)), Settings.scaleRange.contains(v) { _scale = Published(initialValue: v) }
+        if let v = (s.object(forKey: Key.marker) as? String).flatMap(MarkerStyle.init) { _marker = Published(initialValue: v) }
+        if let v = Settings.bool(s.object(forKey: Key.effects)) { _effects = Published(initialValue: v) }
+        if let v = Settings.bool(s.object(forKey: Key.rest)) { _rest = Published(initialValue: v) }
+        if let d = s.data(forKey: Key.physiques), let v = try? JSONDecoder().decode([String: Physique].self, from: d) { _physiques = Published(initialValue: v) }
+        if let v = Settings.bool(s.object(forKey: Key.paused)) { _paused = Published(initialValue: v) }
+    }
+
+    /// 套上使用者調過的體型。畫貓一律用這個結果
+    func dressed(_ coat: Coat) -> Coat {
+        var c = coat; if let p = physiques[coat.id] { c.physique = p }; return c
+    }
+
+    static func clampScale(_ v: Double) -> Double {
+        v.isFinite ? min(scaleRange.upperBound, max(scaleRange.lowerBound, v)) : defaultScale
+    }
+
+    private static func isBool(_ n: NSNumber) -> Bool { CFGetTypeID(n) == CFBooleanGetTypeID() }
+    private static func number(_ v: Any?) -> Double? {
+        guard let n = v as? NSNumber, !isBool(n), n.doubleValue.isFinite else { return nil }
+        return n.doubleValue
+    }
+    private static func bool(_ v: Any?) -> Bool? {
+        guard let n = v as? NSNumber, isBool(n) else { return nil }
+        return n.boolValue
+    }
+}

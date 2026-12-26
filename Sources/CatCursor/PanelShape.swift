@@ -1,0 +1,197 @@
+import SwiftUI
+
+// 「調整體型」頁：一鍵體型和滑桿。滑桿照 Physique.groups 產生，欄位增減不用改這裡。
+
+/// 一鍵體型。values 的鍵是 Physique.Field 的 id，沒寫的欄位用這隻貓的標準值，認不得的 id 會略過。
+struct PanelPreset: Identifiable {
+    let title: String, values: [String: Float]
+    var id: String { title }
+    static let all = [
+        PanelPreset(title: "幼貓", values: ["head": 1.2, "eye": 1.1, "ear": 0.85, "neck": 0.9, "length": 0.84, "leg": 0.74, "legThick": 1.1, "tail": 0.66]),
+        PanelPreset(title: "胖胖", values: ["girth": 1.5, "legThick": 1.25, "neck": 0.9, "tailThick": 1.2]),
+        PanelPreset(title: "長腿", values: ["leg": 1.3, "legThick": 0.85, "neck": 1.2, "girth": 0.9]),
+        PanelPreset(title: "長尾巴", values: ["tail": 1.3, "tailThick": 1.35]),
+    ]
+    func physique(on home: Physique) -> Physique {
+        var p = home
+        for f in Physique.fields { if let v = values[f.id] { p[keyPath: f.path] = min(f.range.upperBound, max(f.range.lowerBound, v)) } }
+        return p
+    }
+}
+
+extension Physique {
+    /// 百分比看起來一樣就當作一樣
+    func looksLike(_ o: Physique) -> Bool { Physique.fields.allSatisfy { abs(self[keyPath: $0.path] - o[keyPath: $0.path]) < 0.004 } }
+}
+extension Coat {
+    /// 這隻貓的標準體型（cats/<id>.json 沒寫就全部是 1）。要用還沒套設定的 Coat 來問。
+    var homePhysique: Physique { physique ?? Physique() }
+}
+extension Settings {
+    /// 調整某隻貓的體型；全部回到標準就把紀錄拿掉
+    func reshape(_ cat: Coat, _ p: Physique) {
+        let next = p.looksLike(cat.homePhysique) ? nil : p
+        if physiques[cat.id] != next { physiques[cat.id] = next }
+    }
+}
+
+struct ShapePage: View {
+    /// 還沒套設定的貓
+    let cat: Coat, art: PanelArt
+    @ObservedObject var settings: Settings
+    /// 正在拖滑桿；這時候小圖先不重畫
+    @Binding var dragging: Bool
+    @Environment(\.panelTheme) private var theme
+    private static let side: CGFloat = 78, name: CGFloat = 68, percent: CGFloat = 44
+
+    private var now: Physique { settings.dressed(cat).homePhysique }
+
+    var body: some View {
+        let home = cat.homePhysique, now = now
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 0) {
+                Text("一鍵變身").font(PanelType.hand(16)).frame(width: Self.side, alignment: .leading)
+                ForEach(PanelPreset.all) { preset($0, home: home, now: now).frame(maxWidth: .infinity) }
+            }
+            HStack(spacing: 0) {
+                Text("標準").font(PanelType.note).foregroundStyle(Color(theme.soft)).frame(maxWidth: .infinity)
+            }
+            .padding(.leading, Self.side + Self.name).padding(.trailing, Self.percent).padding(.top, PanelGap.s).accessibilityHidden(true)
+            VStack(spacing: 10) {
+                ForEach(Physique.groups) { g in
+                    HStack(alignment: .top, spacing: 0) {
+                        Text(g.id).font(PanelType.hand(16)).frame(width: Self.side, height: 38, alignment: .leading)
+                        VStack(spacing: 0) { ForEach(g.fields) { slider($0, home: home, now: now) } }
+                    }
+                }
+            }
+            .padding(.top, 2)
+        }
+    }
+
+    private func preset(_ p: PanelPreset, home: Physique, now: Physique) -> some View {
+        let target = p.physique(on: home), on = now.looksLike(target), go = { settings.reshape(cat, target) }
+        var coat = cat; coat.physique = target
+        return Button(action: go) {
+            VStack(spacing: 2) {
+                if let s = art.preset(coat, p.id) { StickerImage(image: s.image, size: s.size).frame(width: 92, height: 86, alignment: .bottom) }
+                Text(p.title).font(PanelType.label)
+            }
+            .padding(.top, PanelGap.xs).padding(.bottom, 7).padding(.horizontal, 6)
+            .overlay(YarnLoop(shown: on))
+        }
+        .buttonStyle(StickerStyle()).keyOperable(go)
+        .accessibilityLabel("變成\(p.title)").accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    private func slider(_ f: Physique.Field, home: Physique, now: Physique) -> some View {
+        let v = now[keyPath: f.path], h = home[keyPath: f.path], same = abs(v - h) < 0.004
+        return HStack(spacing: 0) {
+            Text(f.title).font(PanelType.label).frame(width: Self.name, alignment: .leading)
+            ButtonSlider(title: f.title, value: v, range: f.range, home: h, set: { x in
+                var p = self.now; p[keyPath: f.path] = x; settings.reshape(cat, p)
+            }, editing: { dragging = $0 })
+            Text("\(Int((v * 100).rounded()))%").font(PanelType.note.weight(same ? .regular : .semibold).monospacedDigit())
+                .foregroundStyle(Color(same ? theme.soft : theme.ink)).frame(width: Self.percent, alignment: .trailing).accessibilityHidden(true)
+        }
+        .lineLimit(1).frame(height: 38)
+    }
+}
+
+/// 精簡滑桿：把手是毛衣鈕扣，標準值固定在正中間，偏離多少就拉出多長的毛線。
+struct ButtonSlider: View {
+    let title: String, value: Float, range: ClosedRange<Float>, home: Float
+    let set: (Float) -> Void, editing: (Bool) -> Void
+    /// 拖曳開始時手和鈕扣的距離；nil 表示沒在拖
+    @State private var grip: CGFloat?
+    /// 雙擊回標準後，這次按住不放的移動不算
+    @State private var ignore = false
+    @State private var hover = false
+    @FocusState private var focused: Bool
+    @EnvironmentObject private var input: PanelInput
+    @Environment(\.panelTheme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var still
+    private static let pad: CGFloat = 14, knob: CGFloat = 24, snap: CGFloat = 7, step: Float = 0.02
+
+    /// 左半邊是最小到標準、右半邊是標準到最大，所以每條的標準值都對齊
+    static func place(_ v: Float, _ r: ClosedRange<Float>, _ home: Float) -> CGFloat {
+        let k = v < home ? 0.5 * (v - r.lowerBound) / max(1e-4, home - r.lowerBound) : 0.5 + 0.5 * (v - home) / max(1e-4, r.upperBound - home)
+        return CGFloat(clamp01(k))
+    }
+    static func value(at k: CGFloat, _ r: ClosedRange<Float>, _ home: Float) -> Float {
+        let k = clamp01(Float(k))
+        return k < 0.5 ? r.lowerBound + (home - r.lowerBound) * k * 2 : home + (r.upperBound - home) * (k - 0.5) * 2
+    }
+    private func put(_ v: Float) {
+        let n = abs(v - home) < 0.004 ? home : min(range.upperBound, max(range.lowerBound, (v * 100).rounded() / 100))
+        if n != value { set(n) }
+    }
+
+    var body: some View {
+        GeometryReader { g in
+            let w = g.size.width - Self.pad * 2, mid = g.size.height / 2, x = Self.pad + w * Self.place(value, range, home), c = Self.pad + w / 2
+            ZStack(alignment: .topLeading) {
+                // 每一條都畫一段，上下接起來就是一條「標準」縫線
+                Rectangle().fill(Color(theme.soft, 0.45)).frame(width: 1.5, height: g.size.height).offset(x: c - 0.75)
+                SeamShape().stroke(Color(theme.soft, 0.8), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [4, 5]))
+                    .frame(width: w, height: g.size.height).offset(x: Self.pad)
+                YarnThread(shape: SeamShape(), width: 3).frame(width: max(0.1, abs(x - c)), height: g.size.height).offset(x: min(x, c)).opacity(abs(x - c) > 1 ? 1 : 0)
+                SewingButton(angle: (x - c) / 26).frame(width: Self.knob, height: Self.knob)
+                    .shadow(color: .black.opacity(hover || grip != nil ? 0.32 : 0.18), radius: hover ? 4 : 1.5, y: hover ? 2 : 1)
+                    .scaleEffect(hover || grip != nil ? 1.14 : 1).position(x: x, y: mid)
+            }
+            .animation(still || grip != nil ? nil : .spring(duration: 0.3, bounce: 0.15), value: value)
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 0).onChanged { e in
+                if grip == nil && !ignore {
+                    if PanelInput.clicks >= 2 { ignore = true; put(home); return }
+                    // 抓在鈕扣上就跟著手走，點在線上就直接跳過去
+                    grip = abs(e.startLocation.x - x) < Self.knob * 0.7 ? x - e.startLocation.x : 0
+                    editing(true)
+                }
+                guard let grip else { return }
+                let at = e.location.x + grip
+                put(abs(at - c) < Self.snap ? home : Self.value(at: (at - Self.pad) / w, range, home))
+            }.onEnded { _ in
+                ignore = false
+                if grip != nil { grip = nil; editing(false) }
+            })
+        }
+        .onHover { hover = $0 }
+        // 拖到一半換頁或關窗時收不到放手
+        .onDisappear { if grip != nil { grip = nil; editing(false) } }
+        .focusable(interactions: .edit).focused($focused).focusEffectDisabled()
+        .onKeyPress(keys: [.leftArrow, .downArrow]) { _ in nudge(-1); return .handled }
+        .onKeyPress(keys: [.rightArrow, .upArrow]) { _ in nudge(1); return .handled }
+        .onKeyPress(keys: [.space, .return]) { _ in put(home); return .handled }
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color(theme.ink), lineWidth: 2).opacity(focused && input.keyboard ? 1 : 0).allowsHitTesting(false))
+        .help("雙擊回到標準")
+        .accessibilityElement().accessibilityLabel(title).accessibilityValue("\(Int((value * 100).rounded()))%")
+        .accessibilityAdjustableAction { nudge($0 == .increment ? 2 : -2) }
+        .accessibilityAction(named: "回到標準") { put(home) }
+    }
+    /// 一次 2%，跨過標準值時停一下
+    private func nudge(_ n: Float) {
+        let next = value + n * Self.step
+        put((value - home) * (next - home) < -1e-6 ? home : next)
+    }
+}
+
+/// 毛衣鈕扣
+struct SewingButton: View {
+    var angle: Double = 0
+    @Environment(\.panelTheme) private var theme
+    var body: some View {
+        Canvas { g, s in
+            let c = CGPoint(x: s.width / 2, y: s.height / 2), r = min(s.width, s.height) / 2 - 1
+            func ring(_ k: CGFloat) -> Path { Path(ellipseIn: CGRect(x: c.x - r * k, y: c.y - r * k, width: 2 * r * k, height: 2 * r * k)) }
+            g.fill(ring(1), with: .color(Color(theme.solid)))
+            g.stroke(ring(0.72), with: .color(Color(theme.onSolid, 0.45)), lineWidth: 1)
+            g.stroke(ring(0.96), with: .color(Color(theme.ink, 0.55)), lineWidth: 1)
+            for i in 0..<4 {
+                let a = angle + .pi / 4 + Double(i) * .pi / 2, p = CGPoint(x: c.x + cos(a) * r * 0.33, y: c.y + sin(a) * r * 0.33)
+                g.fill(Path(ellipseIn: CGRect(x: p.x - 1.5, y: p.y - 1.5, width: 3, height: 3)), with: .color(Color(theme.onSolid)))
+            }
+        }
+    }
+}

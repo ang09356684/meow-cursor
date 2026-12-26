@@ -68,7 +68,7 @@ enum Effects {
         }
     }
 
-    // MARK: 喵！對話框：0.18 秒彈出，1 秒後收掉
+    // MARK: 喵！對話框：0.2 秒彈出，0.76 秒前淡完（Brain 的喵只有 0.8 秒）
     private static let meowText: CGPath = {
         let size: CGFloat = 100
         let font = NSFont(name: "PingFangTC-Semibold", size: size) ?? .systemFont(ofSize: size, weight: .heavy)
@@ -89,7 +89,7 @@ enum Effects {
         return p.copy(using: &m) ?? p
     }()
     private static func meow(_ ctx: CGContext, _ t: CGFloat, _ head: CGPoint, _ s: CGFloat) {
-        let out = ease(0.98, 1.15, t)
+        let out = ease(0.62, 0.76, t)
         guard out < 1 else { return }
         let side: CGFloat = head.x < -0.02 * s ? -1 : 1
         let h = max(13, s * 0.235), tw = meowText.boundingBoxOfPath.width * h   // 字高（pt）

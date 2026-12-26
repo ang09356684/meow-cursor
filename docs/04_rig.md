@@ -34,10 +34,11 @@ Shader.swift      關節點 → 身體表面 → 貼花紋、畫臉、外框、�
 
 ## 什麼時候做哪個動作
 
-由 `Brain.swift` 的 `pickMode()` 決定。上面的優先於下面的，任何動作中點擊都會立刻打斷。
+由 `Brain.swift` 的 `pickMode()` 決定。上面的優先於下面的，任何動作中點擊都會立刻打斷。每個動作的樣子、特效與判斷細節見 [07_motion.md](07_motion.md)。
 
 | 觸發 | 動作 | 模式 |
 | --- | --- | --- |
+| 在控制面板按試播 | 演一次選中的動作 | 任何一種 |
 | 左鍵、右鍵 | 左手、右手拍點擊點（貓自己的左右） | `pawL` `pawR` |
 | 中鍵 | 站起來舉雙手 | `both` |
 | 按住左鍵移動超過 5 pt | 推毛線球 | `drag` |
@@ -45,10 +46,10 @@ Shader.swift      關節點 → 身體表面 → 貼花紋、畫臉、外框、�
 | 左右來回輕晃約 1 秒 | 瞇眼轉圈、冒愛心 | `purr` |
 | 左右來回大力晃約 0.6 秒 | 轉圈眼、暈倒 | `dizzy` |
 | 調音量 | 喵 | `meow` |
-| 系統忙碌（轉圈游標）且沒在動 | 坐著等、尾巴擺動 | `load` |
 | 移動 | 走路，速度快就跑 | `move` |
-| 靜止 2.2、7、14、23 秒 | 坐、理毛、趴、睡 | `sit` `groom` `lie` `sleep` |
-| 睡著後再動，停下來 0.5 秒 | 伸懶腰 | `stretch` |
+| 系統忙碌（轉圈游標）且沒在動 | 坐著等、尾巴擺動 | `load` |
+| 趴著或睡著時醒來，停下來 0.5 秒 | 伸懶腰 | `stretch` |
+| 靜止 2.2 秒、7 秒、10 秒、14 秒、23 秒 | 坐、理毛（3 秒）、坐回去、趴、睡 | `sit` `groom` `sit` `lie` `sleep` |
 
 靜止秒數和拖曳距離在 `Brain.swift` 開頭的「手感參數」；晃動的判斷在最下面的 `ShakeDetector`。
 
@@ -170,9 +171,9 @@ Shader.swift      關節點 → 身體表面 → 貼花紋、畫臉、外框、�
    - `effects()`：需要愛心之類的特效才改。
 3. `Preview.swift` 的 `sheet`：加一列，才能用圖檢查。
 4. `Sim.swift` 的 `script`：加一段假滑鼠，確認真的會觸發。
-5. 控制面板需要試播按鈕時，在 `PanelMotion.swift` 的清單加一項。
+5. `PanelMotion.swift`：`pose()` 一定要加，不放按鈕也要。需要試播按鈕時，再到 `rows` 加一項。
 
-`blendFor()` 和 `pose()` 漏改時編譯會報錯，其他幾處不會。
+`Brain.swift` 的 `blendFor()`、`pose()` 和 `PanelMotion.swift` 的 `pose()` 漏改時編譯會報錯，其他幾處不會。漏改會怎樣見 [07_motion.md](07_motion.md#新增一個動作)。
 
 範例，從站姿改成抬左手揮動：
 
@@ -198,7 +199,7 @@ swift build -c release
 .build/release/CatCursor --cats cats --preview preview   # 各方向、特寫、動作表
 .build/release/CatCursor --cats cats --physique preview/physique.png   # 每個體型參數的最小與最大
 .build/release/CatCursor --cats cats --sim simout        # 用假滑鼠跑 22 段互動，輸出影片與接觸表（影片需要 ffmpeg）
-scripts/check.sh std max min                             # 自動檢查：擋到點擊點、手碰不碰得到、超出畫布、滑步
+scripts/check.sh std max min                             # 自動檢查，每種體型都跑大小 58 和 91，見 07_motion.md
 ```
 
 這些指令都不會藏住滑鼠指標。不帶參數執行才會啟動 app 並取代指標。

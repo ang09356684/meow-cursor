@@ -1,6 +1,9 @@
 #!/bin/bash
 # 行為檢查（不會啟動 app、不會動到滑鼠）。用法：scripts/check.sh [體型 …]，預設 std max min
-# 標準體型的 cover 固定有 1 項沒過（垂直往上移動後忙碌，load 90°），是已知的一瞬間遮擋。
+# 每種體型都用兩種大小跑：58 是預設，91 是使用者現在用的。只想跑一種：SIZES=58 scripts/check.sh std
+# 已知沒過的項目，後面會標「已知」：
+#   cover 忙：垂直往上移動後馬上忙碌，貓轉身途中擋住點擊點一瞬間
+#   edge（全部最大、大小 58）：往上快速移動的途中按試播，手有一瞬間超出畫布。真的用滑鼠點不會
 set -e
 cd "$(dirname "$0")/.."
 out=.build/check; mkdir -p "$out"
@@ -11,16 +14,31 @@ swiftc -O "${src[@]}" $S/Settings.swift scripts/check/coat/main.swift -o "$out/c
 swiftc -O $S/DesktopGuard.swift scripts/check/guard/main.swift -o "$out/guard" & g=$!
 wait $a; wait $b; wait $g
 # 卡死保護：真的卡住要會結束，沒卡住不能誤判。跟下面的檢查同時跑
-{ "$out/guard" > "$out/guard.txt" 2>&1 || echo "NG 卡死保護檢查中途停掉" >> "$out/guard.txt"; } &
+{ "$out/guard" > "$out/guard.txt" 2>&1 || echo "NG 卡死保護檢查中途停掉" >> "$out/guard.txt"; } & guard=$!
 # 新增貓、改毛色、還原；只寫暫存資料夾，不碰使用者的貓和設定
 tmp="$(mktemp -d)"; "$out/coat" --cats cats "$tmp" > "$out/coat.txt" 2>/dev/null || echo "NG 毛色檢查中途停掉" >> "$out/coat.txt"
-echo "[毛色] $(grep -c '^OK' "$out/coat.txt") 項通過"; grep NG "$out/coat.txt" || true
+# 列出沒過的項目，跟 known 完全一樣的才標「已知」；數字變差就不會符合
+known='^cover .*忙：1/180 load 90°×1 *$|^edge max 58 .*：."paw[LR]": 1.0, "paw[LR]": 1.0.$'
+bad=0; old=0
+ng() { # 檔案 說明
+    while IFS= read -r line; do
+        bad=$((bad + 1))
+        if echo "$2 $line" | grep -qE "$known"; then old=$((old + 1)); echo "${line}（已知）"; else echo "$line"; fi
+    done < <(grep -E '^ *NG' "$1" || true)
+}
+echo "[毛色] $(grep -c '^OK' "$out/coat.txt") 項通過"; ng "$out/coat.txt" coat
+
 shapes=("$@"); [ $# -eq 0 ] && shapes=(std max min)
-run() { nice -n 10 "$out/check" "$1" "$2" --cats cats > "$out/$1-$2.txt" 2>&1 || true; }
-for s in "${shapes[@]}"; do
-    # cover 點擊點有沒有被貓擋住、touch 手碰不碰得到、edge 有沒有超出畫布、slip 滑步、drag 毛線球、wild 極端輸入
-    for k in cover touch edge slip drag wild; do run "$k" "$s" & done; wait
-    for k in cover touch edge slip drag wild; do echo "[${s}] ${k}：$(tail -1 "$out/$k-$s.txt")"; grep NG "$out/$k-$s.txt" || true; done
-done
-wait
-echo "[卡死保護] $(grep -c '^OK' "$out/guard.txt") 項通過"; grep NG "$out/guard.txt" || true
+# cover 點擊點有沒有被貓擋住、touch 手碰不碰得到、edge 有沒有超出畫布、slip 滑步、drag 毛線球、wild 極端輸入
+# false 正常移動會不會誤判成晃動、human 不規則的晃動、react 點擊能不能打斷與特效收尾
+items=(cover touch edge slip drag wild false human react)
+run() { local f="$out/$1-$2-$3.txt"; nice -n 10 "$out/check" "$1" "$2" "$3" --cats cats > "$f" 2>&1 || echo "  NG   $1 中途停掉" >> "$f"; }
+for s in "${shapes[@]}"; do for z in ${SIZES:-58 91}; do
+    jobs=(); for k in "${items[@]}"; do run "$k" "$s" "$z" & jobs+=($!); done; wait "${jobs[@]}"
+    echo "[${s} 大小 ${z}] 通過：$(for k in "${items[@]}"; do printf '%s %s　' "$k" "$(grep -c '^  OK' "$out/$k-$s-$z.txt")"; done)"
+    for k in "${items[@]}"; do ng "$out/$k-$s-$z.txt" "$k $s $z"; done
+    grep -E '^   (超過上限|朝向沒對準)' "$out/slip-$s-$z.txt" || true
+done; done
+wait $guard
+echo "[卡死保護] $(grep -c '^OK' "$out/guard.txt") 項通過"; ng "$out/guard.txt" guard
+echo "沒過 ${bad} 項，其中已知 ${old} 項"

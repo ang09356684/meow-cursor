@@ -1,7 +1,8 @@
 import AppKit
 import simd
-// 行為檢查，由 scripts/check.sh 編譯執行：<項目> <體型> --cats <資料夾>
+// 行為檢查，由 scripts/check.sh 編譯執行：<項目> <體型> <大小> --cats <資料夾>
 // 體型：std 標準、max 全部最大、min 全部最小、或單項如 head=max（欄位名見 Physique.swift）
+// 大小：1 單位等於幾 pt，沒寫就是預設的 58
 let which = CommandLine.arguments[2]
 let shape: Physique = {
     var p = Physique()
@@ -12,11 +13,11 @@ let shape: Physique = {
 let coat: Coat = { var c = Coat.loadAll()[0]; c.physique = shape; return c }(), r = try! Renderer()
 var fails = 0
 func check(_ ok: Bool, _ s: String) { if !ok { fails += 1 }; print(ok ? "  OK  " : "  NG  ", s) }
-let S = 91.0
+let S = CommandLine.arguments.count > 3 ? Double(CommandLine.arguments[3]) ?? 58 : 58
 struct Rng { var s: UInt64; mutating func u() -> Double { s = s &* 6364136223846793005 &+ 1442695040888963407; return Double(s >> 33) / Double(1 << 31) } }
 var trail: [Double] = []
 final class Run {
-    let b: Brain = { let b = Brain(); b.scale = 91; b.physique = shape; return b }(); var f = InputFrame(), out = CatFrame(), seen: Set<Mode> = []
+    let b: Brain = { let b = Brain(); b.scale = Float(S); b.physique = shape; return b }(); var f = InputFrame(), out = CatFrame(), seen: Set<Mode> = []
     init(_ p: CGPoint = CGPoint(x: 500, y: 500), hz: Double = 60) { f.pointer = p; f.dt = Float(1 / hz) }
     func go(_ sec: Double, _ act: (Double, inout InputFrame) -> Void = { _, _ in }, each: (CatFrame, InputFrame) -> Void = { _, _ in }) {
         let n = Int((sec / Double(f.dt)).rounded())
@@ -27,7 +28,7 @@ final class Run {
 }
 /// 某個螢幕點（相對腳底，單位）被貓蓋住的透明度，只看身體不看白邊
 func alpha(_ o: CatFrame, _ p: CGPoint) -> Double {
-    let n = 145, rig = Rig(pose: o.pose, yaw: o.yaw, coat: coat, pixels: V2(145, 145), unitsPerPixel: 2.5 / 145, ink: 0.95 / 91, border: 1.9 / 91, time: 0)
+    let n = 145, rig = Rig(pose: o.pose, yaw: o.yaw, coat: coat, pixels: V2(145, 145), unitsPerPixel: 2.5 / 145, ink: 0.95 / Float(S), border: 1.9 / Float(S), time: 0)
     let im = r.image(rig, coat: coat, size: n)!, d = im.dataProvider!.data! as Data
     let ux = (p.x - o.root.x) / S, uy = (p.y - o.root.y) / S - Double(Rig.canvasCenter.y)
     let x = Int((ux / 2.5 + 0.5) * 145), y = Int((0.5 - uy / 2.5) * 145)
@@ -74,18 +75,30 @@ if only == "all" || only == "touch" {
     } }
 }
 if only == "all" || only == "slip" {
+    // 量畫出來的腳（Rig 換算體型之後）。前後兩幀都著地才算：剛落地那一幀的位移是抬腳的動作，算進去會隨更新率變
     print("== 滑步（著地的腳相對地面的速度 / 前進速度）")
-    for (v, a) in [(60.0, 0.0), (100, 0), (130, 0), (180, 0), (250, 0), (350, 0), (430, 0), (800, 0), (100, -.pi / 2), (250, .pi / 2), (100, -.pi / 4)] {
-        let q = Run(CGPoint(x: 0, y: 0)); q.go(0.1); var prev: [V2]?, slip = 0.0, n = 0, t = 0.0; let s0 = CGPoint(x: 0, y: 0)
-        q.go(1.6, { t, f in f.pointer = CGPoint(x: s0.x + cos(a) * v * t, y: s0.y + sin(a) * v * t) }, each: { o, f in t += 1 / 60
+    func slip(_ v: Double, _ deg: Double) -> Double {
+        let q = Run(CGPoint(x: 0, y: 0)), a = deg * .pi / 180; q.go(0.1); var prev: [V2] = [], down = [false, false, false, false], sum = 0.0, n = 0, t = 0.0
+        q.go(5, { t, f in f.pointer = CGPoint(x: cos(a) * v * t, y: sin(a) * v * t) }, each: { o, _ in t += 1 / 60
             let rz = simd_float3x3(simd_quatf(angle: o.yaw, axis: V3(0, 0, 1)))
-            let ps = [o.pose.pawFL, o.pose.pawFR, o.pose.pawHL, o.pose.pawHR]
-            let now = ps.map { p -> V2 in let s = Rig.project(rz * V3(p.x, p.y, 0)); return V2(Float(o.root.x / S) + s.x, Float(o.root.y / S) + s.y) }
-            if let pr = prev, t > 0.8 { for i in 0..<4 where ps[i].z < 0.0455 { slip += Double(simd_distance(now[i], pr[i])) * S * 60; n += 1 } }
-            prev = now })
-        let k = slip / Double(max(n, 1)) / v
-        check(k < 0.15 || (v > 133 && v < 250) || v > 440, String(format: "%4.0f pt/s 方向 %4.0f°：%.0f%%", v, a * 180 / .pi, k * 100))
+            let u = Rig(pose: o.pose, yaw: o.yaw, coat: coat, pixels: V2(1, 1), unitsPerPixel: 1, ink: 0, border: 0, time: 0).uniforms
+            let now = [16, 19, 22, 25].map { i -> V2 in let s = Rig.project(rz * V3(u[i].x, u[i].y, 0)); return V2(Float(o.root.x / S) + s.x, Float(o.root.y / S) + s.y) }
+            let on = [o.pose.pawFL, o.pose.pawFR, o.pose.pawHL, o.pose.pawHR].map { $0.z < 0.0455 }
+            if t > 1 { for i in 0..<4 where on[i] && down[i] { sum += Double(simd_distance(now[i], prev[i])) * S * 60; n += 1 } }
+            prev = now; down = on })
+        return n == 0 ? .infinity : sum / Double(n) / v   // 沒量到任何一步也算沒過
     }
+    /// 步伐跟得上的最快速度（pt/秒）：左右是大小 × 7，往上下因為畫面壓扁是大小 × 3.2
+    func limit(_ deg: Double) -> Double { let a = deg * .pi / 180; return 7 * S / hypot(cos(a), sin(a) / Double(Rig.sinB)) }
+    func say(_ v: Double, _ deg: Double, _ k: Double) -> String { String(format: "%4.0f pt/s 方向 %4.0f°：%.0f%%", v, deg, k * 100) }
+    // 標準體型 3%；調過身體長度時後腳會跟著臀部前後擺，給 10%；往斜上 45 度時朝向差幾度，給 15%
+    let most = which == "std" ? 0.03 : 0.10
+    for d in [0.0, 180, 90, -90, 45, -45] { let ks = [0.15, 0.3, 0.5, 0.75, 1].map { ($0 * limit(d), slip($0 * limit(d), d)) }, worst = ks.max { $0.1 < $1.1 }!
+        check(worst.1 < (d == 45 ? 0.15 : most), "上限 \(Int(limit(d))) pt/s 以內，最差 " + say(worst.0, d, worst.1)) }
+    print("   以下是已知限制，只列出數字")
+    for (d, k) in [(0.0, 1.25), (0, 1.5), (0, 2), (90, 1.25), (90, 1.5), (90, 2)] { print("   超過上限", say(k * limit(d), d, slip(k * limit(d), d))) }
+    // 朝向最多轉到 62 度，差 0.2 弧度以內也不轉，沒對準時腳會往旁邊滑。每 10 度量一次，列出超過 15% 的
+    for d in stride(from: -90.0, through: 90, by: 10) { let v = limit(d) / 2, k = slip(v, d); if k > 0.15 { print("   朝向沒對準", say(v, d, k)) } }
 }
 if only == "all" || only == "false" {
     print("== 正常移動誤判晃動（模擬 40 分鐘）")
@@ -116,19 +129,28 @@ if only == "all" || only == "false" {
 }
 if only == "all" || only == "react" {
     print("== 打斷與反應")
+    var late: [String] = []
     for m in Mode.allCases where ![.move, .pawL].contains(m) { let q = Run(); q.go(0.3); q.b.play(m); q.go(0.7)
-        var t = 0.0, at = -1.0; q.go(0.4, { _, f in f.left = true }, each: { o, _ in if o.mode == .pawL, at < 0 { at = t }; t += 1 / 60 }); if at != 0 { check(false, "\(m) 中點擊 \(at)") } }
+        var t = 0.0, at = -1.0; q.go(0.4, { _, f in f.left = true }, each: { o, _ in if o.mode == .pawL, at < 0 { at = t }; t += 1 / 60 }); if at != 0 { late.append("\(m) \(at)") } }
+    check(late.isEmpty, "任何動作中點擊都在當下那一幀反應 \(late)")
     let q = Run(); q.go(27); check(q.out.mode == .sleep && !q.out.active, "27 秒後睡著且 active = false")
     let p = q.f.pointer; var hist: [Mode] = []; q.go(0.1, { t, f in f.pointer = CGPoint(x: p.x + 200 * t + 4, y: p.y) }, each: { o, _ in hist.append(o.mode) }); check(hist[0] == .move, "睡著時一動就變 \(hist[0])，active \(q.out.active)")
     hist = []; q.go(3, each: { o, _ in if hist.last != o.mode { hist.append(o.mode) } }); check(hist.contains(.stretch), "醒來後 \(hist)")
+    // 「喵！」要在動作結束前淡完，不能整塊突然消失
+    for hz in [30.0, 60, 120] { let q = Run(hz: hz); q.go(0.3); var last = 0.0, full = 0.0
+        q.go(1.2, { t, f in f.volumeChanged = t == 0 }, each: { o, _ in guard o.mode == .meow else { return }
+            let c = CGContext(data: nil, width: 300, height: 300, bitsPerComponent: 8, bytesPerRow: 1200, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+            c.translateBy(x: 100, y: 50); Effects.draw(o.effects, in: c, head: CGPoint(x: 20, y: 60), scale: 58)
+            let d = c.makeImage()!.dataProvider!.data! as Data; last = Double(stride(from: 3, to: d.count, by: 4).map { d[$0] }.max()!) / 255; full = max(full, last) })
+        check(full > 0.99 && last < 0.15, String(format: "%.0fHz 喵的對話框：最濃 %.2f，動作最後一幀剩 %.2f", hz, full, last)) }
     let n = Run(); n.b.restEnabled = false; n.go(40); check(n.seen == [.move], "restEnabled = false：\(n.seen)，active \(n.out.active)")
-    for m in Mode.allCases { let q = Run(); q.go(0.5); q.b.play(m); var ok = false; q.go(0.1); ok = q.out.mode == m; q.go(5); check(ok && q.out.mode == .move || q.out.mode == .sit, "試播 \(m) → 結束後 \(q.out.mode)") }
+    for m in Mode.allCases { let q = Run(); q.go(0.5); q.b.play(m); var ok = false; q.go(0.1); ok = q.out.mode == m; q.go(5); check(ok && [.move, .sit].contains(q.out.mode), "試播 \(m) → 結束後 \(q.out.mode)") }
 }
 if only == "all" || only == "wild" {
     print("== 極端輸入")
     var g = Rng(s: 5), bad = 0, seen: Set<Mode> = [], jump: Float = 0, big = ""; _ = jump; _ = big
     let dts: [Float] = [0, 1 / 120, 1 / 60, 1 / 60, 1 / 60, 0.5, 2, -1, Float.nan]
-    for run in 0..<60 { let b: Brain = { let b = Brain(); b.scale = 91; b.physique = shape; return b }(); var f = InputFrame(), last: CatFrame?, l = false, rr = false, m = false
+    for run in 0..<60 { let b: Brain = { let b = Brain(); b.scale = Float(S); b.physique = shape; return b }(); var f = InputFrame(), last: CatFrame?, l = false, rr = false, m = false
         for i in 0..<3000 {
             f.dt = dts[Int(g.u() * (run % 2 == 0 ? 5.0 : 9.0))]
             let k = g.u()
@@ -188,7 +210,7 @@ var worst: [String: Double] = [:], n = 0
 for m in Mode.allCases { for a in [0.0, .pi, .pi / 2, -.pi / 2, .pi / 4] {
     let q = Run(); q.line(cos(a) * 200, sin(a) * 200, 0.4); q.b.play(m); var k = 0
     q.go(1.6, each: { o, f in k += 1; guard k % 5 == 0 else { return }; n += 1
-        let rig = Rig(pose: o.pose, yaw: o.yaw, coat: coat, pixels: V2(200, 200), unitsPerPixel: 2.5 / 200, ink: 0.95 / 91, border: 1.9 / 91, time: 0)
+        let rig = Rig(pose: o.pose, yaw: o.yaw, coat: coat, pixels: V2(200, 200), unitsPerPixel: 2.5 / 200, ink: 0.95 / Float(S), border: 1.9 / Float(S), time: 0)
         let d = r.image(rig, coat: coat, size: 200)!.dataProvider!.data! as Data
         for e in 0..<200 { for i in [e, 199 * 200 + e, e * 200, e * 200 + 199] { let v = Double(d[i * 4 + 3]) / 255; if v > 0.02 { worst["\(o.mode)", default: 0] = max(worst["\(o.mode)", default: 0], v) } } }
     }) } }

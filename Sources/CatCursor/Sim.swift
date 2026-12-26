@@ -96,7 +96,7 @@ enum Sim {
         movie?.finish()
         Preview.write(sheet.makeImage()!, "\(outDir)/\(coat.id)-contact.png")
         let missing = Mode.allCases.filter { seen[$0] == nil }.map(\.rawValue)
-        print(coat.id, String(format: "%.0f 秒", Double(tick) / hz), missing.isEmpty ? "15 種模式都有觸發" : "沒觸發：\(missing)")
+        print(coat.id, String(format: "%.0f 秒", Double(tick) / hz), missing.isEmpty ? "\(Mode.allCases.count) 種模式都有觸發" : "沒觸發：\(missing)")
     }
 
     /// 畫一格：格線、貓、標記、特效，再疊上點擊點十字與目前模式

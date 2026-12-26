@@ -79,7 +79,10 @@ function Test-Run {
     [IO.Compression.ZipFile]::ExtractToDirectory($zip, $place)
     $there = Join-Path $place 'Meow Cursor'
     foreach ($exe in Get-ChildItem $there -Filter *.exe) { Set-Content -Path $exe.FullName -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3" }
-    $main = Start-Process "$there\MeowCursor.exe" -ArgumentList '--test-keep-cursor', '--test-data', "`"$place\data`"" -PassThru
+    # Not with Start-Process: like a double-click it would ask the person at this computer whether to trust the file.
+    $start = New-Object Diagnostics.ProcessStartInfo "$there\MeowCursor.exe", "--test-keep-cursor --test-data `"$place\data`""
+    $start.UseShellExecute = $false
+    $main = [Diagnostics.Process]::Start($start)
     try {
         $clock = [Diagnostics.Stopwatch]::StartNew()
         do {

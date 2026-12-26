@@ -120,7 +120,7 @@ open "dist/Meow Cursor.app"
 
 1. 到 [Releases](https://github.com/ang09356684/meow-cursor/releases) 下載 `Meow-Cursor-…-Windows-x64.zip`，在檔案上按右鍵，選「解壓縮全部」。
 2. 打開解壓縮後的資料夾，連按兩下 `MeowCursor.exe`。
-3. 它沒有買數位簽章，第一次會跳出「Windows 已保護您的電腦」。按「其他資訊」，再按「仍要執行」。
+3. 它沒有買數位簽章，第一次 Windows 會跳出警告。如果是「Windows 已保護您的電腦」，按「其他資訊」，再按「仍要執行」；如果是「無法確認發行者」，按「執行」。
 
 打開後，指標會先變成一隻三花貓，並請你選第一隻貓。
 

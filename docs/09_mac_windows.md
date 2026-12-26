@@ -92,7 +92,7 @@ powershell -ExecutionPolicy Bypass -File windows\package.ps1
 
 - `runtime\` 是電腦上裝的 .NET，原封不動複製過去，只拿掉用不到的語言。兩支程式只會找這裡（`AppHostRelativeDotNet`），不會用到別人電腦上的版本。**發佈前先更新 .NET SDK**，才會帶到最新的安全性修正。
 - 版本號在 `windows/Directory.Build.props`。功能跟 Mac 版一樣時用同一個號碼。
-- 最後會從 zip 解壓縮、真的啟動一次。沒通過就不留下 zip。
+- 最後會從 zip 解壓縮、真的啟動幾秒再關掉，畫面上會看到面板閃過。沒通過就不留下 zip。
 - 目前只打包 x64。ARM64 編得過，但沒有電腦可以試，所以不發佈。
 
 ## 4. 步驟與進度
@@ -142,7 +142,7 @@ powershell -ExecutionPolicy Bypass -File windows\package.ps1
 | 2026-12-27 | A | 記憶體（工作集）：只有貓、打開面板、關掉面板 | 109、269、220 MB。開關兩次沒有越用越多 |
 | 2026-12-27 | A | 第 6 步，`package.ps1`：從 zip 解壓縮到有空白和中文的資料夾，檔案標成「從網路下載」，啟動、結束 | 通過。zip 68 MB，用的是自己帶的 .NET，執行檔裡沒有個人路徑和作者的貓 |
 
-**還沒試過的**（需要人操作，或電腦 A 沒有那個設備）：真的「允許變更」畫面和鎖定畫面、睡眠、切換使用者、縮放比例不同的螢幕、獨佔全螢幕的遊戲、用音量鍵讓貓喵、觸控板捲動、用輸入法打貓的名字、螢幕報讀、第一次打開時的 SmartScreen 畫面、Windows 10、ARM 電腦。六種語言裡只有 Windows 才有的句子（`MeowCursor.Core/Text/windows/`）是 Claude 寫的，沒有請母語的人看過。
+**還沒試過的**（需要人操作，或電腦 A 沒有那個設備）：真的「允許變更」畫面和鎖定畫面、睡眠、切換使用者、縮放比例不同的螢幕、獨佔全螢幕的遊戲、用音量鍵讓貓喵、觸控板捲動、用輸入法打貓的名字、螢幕報讀、從網頁下載後第一次打開的「Windows 已保護您的電腦」（只看過另一種「無法確認發行者」的警告，按「執行」後正常）、Windows 10、ARM 電腦。六種語言裡只有 Windows 才有的句子（`MeowCursor.Core/Text/windows/`）是 Claude 寫的，沒有請母語的人看過。
 
 ## 5. 第 1 步：原型
 

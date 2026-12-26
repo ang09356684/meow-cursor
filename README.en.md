@@ -120,7 +120,7 @@ You need 64-bit Windows 11. Windows 10 should work too, but nobody has tried it 
 
 1. Download `Meow-Cursor-…-Windows-x64.zip` from [Releases](https://github.com/ang09356684/meow-cursor/releases), right-click it and choose Extract All.
 2. Open the extracted folder and double-click `MeowCursor.exe`.
-3. The app has no paid code signature, so the first time you see "Windows protected your PC". Click More info, then Run anyway.
+3. The app has no paid code signature, so Windows warns you the first time. If it says "Windows protected your PC", click More info, then Run anyway. If it says the publisher could not be verified, click Run.
 
 Your pointer then becomes a calico, and the app asks you to pick your first cat.
 

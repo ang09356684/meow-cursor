@@ -46,6 +46,7 @@ private struct Dice: RandomNumberGenerator { var s: UInt64; mutating func next()
     b.tap("匯出\(me.name)"); let got = try? CatFile.read(out)
     ok(got?.colors["orange"] == "#123456" && got?.hidden == b.settings.dressed(me).hidden && got?.hidden?.contains(me.groups[0]) == true && got?.physique?.girth == 1.4 && got?.name == me.name, "匯出的是調過毛色和體型的樣子")
     ok(asked.last?.nameFieldStringValue == "a-b-麻糬.meowcat", "檔名裡不能用的字會換掉：\(asked.last?.nameFieldStringValue ?? "")")
+    ok(asked.last?.message == tr("share.hint") && b.says(tr("share.hint")) && tr("share.hint").contains("體型"), "匯出按鈕旁和存檔視窗都寫明會存毛色和體型")
     answer = []; let size = try! Data(contentsOf: out); b.tap("匯出\(me.name)"); ok((try? Data(contentsOf: out)) == size && !b.has("知道了"), "取消匯出什麼都不會發生")
     answer = [desk.appendingPathComponent("沒有這個資料夾/x.meowcat")]; b.tap("匯出\(me.name)"); ok(b.says("沒有匯出成功"), "存不進去時會說"); b.tap("知道了"); b.close()
 

@@ -155,7 +155,7 @@
 
 /* 匯出、匯入貓咪檔 */
 "share" = "Share";
-"share.hint" = "Save a file. Anyone who imports it gets the same cat.";
+"share.hint" = "Saves coat, markings and body shape in one file. Anyone who imports it gets the same cat.";
 "export" = "Export…";
 "export.named" = "Export %@";
 "import" = "Import…";

@@ -155,7 +155,7 @@
 
 /* 匯出、匯入貓咪檔 */
 "share" = "Compartir";
-"share.hint" = "Guárdalo en un archivo: quien lo importe tendrá el mismo gato.";
+"share.hint" = "Guarda pelaje, manchas y cuerpo en un archivo. Quien lo importe tendrá el mismo gato.";
 "export" = "Exportar…";
 "export.named" = "Exportar a %@";
 "import" = "Importar…";

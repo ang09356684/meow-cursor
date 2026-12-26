@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- No Windows functions in here: this is the part that must give the same answers as the Mac version. -->
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>MeowCursor.Core</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="MeowCursor.Tests" />
+  </ItemGroup>
+</Project>

@@ -11,6 +11,7 @@
     <PackageReference Include="Vortice.Direct3D11" Version="3.9.0" />
     <PackageReference Include="Vortice.DirectComposition" Version="3.9.0" />
     <PackageReference Include="Vortice.DXGI" Version="3.9.0" />
+    <ProjectReference Include="../MeowCursor.Core/MeowCursor.Core.csproj" />
     <!-- Also copies MeowCursor.Guard.exe next to the main program. -->
     <ProjectReference Include="../MeowCursor.Guard/MeowCursor.Guard.csproj" />
     <!-- Step 1 only: a plain template coat, replaced by the real renderer in step 3. -->

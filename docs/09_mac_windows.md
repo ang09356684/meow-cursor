@@ -85,7 +85,7 @@ windows/
 | 步驟 | 做什麼 | 對照 Mac 版的檔案 | 怎樣算完成 | 進度 |
 |---|---|---|---|---|
 | 1. 原型 | 一隻跟著滑鼠的貓，可以只是一張圖。沒有面板和動作 | `Desktop*.swift` | 第 5 節的清單由使用者試過，4 到 8 全部通過 | 2026-12-26 完成。使用者委託 Claude 自己驗證：4 到 8 和 11 在真的藏住游標時自動測過。真的 UAC 和鎖定畫面還沒人試，見測試紀錄 |
-| 2. 動作 | 搬行為、動作、骨架、體型 | `Contracts`、`Brain`、`Animations`、`Pose`、`Rig`、`Physique`，見 [04_rig.md](04_rig.md)、[07_motion.md](07_motion.md) | 同一段滑鼠輸入，結果跟 Mac 版相同（第 6 節） | 還沒開始 |
+| 2. 動作 | 搬行為、動作、骨架、體型 | `Contracts`、`Brain`、`Animations`、`Pose`、`Rig`、`Physique`，見 [04_rig.md](04_rig.md)、[07_motion.md](07_motion.md) | 同一段滑鼠輸入，結果跟 Mac 版相同（第 6 節） | 2026-12-26 完成，程式在 `MeowCursor.Core/Motion/`，檔名和 Mac 版對應 |
 | 3. 畫法 | 貓、花紋貼圖、點擊標記、特效。Metal 改寫成 HLSL | `Shader`、`Renderer`、`Coat`、`CoatTemplates`、`Marker`、`Effects`，見 [05_base_coats.md](05_base_coats.md) | 13 種毛色和黑糖、粉圓，跟 Mac 版的圖並排看不出差別 | 還沒開始 |
 | 4. 桌面整合 | 把 2、3 接到原型上：按鍵、滾輪、音量鍵、忙碌、多螢幕、縮放、鎖定、省電 | `Desktop*.swift`，見 [08_desktop.md](08_desktop.md) | 15 種動作在真的電腦上都觸發得到 | 還沒開始 |
 | 5. 控制面板 | 三個分頁、新增貓咪、第一次打開的引導、匯入匯出、六種語言 | `Panel*.swift`，見 [06_control_panel.md](06_control_panel.md)、[10_languages.md](10_languages.md)、[11_share_cats.md](11_share_cats.md) | `my-cats/` 的四個檔匯入後長得跟 Mac 版一樣；Windows 匯出的檔，Mac 也讀得進去 | 還沒開始 |
@@ -104,6 +104,7 @@ windows/
 | 2026-12-26 | A | 同上：清單 11，只試開始功能表 | 貓會被蓋住，這時系統游標會出現；離開後再藏起來 |
 | 2026-12-26 | A | 同上：7 種游標形狀（箭頭、文字、左右、上下、手指、十字、忙碌） | 藏起來後 `GetCursorInfo` 仍讀得到形狀。文字、縮放、十字只畫原本的形狀，不畫紅點 |
 | 2026-12-26 | A | 閒置用量（發佈版） | 主程式單核約 0.4%、79 MB；看守程式約 0.1%、24 MB |
+| 2026-12-26 | A | 第 2 步，`dotnet test`：三種體型各 4,380 格、294 組骨架，跟 `windows/golden/` 比 | 通過。動作名稱每一格都相同，沒有差一格的情況；位置和姿勢最多差 0.00005，骨架最多差 0.0002 |
 
 ## 5. 第 1 步：原型
 

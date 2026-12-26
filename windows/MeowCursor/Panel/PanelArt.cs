@@ -32,6 +32,7 @@ internal sealed class PanelArt : IDisposable
     private readonly Dictionary<string, (string Look, Dictionary<string, Sticker> Items)> stickers = [];
     private readonly Dictionary<MarkerChoice, ImageSource> markers = [];
     private Tools? tools;
+    private bool closed;
 
     private sealed class Tools : IDisposable
     {
@@ -165,8 +166,14 @@ internal sealed class PanelArt : IDisposable
         });
     }
 
-    /// <summary>Gives the memory on the graphics card back. The next picture gets it again.</summary>
+    /// <summary>Gives the memory on the graphics card back. Pictures that were still waiting are not drawn any more.</summary>
     public void Dispose()
+    {
+        closed = true;
+        DropTools();
+    }
+
+    private void DropTools()
     {
         tools?.Dispose();
         tools = null;
@@ -277,6 +284,7 @@ internal sealed class PanelArt : IDisposable
     /// <summary>A lost graphics device is thrown away. This picture is missing then, and the next one gets a new device.</summary>
     private T? Try<T>(Func<Tools, T?> draw) where T : class
     {
+        if (closed) return null;
         try
         {
             return draw(tools ??= new Tools());
@@ -284,7 +292,7 @@ internal sealed class PanelArt : IDisposable
         catch (Exception e) when (e is SharpGenException or InvalidOperationException)
         {
             Log.Write("could not draw for the control panel", e);
-            Dispose();
+            DropTools();
             return null;
         }
     }

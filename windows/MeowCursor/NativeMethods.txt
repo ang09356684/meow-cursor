@@ -60,3 +60,4 @@ VIRTUAL_KEY
 DwmSetWindowAttribute
 GetClientRect
 GetWindowRect
+AllowSetForegroundWindow

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text;
 using System.Text.Json.Nodes;
 using MeowCursor.Core.Coats;
@@ -63,6 +64,16 @@ public class CatFileTests
                     break;
             }
         }
+    }
+
+    [Fact]
+    public void Only_real_groups_can_be_hidden()
+    {
+        var calico = CoatTemplates.FirstPick;
+        var group = calico.Groups()[0];
+        var flooded = calico with { Hidden = [group, .. Enumerable.Repeat("a", 100_000), group] };
+        var data = JsonSerializer.SerializeToUtf8Bytes(flooded, CoatFile.Options);
+        Assert.Equal([group], CatFile.Read(data, "x").Hidden);
     }
 
     [Fact]

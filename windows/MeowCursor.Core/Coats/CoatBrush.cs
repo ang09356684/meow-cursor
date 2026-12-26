@@ -81,6 +81,10 @@ public static class CoatBrush
     public static bool IsFull(Coat coat) =>
         coat.Shapes.Count > CatFile.MaxShapes - SpareShapes || coat.Shapes.Sum(s => s.Pts?.Length ?? s.Line?.Length ?? 0) > CatFile.MaxPoints - SparePoints;
 
+    /// <summary>One very long stroke can still be too much. Then it is not kept, or the cat could never be exported.</summary>
+    public static bool Fits(Coat coat) =>
+        coat.Shapes.Count <= CatFile.MaxShapes && coat.Shapes.Sum(s => s.Pts?.Length ?? s.Line?.Length ?? 0) <= CatFile.MaxPoints;
+
     internal static IEnumerable<CoatShape> ToShapes(CoatArea area, int part, string color) =>
         area.Pieces().SelectMany(p => Solid(p, 0)).Select(ring => new CoatShape
         {

@@ -24,6 +24,12 @@ public static class CatFile
     private const double MaxLength = 1_500;
 
     /// <summary>
+    /// Two more limits than on the Mac: here very wide lines, and lines clipped to a very long outline, take many seconds to
+    /// draw. The guard would think the program hangs. The stripiest real cat has 4 and 150.
+    /// </summary>
+    private const double MaxStripes = 100, MaxClipping = 20_000, UsualWidth = 0.02;
+
+    /// <summary>
     /// Only the looks: number and order belong to each user, and the notes of the patches mention photos.
     /// Two cats that look the same give the same text.
     /// </summary>
@@ -81,6 +87,8 @@ public static class CatFile
             {
                 Name = CatNames.Clean(coat.Name, CatNames.Clean(fileName, "?")),
                 Shapes = coat.Shapes.Select(s => s with { Note = null }).ToList(),
+                // Only what can really be switched. A list of a million names would slow down every picture of this cat.
+                Hidden = coat.Hidden is null ? null : coat.Groups().Intersect(coat.Hidden).ToList(),
             };
         }
         catch (JsonException e)
@@ -94,7 +102,8 @@ public static class CatFile
         public int? Format { get; init; }
     }
 
-    private static bool IsSound(Coat c)
+    /// <summary>Can be drawn, and quickly.</summary>
+    internal static bool IsSound(Coat c)
     {
         IEnumerable<string> words = [c.Name, .. c.Colors.Keys, .. c.Hidden ?? [], .. c.Shapes.Select(s => s.Group).OfType<string>()];
         IEnumerable<string> colors = [.. c.Colors.Values, c.Eye, c.EyeR ?? c.Eye, c.Nose, c.EarInner, c.Yarn];
@@ -107,12 +116,14 @@ public static class CatFile
     private static bool AreShapesSound(Coat c)
     {
         var points = 0;
-        double length = 0;
+        double length = 0, stripes = 0, clipping = 0;
+        var mains = new double[Coat.Parts.Count];
         foreach (var shape in c.Shapes)
         {
             var part = Coat.PartIndex(shape.Part);
             if (part < 0 || !c.Colors.ContainsKey(shape.Color) || shape.Space is not (null or "front")) return false;
             if (!IsWithin(shape.Width, 1) || !IsWithin(shape.Fur, 5) || !IsWithin(shape.Alpha, 1)) return false;
+            var before = length;
             foreach (var list in new[] { shape.Pts, shape.Line }.OfType<float[][]>())
             {
                 points += list.Length;
@@ -122,8 +133,12 @@ public static class CatFile
                 if (places.Any(p => !(p.X is >= -2 and <= 3 && p.Y is >= -2 and <= 3))) return false;
                 for (var i = 0; i < places.Length; i++) length += (places[(i + 1) % places.Length] - places[i]).Length;
             }
+            var mine = length - before;
+            if (shape.Line is not null) stripes += mine * Math.Max(shape.Width ?? UsualWidth, UsualWidth);
+            if (shape.Clip == true) clipping += mains[part];
+            if (shape.Color == "main") mains[part] += mine;
         }
-        return length <= MaxLength;
+        return length <= MaxLength && stripes <= MaxStripes && clipping <= MaxClipping;
     }
 
     private static bool IsWithin(float? value, float most) => value is null or >= 0 && !(value > most);

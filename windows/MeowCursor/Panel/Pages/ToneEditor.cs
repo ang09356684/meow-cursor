@@ -25,7 +25,7 @@ internal static class ToneEditor
         var tone = Hsb.FromHex(Now());
         string? hovered = null;
         var pen = new Throttle(Gap);
-        Hsb Live() => context.Dragging || tone.Hex == Now() ? tone : tone = Hsb.FromHex(Now());
+        Hsb Live() => context.Dragging || pen.IsWaiting || tone.Hex == Now() ? tone : tone = Hsb.FromHex(Now());
 
         var name = ui.Add(ui.Note(""), t => t.Text = hovered ?? NameOf(ui, part, Live().Hex, isOriginal: IsOriginal() && !context.Dragging));
         name.TextTrimming = TextTrimming.CharacterEllipsis;
@@ -138,6 +138,9 @@ internal sealed class Throttle
             else RunWaiting();
         };
     }
+
+    /// <summary>A call has not run yet.</summary>
+    public bool IsWaiting => waiting is not null;
 
     public void Run(Action action)
     {

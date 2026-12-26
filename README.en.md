@@ -2,9 +2,11 @@
 
 # Meow Cursor
 
-Turns your Mac's mouse pointer into a little animated cat. It chases a red laser dot, and the dot is where you click.
+Turns the mouse pointer of your Mac or Windows PC into a little animated cat. It chases a red laser dot, and the dot is where you click.
 
 **[Download for Mac](https://github.com/ang09356684/meow-cursor/releases/latest)** · macOS 14 or later, Apple silicon · [How to install](#install)
+
+**[Download for Windows](https://github.com/ang09356684/meow-cursor/releases)** · 64-bit Windows 11 · [How to install](#install-on-windows)
 
 ![A calico walks across the desktop, presses a button, pushes yarn and gets dizzy](docs/images/readme/hero.gif)
 
@@ -81,7 +83,7 @@ These are starting points. After picking one, you can recolor the base, markings
 
 ## Control panel
 
-Open it from the cat face in the menu bar. The panel takes its colors from the cat you pick.
+Open it from the cat face: in the menu bar on a Mac, at the right end of the taskbar on Windows. The panel takes its colors from the cat you pick.
 
 <table>
 <tr>
@@ -112,10 +114,37 @@ scripts/build.sh
 open "dist/Meow Cursor.app"
 ```
 
+## Install on Windows
+
+You need 64-bit Windows 11. Windows 10 should work too, but nobody has tried it yet. There is nothing else to install.
+
+1. Download `Meow-Cursor-…-Windows-x64.zip` from [Releases](https://github.com/ang09356684/meow-cursor/releases), right-click it and choose Extract All.
+2. Open the extracted folder and double-click `MeowCursor.exe`.
+3. The app has no paid code signature, so the first time you see "Windows protected your PC". Click More info, then Run anyway.
+
+Your pointer then becomes a calico, and the app asks you to pick your first cat.
+
+| To do this | Do that |
+|---|---|
+| Switch cats, change colors or size | Click the cat face at the right end of the taskbar. If you can't see it, click "^" next to it first |
+| Pause or quit | Right-click the cat face |
+| Get a missing pointer back | Press Ctrl+Alt+Shift+M. The cat quits and your normal pointer returns |
+| Update | Quit, then replace the old folder with the new one. Your cats and settings are kept |
+| Remove | Quit, then delete the folder. Your cats and settings are in `%APPDATA%\MeowCursor` |
+
+While Windows asks for permission to make changes, or while the Start menu is open, you see your normal pointer. The cat comes back afterwards.
+
+You can also build it yourself with the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0):
+
+```powershell
+# in this repo's folder; the zip ends up in windows\dist
+powershell -ExecutionPolicy Bypass -File windows\package.ps1
+```
+
 ## Share your cat
 
 1. On the Coat page, click Export… to get a `.meowcat` file. It is only a few KB.
-2. Send it. The other person double-clicks it, or drags it into the control panel, and gets the same cat.
+2. Send it. The other person drags it into the control panel and gets the same cat. On a Mac, double-clicking works too. Cats can go from Mac to Windows and back.
 
 The file holds only the name, colors, marking shapes and body shape. It contains no photos.
 
@@ -147,7 +176,7 @@ Double-click `Mimi.meowcat` on your desktop to add it to the app. The full guide
 
 ## Development
 
-Written in Swift with AppKit, SwiftUI and Metal, with no third-party packages. The cat isn't a set of images: a skeleton and a shader draw it live, so it can face any direction.
+The Mac version is written in Swift with AppKit, SwiftUI and Metal, with no third-party packages. The Windows version is in `windows/` and is written in C# with WPF and Direct3D. The cat isn't a set of images: a skeleton and a shader draw it live, so it can face any direction.
 
 ![Skeleton](docs/images/skeleton.png)
 
@@ -159,6 +188,7 @@ The docs are in Traditional Chinese.
 | Architecture and marking coordinates | [docs/02_architecture.md](docs/02_architecture.md) |
 | Skeleton and moves | [docs/04_rig.md](docs/04_rig.md), [docs/07_motion.md](docs/07_motion.md) |
 | Translations and adding a language | [docs/10_languages.md](docs/10_languages.md) |
+| Windows version | [docs/09_mac_windows.md](docs/09_mac_windows.md) |
 
 ```bash
 scripts/check.sh std       # motion and rendering checks

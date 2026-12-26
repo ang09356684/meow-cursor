@@ -1,5 +1,8 @@
+using System.Diagnostics;
 using System.IO.Pipes;
+using System.Text;
 using MeowCursor.Guard;
+using Windows.Win32;
 
 namespace MeowCursor;
 
@@ -10,8 +13,13 @@ namespace MeowCursor;
 internal sealed class SingleInstance : IDisposable
 {
     private const string MutexName = @"Local\MeowCursor.Instance", PipeName = "MeowCursor.Open";
-    private const int AnswerWithinMs = 1500, MostFiles = 50, LongestPath = 32_767;
+    private const uint AnyProgram = uint.MaxValue;
+    private const int AnswerWithinMs = 1500, MostFiles = 50, LongestPath = 32_767, MostBytes = 256 * 1024;
+    private static readonly TimeSpan TellWithin = TimeSpan.FromSeconds(3);
     private const PipeOptions Options = PipeOptions.CurrentUserOnly | PipeOptions.Asynchronous;
+
+    /// <summary>The same user can be signed in twice, with a pointer in each session.</summary>
+    private static readonly string PipeOfSession = $"{PipeName}.{Process.GetCurrentProcess().SessionId}";
 
     private readonly Mutex mutex;
     private readonly CancellationTokenSource stop = new();
@@ -34,8 +42,10 @@ internal sealed class SingleInstance : IDisposable
     {
         try
         {
-            using var pipe = new NamedPipeClientStream(".", PipeName, PipeDirection.Out, PipeOptions.CurrentUserOnly);
+            using var pipe = new NamedPipeClientStream(".", PipeOfSession, PipeDirection.Out, PipeOptions.CurrentUserOnly);
             pipe.Connect(AnswerWithinMs);
+            // The user started this copy, so only this one may bring a window to the front. Hand that right over.
+            PInvoke.AllowSetForegroundWindow(AnyProgram);
             using var writer = new StreamWriter(pipe);
             foreach (var file in files.Take(MostFiles)) writer.WriteLine(Path.GetFullPath(file));
             return true;
@@ -54,23 +64,30 @@ internal sealed class SingleInstance : IDisposable
         mutex.Dispose();
     }
 
+    /// <summary>Any program of this user can connect, so it gets little time and little space.</summary>
+    private async Task<IReadOnlyList<string>> ReadAsync(Stream pipe)
+    {
+        using var limit = CancellationTokenSource.CreateLinkedTokenSource(stop.Token);
+        limit.CancelAfter(TellWithin);
+        var data = new byte[MostBytes];
+        var length = await pipe.ReadAtLeastAsync(data, data.Length, throwOnEndOfStream: false, limit.Token);
+        return Encoding.UTF8.GetString(data, 0, length).Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Where(line => line.Length < LongestPath).Take(MostFiles).ToList();
+    }
+
     private async Task ListenAsync()
     {
         while (!stop.IsCancellationRequested)
         {
             try
             {
-                await using var pipe = new NamedPipeServerStream(PipeName, PipeDirection.In, 1, PipeTransmissionMode.Byte, Options);
+                await using var pipe = new NamedPipeServerStream(PipeOfSession, PipeDirection.In, 1, PipeTransmissionMode.Byte, Options);
                 await pipe.WaitForConnectionAsync(stop.Token);
-                using var reader = new StreamReader(pipe);
-                var files = new List<string>();
-                while (files.Count < MostFiles && await reader.ReadLineAsync(stop.Token) is { } line)
-                    if (line.Length is > 0 and < LongestPath) files.Add(line);
-                Opened?.Invoke(files);
+                Opened?.Invoke(await ReadAsync(pipe));
             }
             catch (OperationCanceledException)
             {
-                return;
+                // Quitting, or somebody connected and never said anything: listen again.
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {

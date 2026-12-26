@@ -39,11 +39,14 @@ internal sealed class PanelLeft : Canvas
         if (!key.Equals(builtFor))
         {
             builtFor = key;
-            ui = new Ui(context);
-            title.Children.Clear();
-            title.Children.Add(Title(ui));
-            angles.Child = Angles(ui);
-            strip.Child = Strip(ui);
+            KeepFocus.Around(this, () =>
+            {
+                ui = new Ui(context);
+                title.Children.Clear();
+                title.Children.Add(Title(ui));
+                angles.Child = Angles(ui);
+                strip.Child = Strip(ui);
+            });
         }
         else
         {

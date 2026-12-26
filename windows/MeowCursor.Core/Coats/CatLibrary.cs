@@ -113,7 +113,10 @@ public sealed class CatLibrary
         {
             try
             {
-                found.Add(CoatFile.Load(path));
+                var cat = CoatFile.Load(path);
+                // People may copy files into the folder themselves.
+                if (!CatFile.IsSound(cat)) throw new JsonException("The cat cannot be drawn.");
+                found.Add(cat with { Hidden = cat.Hidden is null ? null : cat.Groups().Intersect(cat.Hidden).ToList() });
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
             {

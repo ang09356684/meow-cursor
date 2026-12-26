@@ -283,8 +283,15 @@ internal sealed class PanelContext
     public void Keep(CoatStroke stroke)
     {
         var before = Settings.PaintedOn(Cat);
-        if (stroke.IsEmpty) Stage.Wet = [];
-        else Repaint(before, CoatBrush.Add(stroke, before));
+        var after = CoatBrush.Add(stroke, before);
+        if (CoatBrush.Fits(Settings.Draw(Cat, after).Dressed(Cat)))
+        {
+            if (stroke.IsEmpty) Stage.Wet = [];
+            else Repaint(before, after);
+            return;
+        }
+        Stage.Wet = [];
+        SayFull();
     }
 
     public void UndoPaint()

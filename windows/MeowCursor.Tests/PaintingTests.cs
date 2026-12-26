@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Numerics;
+using System.Text.Json;
 using MeowCursor.Core.Coats;
 using MeowCursor.Core.Motion;
 using MeowCursor.Core.Panel;
@@ -231,6 +232,40 @@ public sealed class PaintingTests(ITestOutputHelper output) : IDisposable
         times.Sort();
         output.WriteLine($"median {times[150]:0.0} ms, slowest {times[^1]:0.0} ms");
         Assert.True(times[150] < 10);
+    }
+
+    [Fact]
+    public void No_file_that_is_accepted_takes_long_to_draw()
+    {
+        // As many points, as much length and as many crossings as possible. The guard ends the program after 5 seconds.
+        var random = new Random(3);
+        float[] Anywhere() => [(float)random.NextDouble() * 1.4f, (float)random.NextDouble() * 340 - 170];
+        float[][] Scribble(int n) => Enumerable.Range(0, n).Select(_ => Anywhere()).ToArray();
+        CoatShape Patch(int n) => new() { Part = "torso", Color = "main", Fur = 5, Pts = Scribble(n) };
+        CoatShape Stripe(int n, float width) => new() { Part = "torso", Color = "main", Width = width, Line = Scribble(n) };
+        IEnumerable<CoatShape> Clipped(int n) => Enumerable.Repeat(new CoatShape { Part = "torso", Color = "base", Clip = true, Line = [[0.1f, 0], [0.12f, 1]] }, n);
+
+        var slowest = 0.0;
+        foreach (var (name, shapes, isAccepted) in new (string, IEnumerable<CoatShape>, bool)[]
+        {
+            ("many points", [Patch(19_900)], false), ("long patch", [Patch(2_800)], true),
+            ("thin stripe", [Stripe(2_800, 0.02f)], true), ("wide stripe", [Stripe(180, 1)], true), ("very wide stripe", [Stripe(2_800, 1)], false),
+            ("clipped", [Patch(120), .. Clipped(290)], true), ("clipped to a long patch", [Patch(2_500), .. Clipped(290)], false),
+        })
+        {
+            var data = JsonSerializer.SerializeToUtf8Bytes(Blank with { Shapes = shapes.ToList() }, CoatFile.Options);
+            if (!isAccepted)
+            {
+                Assert.Throws<CatFileException>(() => CatFile.Read(data, name));
+                continue;
+            }
+            var coat = CatFile.Read(data, name) with { Id = name };
+            var watch = Stopwatch.StartNew();
+            Draw(coat, MathF.PI);
+            slowest = Math.Max(slowest, watch.Elapsed.TotalSeconds);
+            output.WriteLine($"{name}: {watch.Elapsed.TotalSeconds:0.00} s");
+        }
+        Assert.True(slowest < 2);
     }
 
     [Fact]

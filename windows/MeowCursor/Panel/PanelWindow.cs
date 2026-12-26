@@ -34,6 +34,7 @@ internal sealed class PanelWindow : Window
             FitToScreen();
             ColourTitleBar();
         };
+        KeyDown += (_, e) => view.OnShortcut(e);
         StateChanged += (_, _) => view.Stage.Refresh();
         IsVisibleChanged += (_, _) => view.Stage.Refresh();
         context.Changed += OnChanged;

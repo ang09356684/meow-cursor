@@ -232,7 +232,47 @@ public sealed class PanelPageTests : IDisposable
         store.Update(s => s.WithScale(130));
         store.Flush();
         Assert.Equal(130, new SettingsStore(Path.Combine(folder, "settings.json")).Current.Scale);
-        File.WriteAllText(Path.Combine(folder, "settings.json"), "broken");
-        Assert.Equal(UserSettings.DefaultScale, new SettingsStore(Path.Combine(folder, "settings.json")).Current.Scale);
+    });
+
+    [Fact]
+    public void Settings_that_cannot_be_used_are_never_thrown_away() => OnUiThread(() =>
+    {
+        Directory.CreateDirectory(folder);
+        var path = Path.Combine(folder, "settings.json");
+        File.WriteAllText(path, "broken, but maybe somebody can repair it");
+        var store = new SettingsStore(path);
+        Assert.Equal(UserSettings.DefaultScale, store.Current.Scale);
+        store.Update(s => s.WithScale(130));
+        store.Flush();
+        Assert.Equal("broken, but maybe somebody can repair it", File.ReadAllText(path + ".damaged"));
+        Assert.Equal(130, new SettingsStore(path).Current.Scale);
+
+        // Another program holds the file for a long time.
+        var before = File.ReadAllBytes(path);
+        using (File.Open(path, FileMode.Open, FileAccess.Read, FileShare.None))
+        {
+            store = new SettingsStore(path);
+        }
+        store.Update(s => s.WithScale(60));
+        store.Flush();
+        Assert.Equal(before, File.ReadAllBytes(path));
+
+        // And for a short time only.
+        var held = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.None);
+        using var free = new Timer(_ => held.Dispose(), null, 250, Timeout.Infinite);
+        Assert.Equal(130, new SettingsStore(path).Current.Scale);
+    });
+
+    [Fact]
+    public void A_stroke_that_would_not_fit_into_a_file_is_refused() => OnUiThread(() =>
+    {
+        var (context, _, store, _) = Open();
+        context.AddDraft();
+        context.Open(PanelPage.Coat);
+        context.StartPainting();
+        var many = Enumerable.Range(0, 320).Select(i => new CoatDab(0, [new D2(i % 32 * 30, i / 32 * 60), new D2(i % 32 * 30 + 12, i / 32 * 60), new D2(i % 32 * 30 + 12, i / 32 * 60 + 12)])).ToList();
+        context.Keep(new CoatStroke("dark").With(many));
+        Assert.Empty(store.Current.PaintedOn(context.Cat));
+        Assert.NotNull(context.Notice);
     });
 }

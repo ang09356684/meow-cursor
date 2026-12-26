@@ -70,13 +70,28 @@ windows/
   MeowCursor.Core/     動作、骨架、毛色、貓咪檔，不碰 Windows 的功能
   MeowCursor.Tests/    單元測試；第 2 步起也跟 Mac 版比對
   check-guard.ps1      用真的程式檢查看守程式
+  package.ps1          打包 zip 並檢查，放在 dist/
+  package/             zip 裡的說明和授權文字
   golden/              Mac 版的標準答案，已經有了
 ```
 
 - 翻譯和貓咪檔直接讀 repo 裡的同一份，不要複製。
 - 編成 64 位元，跟電腦的處理器一致（x64 或 ARM64）。
 - 執行檔要包含 .NET，別人不用另外安裝。WPF 不支援縮減（trimming），只能壓縮。
-- 發佈的 zip 用 GitHub Actions 的 Windows 電腦打包，公開的 repo 免費。
+- 發佈的 zip 用 GitHub Actions 的 Windows 電腦打包，公開的 repo 免費。設定在 `.github/workflows/windows.yml`，只打包、不發佈，zip 在那次執行的頁面下載。
+
+### 打包
+
+```
+powershell -ExecutionPolicy Bypass -File windows\package.ps1
+```
+
+約一分半。解壓縮後只有 `MeowCursor.exe`、`MeowCursor.Guard.exe`、`runtime\`、`licenses\` 和 `README.txt`。
+
+- `runtime\` 是電腦上裝的 .NET，原封不動複製過去，只拿掉用不到的語言。兩支程式只會找這裡（`AppHostRelativeDotNet`），不會用到別人電腦上的版本。**發佈前先更新 .NET SDK**，才會帶到最新的安全性修正。
+- 版本號在 `windows/Directory.Build.props`。功能跟 Mac 版一樣時用同一個號碼。
+- 最後會從 zip 解壓縮、真的啟動一次。沒通過就不留下 zip。
+- 目前只打包 x64。ARM64 編得過，但沒有電腦可以試，所以不發佈。
 
 ## 4. 步驟與進度
 
@@ -88,16 +103,16 @@ windows/
 | 2. 動作 | 搬行為、動作、骨架、體型 | `Contracts`、`Brain`、`Animations`、`Pose`、`Rig`、`Physique`，見 [04_rig.md](04_rig.md)、[07_motion.md](07_motion.md) | 同一段滑鼠輸入，結果跟 Mac 版相同（第 6 節） | 2026-12-26 完成，程式在 `MeowCursor.Core/Motion/`，檔名和 Mac 版對應 |
 | 3. 畫法 | 貓、花紋貼圖、點擊標記、特效。Metal 改寫成 HLSL | `Shader`、`Renderer`、`Coat`、`CoatTemplates`、`Marker`、`Effects`，見 [05_base_coats.md](05_base_coats.md)。貼圖外側留給圓頭的那幾段也要做，見 [12_paint_coat.md](12_paint_coat.md) 第 4 節 | 13 種毛色和黑糖、粉圓，跟 Mac 版的圖並排看不出差別 | 2026-12-27 完成，程式在 `MeowCursor/Drawing/`；shader 是 `Cat.hlsl`，建置時就編好 |
 | 4. 桌面整合 | 把 2、3 接到原型上：按鍵、滾輪、音量鍵、忙碌、多螢幕、縮放、鎖定、省電 | `Desktop*.swift`，見 [08_desktop.md](08_desktop.md) | 15 種動作在真的電腦上都觸發得到 | 2026-12-27 完成，程式在 `MeowCursor/Desktop/`。14 種用模擬的滑鼠操作觸發過；「喵」要調音量，電腦 A 沒有音效裝置，還沒試 |
-| 5. 控制面板 | 三個分頁、用畫筆畫花紋、新增貓咪、第一次打開的引導、匯入匯出、六種語言 | `Panel*.swift`、`CoatSkin`、`CoatPaint`，見 [06_control_panel.md](06_control_panel.md)、[10_languages.md](10_languages.md)、[11_share_cats.md](11_share_cats.md)、[12_paint_coat.md](12_paint_coat.md) | `my-cats/` 的四個檔匯入後長得跟 Mac 版一樣；Windows 匯出的檔，Mac 也讀得進去 | 還沒開始 |
-| 6. 發佈 | 打包 zip、更新三份 README | `scripts/build.sh` | 一個沒裝過的人，照 README 能自己裝好、用、結束 | 還沒開始 |
+| 5. 控制面板 | 三個分頁、用畫筆畫花紋、新增貓咪、第一次打開的引導、匯入匯出、六種語言 | `Panel*.swift`、`CoatSkin`、`CoatPaint`，見 [06_control_panel.md](06_control_panel.md)、[10_languages.md](10_languages.md)、[11_share_cats.md](11_share_cats.md)、[12_paint_coat.md](12_paint_coat.md) | `my-cats/` 的四個檔匯入後長得跟 Mac 版一樣；Windows 匯出的檔，Mac 也讀得進去 | 2026-12-27 完成，程式在 `MeowCursor/Panel/` 和 `MeowCursor.Core/Panel/`、`Coats/`、`Settings/` |
+| 6. 發佈 | 打包 zip、更新三份 README | `scripts/build.sh` | 一個沒裝過的人，照 README 能自己裝好、用、結束 | 2026-12-27 zip 打包好、README 寫好。**還沒 push、還沒發佈**，等使用者決定；GitHub Actions 也要 push 之後才會跑第一次 |
 
-**Mac 版後來追加的功能，Windows 版也要做**（`git pull` 之後看這裡；已經做完的步驟要回頭補）：
+**Mac 版後來追加的功能，Windows 版也要做**（`git pull` 之後看這裡；已經做完的步驟要回頭補，做完在日期後面寫「Windows 已做」）：
 
 | 日期 | 追加了什麼 | 在哪一步做 | 說明 |
 |---|---|---|---|
-| 2026-12-27 | 用畫筆直接在貓身上畫花紋：選顏色和粗細、轉動、拉近、復原、清掉，匯出的檔案也包含 | 第 3 步先做貼圖外側留給圓頭的那幾段（`Coat.canvas`、`margins`、`spread` 和 `coat()`），並讀得懂 `brush: true`。第 5 步做畫布和工具 | [12_paint_coat.md](12_paint_coat.md)。先做貼圖那一段，之後就不用重做第 3 步 |
-| 2026-12-27 | 往上走停下後，背對觀眾 3 秒才轉回來（原本 1.1 秒）。坐、理毛、趴、睡都往後約 2 秒：4、9、16、25 秒 | 第 2 步 | `Brain.lookAway`、`updateYaw()`、`sitAt` 等四個秒數。`windows/golden/` 已經重做，用新的比對 |
-| 2026-12-27 | 左右眼可以不同色：點「眼睛」後選兩眼、左眼、右眼。毛色檔多一個選填的 `eyeR` | 第 3 步畫得出來；第 5 步做按鈕 | `Coat.eyeR`、`Rig` 的 `u[54]`、`Shader` 的 `face()`；面板是 `EyeSide` 和 `Settings.paint`。用 `windows/golden/templates/sample.json` 比對，這隻也有畫筆畫的花紋 |
+| 2026-12-27，Windows 已做 | 用畫筆直接在貓身上畫花紋：選顏色和粗細、轉動、拉近、復原、清掉，匯出的檔案也包含 | 第 3 步先做貼圖外側留給圓頭的那幾段（`Coat.canvas`、`margins`、`spread` 和 `coat()`），並讀得懂 `brush: true`。第 5 步做畫布和工具 | [12_paint_coat.md](12_paint_coat.md)。先做貼圖那一段，之後就不用重做第 3 步 |
+| 2026-12-27，Windows 已做 | 往上走停下後，背對觀眾 3 秒才轉回來（原本 1.1 秒）。坐、理毛、趴、睡都往後約 2 秒：4、9、16、25 秒 | 第 2 步 | `Brain.lookAway`、`updateYaw()`、`sitAt` 等四個秒數。`windows/golden/` 已經重做，用新的比對 |
+| 2026-12-27，Windows 已做 | 左右眼可以不同色：點「眼睛」後選兩眼、左眼、右眼。毛色檔多一個選填的 `eyeR` | 第 3 步畫得出來；第 5 步做按鈕 | `Coat.eyeR`、`Rig` 的 `u[54]`、`Shader` 的 `face()`；面板是 `EyeSide` 和 `Settings.paint`。用 `windows/golden/templates/sample.json` 比對，這隻也有畫筆畫的花紋 |
 
 **測試紀錄**（每次測試加一行，沒過的也要寫）：
 
@@ -118,6 +133,14 @@ windows/
 | 2026-12-27 | A | 第 4 步，**真的藏住游標**，用程式模擬滑鼠：移動、左中右鍵、拖曳、滾輪、輕晃、用力晃、忙碌游標、放著不動 35 秒、醒來 | 14 種動作全部觸發，期間 Windows 都沒有在畫游標 |
 | 2026-12-27 | A | 換成正式的貓之後重測清單 4 到 7 | 通過，時間跟原型一樣 |
 | 2026-12-27 | A | 用量（發佈版，大小 100%） | 單核：一直移動 5%、站著 2.5%、睡著 1.8%；GPU 約 3%；記憶體 110 MB。啟動到貓出現約 0.25 秒 |
+| 2026-12-27 | A | 第 5 步，用程式按過每個按鈕，再用真的滑鼠拖曳：三個分頁、六種語言、深色、最小的視窗、第一次打開、新增、改名、刪除、暫停、把檔案拖進面板、用鍵盤操作 | 通過。`my-cats/` 四隻都匯入過，讀進來再寫出去，每個數字都相同 |
+| 2026-12-27 | A | 追加的三項：`dotnet test` 跟新的 `windows/golden/` 比，含左右眼不同色又有畫筆花紋的 `sample` | 通過。16 隻貓平均每個色階差 0.002 以內 |
+| 2026-12-27 | A | 畫花紋：三種體型、六個角度點 575 個地方；同一塊來回畫 400 筆 | 5 個地方差一點點；花紋穩定在 96 塊，跟 Mac 版相同。每動一下中位數 1.1 ms |
+| 2026-12-27 | A | **真的藏住游標**，重測清單 4 到 8、11 和 14 種動作（新的秒數） | 通過。正常結束 0.08 秒 |
+| 2026-12-27 | A | 記憶體（工作集）：只有貓、打開面板、關掉面板 | 109、269、220 MB。開關兩次沒有越用越多 |
+| 2026-12-27 | A | 第 6 步，`package.ps1`：從 zip 解壓縮到有空白和中文的資料夾，檔案標成「從網路下載」，啟動、結束 | 通過。zip 68 MB，用的是自己帶的 .NET，執行檔裡沒有個人路徑和作者的貓 |
+
+**還沒試過的**（需要人操作，或電腦 A 沒有那個設備）：真的「允許變更」畫面和鎖定畫面、睡眠、切換使用者、縮放比例不同的螢幕、獨佔全螢幕的遊戲、用音量鍵讓貓喵、觸控板捲動、用輸入法打貓的名字、螢幕報讀、第一次打開時的 SmartScreen 畫面、Windows 10、ARM 電腦。六種語言裡只有 Windows 才有的句子（`MeowCursor.Core/Text/windows/`）是 Claude 寫的，沒有請母語的人看過。
 
 ## 5. 第 1 步：原型
 
@@ -137,7 +160,7 @@ powershell -ExecutionPolicy Bypass -File check-guard.ps1 -Configuration Release
 MeowCursor\bin\x64\Release\net10.0-windows\MeowCursor.exe
 ```
 
-- 打開後就會藏起系統游標、換成貓。只想看貓、不想藏游標時加 `--test-keep-cursor`；`--test-hang-after <秒>` 會故意卡死；`--test-log-modes` 把每次換動作寫進紀錄。
+- 打開後就會藏起系統游標、換成貓。只想看貓、不想藏游標時加 `--test-keep-cursor`；`--test-hang-after <秒>` 會故意卡死；`--test-log-modes` 把每次換動作寫進紀錄；`--test-data <資料夾>` 用另一份設定和貓，不會動到自己的；`--test-dark` 面板用深色。
 - 游標不見又沒有程式在跑時，執行同一個資料夾的 `MeowCursor.Guard.exe --restore`。
 - `check-guard.ps1` 約 8 秒，不會藏游標。改了 `Safety/`、`Desktop/` 或看守程式就要重跑，跑之前先結束 Meow Cursor。
 - 紀錄在執行檔旁邊的 `logs/`：貓和游標每次切換的原因、`CURSORINFO` 的數值、看守程式做了什麼。
@@ -239,7 +262,17 @@ Claude 看不到游標，也感覺不到手感，所以**由使用者操作、�
 | 常駐圖示 | 選單列 | 右下角系統匣 | 位置不同，功能相同 |
 | 設定存在哪裡 | `UserDefaults`（`local.catcursor`） | `%APPDATA%\MeowCursor` 裡的設定檔 | 兩邊不會自動同步 |
 | 自己新增的貓 | `~/Library/Application Support/CatCursor/cats` | `%APPDATA%\MeowCursor\cats` | 檔案格式相同，可以直接複製；`.meowcat` 也是同一種格式，兩邊可以互傳 |
-| 下載檔 | zip 裡是 `.app`，沒有公證，第一次要到系統設定允許 | zip 裡是 `.exe`，不用安裝 | 兩邊沒有正式簽章都會跳出安全警告，README 要寫怎麼允許 |
+| 下載檔 | zip 裡是 `.app`，沒有公證，第一次要到系統設定允許 | zip 裡是資料夾，打開 `.exe`，不用安裝 | 兩邊沒有正式簽章都會跳出安全警告，README 要寫怎麼允許 |
+
+### Windows 版跟 Mac 版不一樣的地方
+
+| 項目 | Windows 版 | 為什麼 |
+|---|---|---|
+| 連按兩下 `.meowcat` | 沒有登記，要拖進面板、按「匯入…」，或把檔案拖到 `MeowCursor.exe` 上 | 不用安裝的程式不該改使用者的系統設定 |
+| 畫花紋時轉動貓 | 滾輪也可以轉 | Mac 是兩指左右滑 |
+| 復原 | Ctrl+Z | |
+| 匯入的檔案多兩個上限（`CatFile.MaxStripes`、`MaxClipping`） | 特別寬又特別長的條紋、特別多層的遮罩會被拒絕 | Direct2D 畫這種圖要十幾秒，看守程式會以為主程式卡死。上限是現有的貓的二十倍以上 |
+| 設定檔壞了 | 改名成 `settings.json.damaged` 留著，再從預設值開始 | 不會弄丟畫過的花紋 |
 
 ## 9. Windows 上做不到或受限的情況
 

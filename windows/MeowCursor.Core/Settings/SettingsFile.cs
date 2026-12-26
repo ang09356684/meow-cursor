@@ -24,7 +24,10 @@ public static class SettingsFile
         ["launchedOnce"] = s.LaunchedOnce,
     }, new JsonSerializerOptions(CoatFile.Options) { WriteIndented = true });
 
-    public static UserSettings FromJson(ReadOnlySpan<byte> json)
+    public static UserSettings FromJson(ReadOnlySpan<byte> json) => TryFromJson(json) ?? new UserSettings();
+
+    /// <summary>Null when this is not a settings file at all.</summary>
+    public static UserSettings? TryFromJson(ReadOnlySpan<byte> json)
     {
         JsonObject? file;
         try
@@ -33,9 +36,9 @@ public static class SettingsFile
         }
         catch (JsonException)
         {
-            return new UserSettings();
+            return null;
         }
-        if (file is null) return new UserSettings();
+        if (file is null) return null;
         var defaults = new UserSettings();
         return defaults with
         {

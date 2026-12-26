@@ -2,9 +2,11 @@
 
 # Meow Cursor
 
-把 Mac 的滑鼠指標換成一隻會動的貓。牠追著一個紅色雷射點跑，雷射點就是你點擊的位置。
+把 Mac 或 Windows 的滑鼠指標換成一隻會動的貓。牠追著一個紅色雷射點跑，雷射點就是你點擊的位置。
 
 **[下載 Mac 版](https://github.com/ang09356684/meow-cursor/releases/latest)** · 需要 macOS 14 以上、Apple 晶片 · [安裝步驟](#安裝)
+
+**[下載 Windows 版](https://github.com/ang09356684/meow-cursor/releases)** · 需要 64 位元的 Windows 11 · [安裝步驟](#安裝-windows-版)
 
 ![三花貓在桌面上走路、按按鈕、推毛線球、被晃暈](docs/images/readme/hero.gif)
 
@@ -81,7 +83,7 @@
 
 ## 控制面板
 
-從螢幕上方選單列的貓臉打開。面板的顏色會跟著你選的貓改變。
+從貓臉打開：Mac 在螢幕上方的選單列，Windows 在工作列右邊。面板的顏色會跟著你選的貓改變。
 
 <table>
 <tr>
@@ -112,10 +114,37 @@ scripts/build.sh
 open "dist/Meow Cursor.app"
 ```
 
+## 安裝 Windows 版
+
+需要 64 位元的 Windows 11。Windows 10 應該也能用，但還沒有人試過。不用另外安裝任何東西。
+
+1. 到 [Releases](https://github.com/ang09356684/meow-cursor/releases) 下載 `Meow-Cursor-…-Windows-x64.zip`，在檔案上按右鍵，選「解壓縮全部」。
+2. 打開解壓縮後的資料夾，連按兩下 `MeowCursor.exe`。
+3. 它沒有買數位簽章，第一次會跳出「Windows 已保護您的電腦」。按「其他資訊」，再按「仍要執行」。
+
+打開後，指標會先變成一隻三花貓，並請你選第一隻貓。
+
+| 想做的事 | 怎麼做 |
+|---|---|
+| 換貓、改顏色、改大小 | 按工作列右邊的貓臉。看不到就先按旁邊的「^」 |
+| 暫停、結束 | 在貓臉上按右鍵 |
+| 指標不見了 | 按 Ctrl+Alt+Shift+M，貓會結束，原本的指標會回來 |
+| 更新 | 先結束，再用新的資料夾換掉舊的。貓和設定都會留著 |
+| 移除 | 先結束，再刪掉資料夾。貓和設定在 `%APPDATA%\MeowCursor` |
+
+跳出「要允許變更嗎」的確認畫面、或開始功能表打開時，會先換回原本的指標，關掉後貓就回來。
+
+也可以自己編譯，需要 [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)：
+
+```powershell
+# 在這個 repo 的資料夾裡，zip 會在 windows\dist
+powershell -ExecutionPolicy Bypass -File windows\package.ps1
+```
+
 ## 分享你的貓
 
 1. 在「調整毛色」頁按「匯出…」，會得到一個 `.meowcat` 檔，只有幾 KB。
-2. 把檔案傳給對方。對方連按兩下，或拖進控制面板，就有一樣的貓。
+2. 把檔案傳給對方。對方拖進控制面板就有一樣的貓，在 Mac 也可以連按兩下。Mac 和 Windows 可以互傳。
 
 檔案裡只有名字、顏色、花紋形狀和體型，沒有照片。
 
@@ -147,7 +176,7 @@ swift build -c release
 
 ## 開發
 
-用 Swift、AppKit、SwiftUI 和 Metal 寫成，沒有第三方套件。貓不是圖片，是用骨架和 shader 即時畫出來的，所以能轉到任何角度。
+Mac 版用 Swift、AppKit、SwiftUI 和 Metal 寫成，沒有第三方套件。Windows 版在 `windows/`，用 C#、WPF 和 Direct3D 寫成。貓不是圖片，是用骨架和 shader 即時畫出來的，所以能轉到任何角度。
 
 ![骨架](docs/images/skeleton.png)
 
@@ -157,6 +186,7 @@ swift build -c release
 | 架構和花紋座標 | [docs/02_architecture.md](docs/02_architecture.md) |
 | 骨架和動作怎麼做 | [docs/04_rig.md](docs/04_rig.md)、[docs/07_motion.md](docs/07_motion.md) |
 | 翻譯和加新語言 | [docs/10_languages.md](docs/10_languages.md) |
+| Windows 版 | [docs/09_mac_windows.md](docs/09_mac_windows.md) |
 
 ```bash
 scripts/check.sh std       # 動作和畫面檢查

@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Automation;
+using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -27,6 +28,8 @@ internal sealed class PanelView : Grid
     private readonly Border landing;
     private Ui? ui;
     private object? builtFor;
+    private ScrollViewer? scroll;
+    private (PanelPage Page, bool IsUsual) shownPage;
 
     public PanelView(PanelContext context)
     {
@@ -50,9 +53,9 @@ internal sealed class PanelView : Grid
 
     public void Detach() => context.Changed -= Update;
 
-    protected override void OnKeyDown(KeyEventArgs e)
+    /// <summary>For the whole window: right after a click the focus may be nowhere.</summary>
+    public void OnShortcut(KeyEventArgs e)
     {
-        base.OnKeyDown(e);
         if (e.Key == Key.Z && Keyboard.Modifiers == ModifierKeys.Control && context.IsPainting)
         {
             context.UndoPaint();
@@ -94,9 +97,16 @@ internal sealed class PanelView : Grid
             context.Texts.Language, context.Page == PanelPage.Coat ? (context.Swatch, context.Eyes, context.Stage.Brush?.Color) : default, context.Notice);
         if (!key.Equals(builtFor))
         {
+            var samePage = builtFor is not null && scroll is not null && (context.Page, context.Draft is null) == shownPage;
+            var offset = samePage ? scroll!.VerticalOffset : 0;
+            shownPage = (context.Page, context.Draft is null);
             builtFor = key;
-            ui = new Ui(context);
-            page.Content = BuildPage(ui);
+            KeepFocus.Around(page, () =>
+            {
+                ui = new Ui(context);
+                page.Content = BuildPage(ui);
+            });
+            scroll!.ScrollToVerticalOffset(offset);
         }
         else
         {
@@ -133,11 +143,11 @@ internal sealed class PanelView : Grid
         var content = context.Draft is not null ? NewCat(u) : Pages(u);
         content.Margin = new Thickness(PageLead, 18, PageTrail, 16);
         // Small screens cannot show everything at once.
-        var scroll = SlimScroll.Around(new Grid { Children = { content } }, context.Theme.Ink);
-        scroll.SizeChanged += (_, e) => content.MinHeight = Math.Max(0, Math.Min(e.NewSize.Height, Usual.Height + 240) - 34);
+        var scroller = scroll = SlimScroll.Around(new Grid { Children = { content } }, context.Theme.Ink);
+        scroller.SizeChanged += (_, e) => content.MinHeight = Math.Max(0, Math.Min(e.NewSize.Height, Usual.Height + 240) - 34);
         // The thread of the size slider reaches over to the cloth.
-        scroll.ClipToBounds = false;
-        var paper = new Grid { Children = { scroll } };
+        scroller.ClipToBounds = false;
+        var paper = new Grid { Children = { scroller } };
         if (context.Notice is { } notice) paper.Children.Add(Notice(u, notice));
         return paper;
     }
@@ -246,6 +256,8 @@ internal sealed class PanelView : Grid
         (box.CornerRadius, box.Padding, box.Margin, box.VerticalAlignment) = (new CornerRadius(14), new Thickness(16, 4, 8, 4), new Thickness(16, 0, 16, 70), VerticalAlignment.Bottom);
         box.Child = new DockPanel { Children = { icon, close, Ui.At(words, new Thickness()) } };
         AutomationProperties.SetLiveSetting(words, AutomationLiveSetting.Assertive);
+        // Without this event screen readers would say nothing.
+        words.Loaded += (_, _) => UIElementAutomationPeer.CreatePeerForElement(words)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
         return box;
     }
 }

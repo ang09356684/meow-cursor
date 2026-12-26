@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
+    <!-- The name in the task manager and above notifications. -->
+    <AssemblyTitle>Meow Cursor</AssemblyTitle>
     <RootNamespace>MeowCursor</RootNamespace>
     <!-- Windows Forms is only here for the icon in the notification area; its names clash with the ones of WPF. -->
     <UseWindowsForms>true</UseWindowsForms>

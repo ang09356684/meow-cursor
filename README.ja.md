@@ -2,9 +2,11 @@
 
 # Meow Cursor
 
-Mac のマウスポインタが、動くねこになります。ねこは赤いレーザーの点を追いかけ、その点がクリックする位置です。
+Mac や Windows のマウスポインタが、動くねこになります。ねこは赤いレーザーの点を追いかけ、その点がクリックする位置です。
 
 **[Mac 版をダウンロード](https://github.com/ang09356684/meow-cursor/releases/latest)** · macOS 14 以降、Apple シリコン · [インストール方法](#インストール)
+
+**[Windows 版をダウンロード](https://github.com/ang09356684/meow-cursor/releases)** · 64 ビットの Windows 11 · [インストール方法](#windows-版のインストール)
 
 ![三毛猫がデスクトップを歩き、ボタンを押し、毛糸玉を転がし、目を回す様子](docs/images/readme/hero.gif)
 
@@ -81,7 +83,7 @@ Mac のマウスポインタが、動くねこになります。ねこは赤い�
 
 ## コントロールパネル
 
-メニューバーのねこの顔から開きます。パネルの色は、選んだねこに合わせて変わります。
+ねこの顔から開きます。Mac ではメニューバー、Windows ではタスクバーの右端にあります。パネルの色は、選んだねこに合わせて変わります。
 
 <table>
 <tr>
@@ -112,10 +114,37 @@ scripts/build.sh
 open "dist/Meow Cursor.app"
 ```
 
+## Windows 版のインストール
+
+64 ビットの Windows 11 が必要です。Windows 10 でも動くはずですが、まだ誰も試していません。ほかにインストールするものはありません。
+
+1. [Releases](https://github.com/ang09356684/meow-cursor/releases) から `Meow-Cursor-…-Windows-x64.zip` をダウンロードし、右クリックして「すべて展開」を選びます。
+2. 展開したフォルダを開き、`MeowCursor.exe` をダブルクリックします。
+3. 有料のコード署名がないため、初回は「Windows によって PC が保護されました」と表示されます。「詳細情報」をクリックし、「実行」をクリックします。
+
+開くとポインタが三毛猫になり、最初のねこを選ぶ画面が出ます。
+
+| したいこと | 方法 |
+|---|---|
+| ねこ、色、大きさを変える | タスクバーの右端にあるねこの顔をクリックします。見えないときは、先に横の「^」を押します |
+| 一時停止、終了 | ねこの顔を右クリックします |
+| ポインタが消えたとき | Ctrl+Alt+Shift+M を押します。ねこが終了し、元のポインタに戻ります |
+| 更新 | 終了してから、古いフォルダを新しいものと入れ替えます。ねこと設定はそのまま残ります |
+| 削除 | 終了してから、フォルダを削除します。ねこと設定は `%APPDATA%\MeowCursor` にあります |
+
+変更の許可を求める画面が出ている間や、スタートメニューを開いている間は、元のポインタが表示されます。閉じるとねこが戻ります。
+
+[.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) があれば、自分でビルドすることもできます。
+
+```powershell
+# このリポジトリのフォルダで。zip は windows\dist にできます
+powershell -ExecutionPolicy Bypass -File windows\package.ps1
+```
+
 ## ねこを共有する
 
 1. 「毛色」ページの「書き出す…」を押すと、数 KB の `.meowcat` ファイルができます。
-2. ファイルを相手に送ります。相手はダブルクリックするか、コントロールパネルにドラッグすると、同じねこを使えます。
+2. ファイルを相手に送ります。相手はコントロールパネルにドラッグすると、同じねこを使えます。Mac ではダブルクリックでも開けます。Mac と Windows の間でも共有できます。
 
 ファイルに入るのは、名前、色、模様の形、体型だけです。写真は入りません。
 
@@ -147,7 +176,7 @@ swift build -c release
 
 ## 開発
 
-Swift、AppKit、SwiftUI、Metal で書かれ、外部パッケージは使っていません。ねこは画像ではなく、骨格とシェーダーでその場で描いているので、どの向きにもなれます。
+Mac 版は Swift、AppKit、SwiftUI、Metal で書かれ、外部パッケージは使っていません。Windows 版は `windows/` にあり、C#、WPF、Direct3D で書かれています。ねこは画像ではなく、骨格とシェーダーでその場で描いているので、どの向きにもなれます。
 
 ![骨格](docs/images/skeleton.png)
 
@@ -159,6 +188,7 @@ Swift、AppKit、SwiftUI、Metal で書かれ、外部パッケージは使っ�
 | 構成と模様の座標 | [docs/02_architecture.md](docs/02_architecture.md) |
 | 骨格と動き | [docs/04_rig.md](docs/04_rig.md)、[docs/07_motion.md](docs/07_motion.md) |
 | 翻訳と言語の追加 | [docs/10_languages.md](docs/10_languages.md) |
+| Windows 版 | [docs/09_mac_windows.md](docs/09_mac_windows.md) |
 
 ```bash
 scripts/check.sh std       # 動きと描画の検査

@@ -28,16 +28,16 @@ enum PanelIcon {
             for row in -1..<12 { for col in 0..<9 { PanelKnit.stitch(c, x: CGFloat(col) * w, y: CGFloat(row) * h, w: w, h: h, color: theme.knit) } }
             c.restoreGState()
         }
-        // 小尺寸只放一隻，大尺寸第二隻從後面探頭
+        // 兩隻的臉都要完整看得到，前面那隻只壓到後面的臉頰邊。最小的尺寸放不下，只放一隻
         func put(_ cat: Coat, _ r: CGRect, yaw: Float, tilt: Float) {
             let n = max(32, Int(r.width * k * 2)), thick: Float = px <= 32 ? 1.35 : 1
             if let f = PanelArt.face(renderer, cat, px: n, yaw: yaw, tilt: tilt, ink: 0.012 * thick, border: 0.028 * thick) {
                 c.setShadow(offset: CGSize(width: 0, height: -10 * k), blur: 24 * k, color: CGColor(gray: 0, alpha: 0.28)); c.interpolationQuality = .high; c.draw(f, in: r)
             }
         }
-        if px >= 64, cats.count > 1 {
-            put(cats[1], CGRect(x: 376, y: 326, width: 560, height: 560), yaw: -.pi / 2 - 0.25, tilt: -0.16)
-            put(first, CGRect(x: 104, y: 112, width: 660, height: 660), yaw: -.pi / 2 + 0.18, tilt: 0.10)
+        if px >= 32, cats.count > 1 {
+            put(cats[1], CGRect(x: 448, y: 318, width: 500, height: 500), yaw: -.pi / 2 - 0.12, tilt: -0.12)
+            put(first, CGRect(x: 84, y: 190, width: 540, height: 540), yaw: -.pi / 2 + 0.12, tilt: 0.10)
         } else { put(first, CGRect(x: 152, y: 150, width: 720, height: 720), yaw: -.pi / 2, tilt: 0) }
         c.restoreGState()
         return c.makeImage()

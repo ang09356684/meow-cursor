@@ -16,6 +16,7 @@ struct Coat: Codable {
         var clip: Bool?             // 只畫在主色塊上
         var alpha: Float?
         var note: String?
+        var group: String?          // 這一塊屬於哪個可以開關的部位，例如「白襪子」
     }
     var id: String
     var name: String
@@ -28,6 +29,8 @@ struct Coat: Codable {
     var shapes: [Shape]
     /// 這隻貓的體型；沒寫就是標準體型。使用者在面板調的值由 Settings.dressed 蓋上去
     var physique: Physique?
+    /// 關掉不畫的部位（Shape.group 的名稱）
+    var hidden: [String]?
 
     static let parts = ["torso", "head", "legFL", "legFR", "legHL", "legHR", "tail", "earL", "earR"]
     /// 各部位貼圖的座標範圍 [a 起, a 迄, b 起, b 迄]，要跟 Shader 的 coatUV 一致
@@ -91,7 +94,7 @@ struct Coat: Codable {
                             space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
         ctx.setFillColor(cg("base")); ctx.fill(CGRect(x: 0, y: 0, width: s, height: s))
         var mains = CGMutablePath()
-        for sh in shapes where sh.part == Coat.parts[part] {
+        for sh in shapes where sh.part == Coat.parts[part] && !(hidden ?? []).contains(sh.group ?? "") {
             func map(_ q: [Float]) -> CGPoint {
                 var a = q[0], b = q[1]
                 if sh.space == "front" {
@@ -141,14 +144,18 @@ struct Coat: Codable {
         }
         if let r = Bundle.main.resourceURL { dirs.append(r.appendingPathComponent("cats")) }
         for d in dirs {
-            let files = (try? FileManager.default.contentsOfDirectory(at: d, includingPropertiesForKeys: nil)) ?? []
-            var cats: [Coat] = []
-            for f in files where f.pathExtension == "json" {
-                do { cats.append(try JSONDecoder().decode(Coat.self, from: Data(contentsOf: f))) }
-                catch { FileHandle.standardError.write("讀不了 \(f.lastPathComponent)：\(error)\n".data(using: .utf8)!) }
-            }
-            if !cats.isEmpty { return cats.sorted { ($0.order ?? 99, $0.id) < ($1.order ?? 99, $1.id) } }
+            let cats = load(from: d); if !cats.isEmpty { return cats }
         }
         return []
+    }
+    /// 讀一個資料夾裡所有的貓；壞掉的檔案略過，不影響其他隻
+    static func load(from folder: URL) -> [Coat] {
+        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []
+        var cats: [Coat] = []
+        for f in files where f.pathExtension == "json" {
+            do { cats.append(try JSONDecoder().decode(Coat.self, from: Data(contentsOf: f))) }
+            catch { FileHandle.standardError.write("讀不了 \(f.lastPathComponent)：\(error)\n".data(using: .utf8)!) }
+        }
+        return cats.sorted { ($0.order ?? 99, $0.id) < ($1.order ?? 99, $1.id) }
     }
 }

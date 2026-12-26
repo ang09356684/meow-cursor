@@ -26,7 +26,7 @@ final class PanelInput: ObservableObject {
 
 /// 讓控制項不必開系統的「鍵盤導覽」也能用 Tab 選到、用空白鍵或 Return 按下。
 private struct KeyOperable: ViewModifier {
-    let action: () -> Void
+    let action: () -> Void, onFocus: () -> Void
     @FocusState private var focused: Bool
     @EnvironmentObject private var input: PanelInput
     @Environment(\.panelTheme) private var theme
@@ -37,7 +37,7 @@ private struct KeyOperable: ViewModifier {
                     .onKeyPress(keys: [.space, .return]) { _ in action(); return .handled }
             }
         }
-        .focused($focused)
+        .focused($focused).onChange(of: focused) { if focused { onFocus() } }
         .overlay {
             RoundedRectangle(cornerRadius: 14).strokeBorder(Color(theme.ink), lineWidth: 2)
                 .padding(-3).opacity(focused && input.keyboard ? 1 : 0).allowsHitTesting(false)
@@ -45,7 +45,7 @@ private struct KeyOperable: ViewModifier {
     }
 }
 extension View {
-    func keyOperable(_ action: @escaping () -> Void) -> some View { modifier(KeyOperable(action: action)) }
+    func keyOperable(_ action: @escaping () -> Void, onFocus: @escaping () -> Void = {}) -> some View { modifier(KeyOperable(action: action, onFocus: onFocus)) }
 }
 
 /// 貼紙：滑過去翹起來，按下去壓扁。
@@ -100,7 +100,7 @@ struct SeamStyle: ButtonStyle {
     @Environment(\.isEnabled) private var enabled
     @Environment(\.panelTheme) private var theme
     func makeBody(configuration c: Configuration) -> some View {
-        c.label.font(PanelType.label).foregroundStyle(Color(theme.ink))
+        c.label.font(PanelType.label).foregroundStyle(Color(theme.ink)).lineLimit(1).fixedSize()
             .padding(.horizontal, PanelGap.m).frame(height: 44)
             .background(Color(theme.ink, hover && enabled ? 0.12 : 0), in: Capsule())
             .overlay(Capsule().inset(by: 2).stroke(Color(theme.soft), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [5, 4])))

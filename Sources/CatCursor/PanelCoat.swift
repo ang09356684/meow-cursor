@@ -1,0 +1,406 @@
+import SwiftUI
+
+// 「調整毛色」頁：上面選要改哪個顏色、中間挑顏色、下面開關每一塊花色。
+
+// MARK: - 資料
+
+extension Coat {
+    /// 畫出來長什麼樣子的全部因素，縮圖快取用
+    struct Style: Equatable { var shape: Physique, look: Look, details: [String] }
+    var style: Style { Style(shape: homePhysique, look: look, details: [eye, nose, earInner, yarn]) }
+
+    /// Renderer 每個 id 會留一套貼圖（約 50 MB），縮圖用共用的 id 畫，才不會每隻都留一套
+    func borrowed(_ slot: String = "panel-scratch") -> Coat { var c = self; c.id = slot; return c }
+
+    func shows(_ group: String) -> Bool { !(hidden ?? []).contains(group) }
+    /// 這一塊用的顏色
+    func hex(of group: String) -> String { shapes.first { $0.group == group }.map { color($0.color) } ?? color("main") }
+    /// 從哪個方向看得到這一塊
+    func facing(_ group: String) -> PanelFacing {
+        guard let s = shapes.first(where: { $0.group == group }) else { return .front }
+        let p = s.pts ?? s.line ?? [], n = Float(max(1, p.count))
+        // 頭的第一個數字是方位角，超過 180 是繞到另一邊
+        if s.part == "head" { return p.reduce(0) { $0 + abs($1[0]) } / n > 110 ? .back : .front }
+        let u = p.reduce(0) { $0 + min(1.2, max(0, $1[0])) } / n, v = p.reduce(0) { $0 + min(180, max(-180, $1[1])) } / n
+        switch s.part {
+        case "earL", "earR": return .front
+        case "legFL", "legHL", "tail": return .left
+        case "legFR", "legHR": return .right
+        default: return abs(v) > 110 && u > 0.7 ? .front : abs(v) < 12 ? .back : v > 0 ? .left : .right
+        }
+    }
+}
+
+extension Settings {
+    /// 改毛色。跟原本一樣的項目會拿掉，全部一樣就不留紀錄。cat 要用還沒套設定的。
+    private func edit(_ cat: Coat, _ change: (inout CoatEdit) -> Void) {
+        var e = coatEdits[cat.id] ?? CoatEdit(); change(&e)
+        e.colors = e.colors.filter { $0.value.uppercased() != cat.color($0.key).uppercased() }
+        if let h = e.hidden, Set(h) == Set(cat.hidden ?? []) { e.hidden = nil }
+        let next = e.isEmpty ? nil : e
+        if coatEdits[cat.id] != next { coatEdits[cat.id] = next }
+    }
+    /// hex 是 nil 就還原這個顏色
+    func paint(_ cat: Coat, _ id: String, _ hex: String?) { edit(cat) { $0.colors[id] = hex } }
+    func flip(_ cat: Coat, _ group: String) {
+        edit(cat) { e in
+            var h = e.hidden ?? cat.hidden ?? []
+            if let i = h.firstIndex(of: group) { h.remove(at: i) } else { h.append(group) }
+            e.hidden = h.sorted()
+        }
+    }
+}
+
+/// 色調、濃淡、明暗，都是 0–1
+struct HSB: Equatable {
+    var h = 0.0, s = 0.0, b = 0.0
+    init(_ h: Double, _ s: Double, _ b: Double) { self.h = h; self.s = s; self.b = b }
+    init(hex: String) {
+        let c = Coat.rgb(hex), r = Double(c.x), g = Double(c.y), u = Double(c.z), top = max(r, g, u), d = top - min(r, g, u)
+        b = top; s = top > 0 ? d / top : 0
+        guard d > 0 else { return }
+        let k = top == r ? (g - u) / d : top == g ? (u - r) / d + 2 : (r - g) / d + 4
+        h = (k < 0 ? k + 6 : k) / 6
+    }
+    private var rgb: [Double] {
+        [5.0, 3, 1].map { n in let k = (n + h * 6).truncatingRemainder(dividingBy: 6); return b - b * s * max(0, min(k, 4 - k, 1)) }
+    }
+    var hex: String { "#" + rgb.map { String(format: "%02X", Int(($0 * 255).rounded())) }.joined() }
+    var color: Color { let c = rgb; return Color(.sRGB, red: c[0], green: c[1], blue: c[2]) }
+}
+
+/// 常見的貓毛色
+enum CatPalette {
+    typealias Tone = (name: String, hex: String)
+    static let fur: [Tone] = [("雪白", "#FBF8F4"), ("奶油", "#F1E2CB"), ("銀灰", "#BFC1C5"), ("藍灰", "#8A919C"), ("深灰", "#55575F"), ("黑", "#29262B"),
+                              ("淺橘", "#EDBE88"), ("橘", "#DE9A56"), ("深橘", "#B4682B"), ("沙棕", "#A98D6C"), ("巧克力", "#54423A")]
+    static let eye: [Tone] = [("琥珀", "#C48E3E"), ("金黃", "#E2B53C"), ("銅色", "#A8622C"), ("榛果", "#9C7A45"), ("黃綠", "#B9B04A"), ("草綠", "#8FB26A"),
+                              ("翠綠", "#4F9B78"), ("藍綠", "#5AA6A6"), ("水藍", "#6FA6D2"), ("寶藍", "#4C78B8"), ("灰藍", "#8FA3B5")]
+    static let skin: [Tone] = [("淺粉", "#F2C4BE"), ("粉紅", "#E99A9C"), ("珊瑚", "#E58C88"), ("膚色", "#DDA79C"), ("磚紅", "#C0695E"), ("玫瑰棕", "#A67E78"),
+                               ("灰粉", "#8C7078"), ("咖啡", "#6B5049"), ("深棕", "#4B3A36"), ("深灰", "#4A464C"), ("黑", "#2E2A2D")]
+    static let yarn: [Tone] = [("桃粉", "#F08DB3"), ("紅", "#E2574C"), ("橘", "#F2A65A"), ("黃", "#F3C64B"), ("草綠", "#7CC47F"), ("薄荷", "#7FC8A9"),
+                               ("水藍", "#8CC8EE"), ("藍", "#5B8DD6"), ("紫", "#B79BE0"), ("米色", "#E9D9C0"), ("灰", "#9BA0A8")]
+    static func tones(_ id: String) -> [Tone] {
+        switch id { case "eye": return eye; case "nose", "earInner": return skin; case "yarn": return yarn; default: return fur }
+    }
+}
+
+/// 拖曳時合併更新：最多每 gap 秒做一次，最後一次一定會做。
+final class Throttle: ObservableObject {
+    /// 重畫一套花紋約 15 ms，一秒 20 次
+    static let gap = 0.05
+    private var last: CFTimeInterval = 0, waiting: (() -> Void)?
+    func run(_ f: @escaping () -> Void) {
+        let now = CACurrentMediaTime(), left = Self.gap - (now - last)
+        if waiting != nil { waiting = f; return }
+        if left <= 0 { last = now; f(); return }
+        waiting = f
+        DispatchQueue.main.asyncAfter(deadline: .now() + left) { [weak self] in self?.flush() }
+    }
+    func flush() { if let f = waiting { waiting = nil; last = CACurrentMediaTime(); f() } }
+}
+
+// MARK: - 頁面
+
+struct CoatPage: View {
+    /// 還沒套設定的貓
+    let cat: Coat, mine: Bool
+    @ObservedObject var settings: Settings
+    /// 正在拖顏色滑桿；這時候主題色和小圖先不動
+    @Binding var dragging: Bool
+    let turn: (PanelFacing) -> Void, rename: (String) -> Void, remove: () -> Void
+    var still = false
+    /// 正在改哪個顏色
+    @State var picked = "main"
+    @StateObject private var pen = Throttle()
+    @Environment(\.panelTheme) private var theme
+
+    var body: some View {
+        let now = settings.dressed(cat), swatches = cat.swatches
+        let part = swatches.first { $0.id == picked } ?? swatches.first { $0.id == "main" } ?? swatches[0]
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 0) { ForEach(swatches) { patch($0, now: now, on: $0.id == part.id).frame(maxWidth: .infinity) } }
+            ToneEditor(part: part, hex: now.color(part.id).uppercased(), home: cat.color(part.id).uppercased(), dragging: $dragging, pen: pen, still: still) { settings.paint(cat, part.id, $0) }
+                .id(cat.id + part.id).padding(.top, PanelGap.s)
+            seam
+            parts(now)
+            if mine {
+                Spacer(minLength: 0)
+                CatOwner(name: cat.name, still: still, rename: rename, remove: remove).id(cat.id)
+            }
+        }
+        .onChange(of: cat.id) { pen.flush() }
+    }
+
+    private var seam: some View {
+        SeamShape().stroke(Color(theme.soft, 0.7), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [6, 6]))
+            .frame(height: 2).padding(.vertical, 10).accessibilityHidden(true)
+    }
+
+    // MARK: 選要改的顏色
+
+    private func patch(_ s: Coat.Swatch, now: Coat, on: Bool) -> some View {
+        let hex = now.color(s.id), changed = hex.uppercased() != cat.color(s.id).uppercased()
+        let go = { pen.flush(); picked = s.id; if ["eye", "nose", "earInner", "smudge"].contains(s.id) { turn(.front) } }
+        return Button(action: go) {
+            VStack(spacing: PanelGap.xs) {
+                FabricPatch(color: Coat.rgb(hex)).frame(width: 42, height: 36)
+                    .overlay(alignment: .topTrailing) { if changed { Circle().fill(Color(theme.ink)).stroke(Color(theme.page), lineWidth: 1.5).frame(width: 8, height: 8).padding(3) } }
+                Text(s.title).font(PanelType.note.weight(on ? .semibold : .regular)).lineLimit(1).minimumScaleFactor(0.75)
+            }
+            .padding(.vertical, 7).padding(.horizontal, 5).frame(minWidth: 54)
+            .overlay(YarnLoop(shown: on))
+        }
+        .buttonStyle(StickerStyle()).keyOperable(go)
+        .accessibilityLabel("\(s.title)的顏色").accessibilityValue(changed ? "已改過" : "原本的").accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    // MARK: 開關花色
+
+    @ViewBuilder private func parts(_ now: Coat) -> some View {
+        let groups = cat.groups
+        if groups.isEmpty {
+            Text(mine ? "這種毛色整隻同色，沒有可以開關的花色。" : "\(cat.name)的花紋是照著照片描的，只能改顏色，不能一塊一塊開關。")
+                .font(PanelType.note).foregroundStyle(Color(theme.soft))
+        } else {
+            HStack(alignment: .firstTextBaseline, spacing: PanelGap.s) {
+                Text("花色").font(PanelType.hand(16))
+                Text("點一下打開或拿掉，大貓會轉到看得到的那一面。").font(PanelType.note).foregroundStyle(Color(theme.soft))
+            }
+            FlowRow(gap: 6) { ForEach(groups, id: \.self) { chip($0, now: now) } }.padding(.top, 6)
+        }
+    }
+    private func chip(_ g: String, now: Coat) -> some View {
+        let on = now.shows(g), go = { pen.flush(); settings.flip(cat, g); turn(cat.facing(g)) }
+        return Button(action: go) {
+            HStack(spacing: 5) {
+                Circle().fill(Color(Coat.rgb(now.hex(of: g)), on ? 1 : 0)).overlay(Circle().stroke(Color(theme.ink, on ? 0.7 : 0.5), lineWidth: 1)).frame(width: 12, height: 12)
+                Text(g).font(PanelType.label).foregroundStyle(Color(on ? theme.ink : theme.soft))
+            }
+            .padding(.horizontal, 10).frame(height: 34)
+            .background(Color(theme.ink, on ? 0.10 : 0), in: Capsule())
+            .overlay(Capsule(style: .circular).inset(by: 0.75).stroke(Color(on ? theme.ink : theme.soft), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: on ? [] : [4, 4])))
+        }
+        .buttonStyle(StickerStyle()).keyOperable(go)
+        .accessibilityLabel(g).accessibilityValue(on ? "開" : "關").accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
+/// 挑一個顏色：常見毛色、色碼、三條滑桿。自成一個 View，拖曳時才不用整頁重算。
+struct ToneEditor: View {
+    let part: Coat.Swatch
+    /// 現在的顏色、原本的顏色
+    let hex: String, home: String
+    @Binding var dragging: Bool
+    let pen: Throttle
+    var still = false
+    /// nil 就是還原
+    let paint: (String?) -> Void
+    /// 滑桿的位置。灰色沒有色調，只存色碼的話滑桿會跳掉
+    @State private var tone = HSB(0, 0, 0)
+    @State private var hovered: String?
+    @Environment(\.panelTheme) private var theme
+
+    var body: some View {
+        let live = dragging || tone.hex == hex ? tone : HSB(hex: hex), same = hex == home, tones = CatPalette.tones(part.id)
+        func set(_ new: HSB) { tone = new; pen.run { paint(new.hex) } }
+        func edit(_ on: Bool) { if on { tone = live }; dragging = on; if !on { pen.flush() } }
+        let back = { pen.flush(); paint(nil) }
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: PanelGap.s) {
+                Text(part.title).font(PanelType.hand(16))
+                // 貓會蓋住指標旁邊，所以顏色名稱寫在這裡
+                Text(hovered ?? (same && !dragging ? "原本的顏色" : nil) ?? tones.first { $0.hex == live.hex }?.name ?? "自訂顏色").font(PanelType.note).foregroundStyle(Color(theme.soft))
+                Spacer(minLength: 0)
+                HexField(value: live.hex, still: still) { pen.flush(); paint($0) }
+                Button("還原這個顏色", action: back).buttonStyle(SeamStyle()).keyOperable(back).disabled(same)
+            }
+            HStack(spacing: 0) {
+                ForEach(tones, id: \.hex) { t in
+                    let go = { pen.flush(); paint(t.hex) }
+                    Button(action: go) {
+                        SewingButton(fill: Coat.rgb(t.hex)).frame(width: 34, height: 34).padding(3)
+                            .overlay(Circle().stroke(Color(theme.ink), lineWidth: 2.5).opacity(live.hex == t.hex ? 1 : 0))
+                            .frame(maxWidth: .infinity).frame(height: 46)
+                    }
+                    .buttonStyle(StickerStyle()).keyOperable(go).onHover { hovered = $0 ? t.name : hovered == t.name ? nil : hovered }
+                    .accessibilityLabel(t.name).accessibilityAddTraits(live.hex == t.hex ? .isSelected : [])
+                }
+            }
+            .padding(.vertical, 2)
+            ToneSlider(title: "色調", value: live.h, track: (0...6).map { HSB(Double($0) / 6, 0.75, 0.9).color }, knob: Coat.rgb(live.hex), set: { set(HSB($0, live.s, live.b)) }, editing: edit)
+            ToneSlider(title: "濃淡", value: live.s, track: [HSB(live.h, 0, live.b).color, HSB(live.h, 1, live.b).color], knob: Coat.rgb(live.hex), set: { set(HSB(live.h, $0, live.b)) }, editing: edit)
+            ToneSlider(title: "明暗", value: live.b, track: [HSB(live.h, live.s, 0).color, HSB(live.h, live.s, 1).color], knob: Coat.rgb(live.hex), set: { set(HSB(live.h, live.s, $0)) }, editing: edit)
+        }
+    }
+}
+
+/// 自己新增的貓：改名、刪除。刪除前先在原地問一次。
+struct CatOwner: View {
+    let name: String
+    var still = false
+    let rename: (String) -> Void, remove: () -> Void
+    @State private var draft = ""
+    @State var asking = false
+    @Environment(\.panelTheme) private var theme
+
+    var body: some View {
+        let clean = CatLibrary.clean(draft, or: name), save = { rename(clean); draft = clean }, no = { asking = false }, ask = { asking = true }
+        HStack(spacing: PanelGap.s) {
+            if asking {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("要刪除\(name)嗎？").font(PanelType.label)
+                    Text("設定檔會移到垃圾桶，調過的體型和毛色會清掉。").font(PanelType.note).foregroundStyle(Color(theme.soft))
+                }
+                Spacer(minLength: 0)
+                Button("取消", action: no).buttonStyle(SeamStyle()).keyOperable(no)
+                Button("刪除", action: remove).buttonStyle(SolidStyle()).keyOperable(remove).accessibilityLabel("確定刪除\(name)")
+            } else {
+                Text("名字").font(PanelType.hand(16))
+                NameField(text: $draft, prompt: name, still: still, submit: save)
+                Button("改名", action: save).buttonStyle(SeamStyle()).keyOperable(save).disabled(clean == name)
+                Spacer(minLength: 0)
+                Button("刪除這隻貓", action: ask).buttonStyle(SeamStyle()).keyOperable(ask)
+            }
+        }
+        .frame(height: 48).lineLimit(1)
+        .onAppear { draft = name }
+    }
+}
+
+// MARK: - 零件
+
+/// 一小塊有縫線的布
+struct FabricPatch: View {
+    let color: V3
+    @Environment(\.panelTheme) private var theme
+    var body: some View {
+        let line = PanelTheme.lum(color) > 0.35 ? V3(0, 0, 0) : V3(1, 1, 1)
+        RoundedRectangle(cornerRadius: 9).fill(Color(color))
+            .overlay(RoundedRectangle(cornerRadius: 6).inset(by: 4).stroke(Color(line, 0.45), style: StrokeStyle(lineWidth: 1.2, lineCap: .round, dash: [3, 3])))
+            .overlay(RoundedRectangle(cornerRadius: 9).stroke(Color(theme.ink, 0.45), lineWidth: 1))
+    }
+}
+
+/// 顏色滑桿：軌道就是會變成的顏色
+struct ToneSlider: View {
+    let title: String, value: Double, track: [Color], knob: V3
+    let set: (Double) -> Void, editing: (Bool) -> Void
+    @State private var grip: CGFloat?
+    @State private var hover = false
+    @FocusState private var focused: Bool
+    @EnvironmentObject private var input: PanelInput
+    @Environment(\.panelTheme) private var theme
+    private static let pad: CGFloat = 14, size: CGFloat = 26
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Text(title).font(PanelType.label).frame(width: 44, alignment: .leading)
+            GeometryReader { g in
+                let w = g.size.width - Self.pad * 2, x = Self.pad + w * value
+                ZStack(alignment: .leading) {
+                    Capsule().fill(LinearGradient(colors: track, startPoint: .leading, endPoint: .trailing)).overlay(Capsule().stroke(Color(theme.ink, 0.45), lineWidth: 1))
+                        .frame(height: 12).padding(.horizontal, Self.pad - 6)
+                    SewingButton(fill: knob).frame(width: Self.size, height: Self.size)
+                        .shadow(color: .black.opacity(hover || grip != nil ? 0.32 : 0.2), radius: hover ? 4 : 1.5, y: 1)
+                        .scaleEffect(hover || grip != nil ? 1.14 : 1).position(x: x, y: g.size.height / 2)
+                }
+                .contentShape(Rectangle())
+                .gesture(DragGesture(minimumDistance: 0).onChanged { e in
+                    if grip == nil { grip = abs(e.startLocation.x - x) < Self.size * 0.7 ? x - e.startLocation.x : 0; editing(true) }
+                    set(Double(min(1, max(0, (e.location.x + (grip ?? 0) - Self.pad) / w))))
+                }.onEnded { _ in grip = nil; editing(false) })
+            }
+            .onHover { hover = $0 }
+            .onDisappear { if grip != nil { grip = nil; editing(false) } }
+        }
+        .frame(height: 34)
+        .focusable(interactions: .edit).focused($focused).focusEffectDisabled()
+        .onKeyPress(keys: [.leftArrow, .downArrow]) { _ in set(max(0, value - 0.02)); return .handled }
+        .onKeyPress(keys: [.rightArrow, .upArrow]) { _ in set(min(1, value + 0.02)); return .handled }
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color(theme.ink), lineWidth: 2).opacity(focused && input.keyboard ? 1 : 0).allowsHitTesting(false))
+        .accessibilityElement().accessibilityLabel(title).accessibilityValue("\(Int((value * 100).rounded()))%")
+        .accessibilityAdjustableAction { set(min(1, max(0, value + ($0 == .increment ? 0.04 : -0.04)))) }
+    }
+}
+
+/// 紙上的輸入框。截圖工具畫不出系統輸入框，所以截圖時放文字。
+struct StitchField: View {
+    @Binding var text: String
+    let prompt: String, width: CGFloat
+    var still = false
+    let submit: () -> Void
+    /// 離開輸入框時要做的事
+    var leave: () -> Void = {}
+    @FocusState private var focused: Bool
+    @Environment(\.panelTheme) private var theme
+    var body: some View {
+        Group {
+            if still { Text(text.isEmpty ? prompt : text).foregroundStyle(Color(text.isEmpty ? theme.soft : theme.ink)).frame(maxWidth: .infinity, alignment: .leading) } else {
+                TextField("", text: $text, prompt: Text(prompt).foregroundStyle(Color(theme.soft))).textFieldStyle(.plain)
+                    .foregroundStyle(Color(theme.ink)).tint(Color(theme.ink)).focused($focused).onSubmit(submit)
+                    .onChange(of: focused) { if !focused { leave() } }
+            }
+        }
+        .font(PanelType.label).lineLimit(1).padding(.horizontal, 12).frame(width: width, height: 44)
+        // 點框裡的空白處也能開始打字。手勢要放在底色上，直接掛在輸入框會吃掉下一次點按鈕
+        .background(RoundedRectangle(cornerRadius: 10).fill(Color(theme.ink, 0.06)).contentShape(Rectangle()).onTapGesture { focused = true })
+        .overlay(RoundedRectangle(cornerRadius: 10).inset(by: 1).stroke(Color(focused ? theme.ink : theme.soft), style: StrokeStyle(lineWidth: focused ? 2 : 1.5, lineCap: .round, dash: focused ? [] : [5, 4])).allowsHitTesting(false))
+    }
+}
+
+/// 名字。打注音時字數會暫時變多，所以不邊打邊截，只提示。
+struct NameField: View {
+    @Binding var text: String
+    let prompt: String
+    var still = false
+    let submit: () -> Void
+    @Environment(\.panelTheme) private var theme
+    var body: some View {
+        let n = text.count, over = n > CatLibrary.nameLimit
+        HStack(spacing: PanelGap.s) {
+            StitchField(text: $text, prompt: prompt, width: 180, still: still, submit: submit)
+            Text(over ? "只留前 \(CatLibrary.nameLimit) 字" : "\(n)/\(CatLibrary.nameLimit)").font(PanelType.note.weight(over ? .semibold : .regular).monospacedDigit())
+                .foregroundStyle(Color(over ? theme.ink : theme.soft))
+        }
+        .fixedSize().accessibilityElement(children: .contain).accessibilityLabel("名字")
+    }
+}
+
+/// 色碼，可以貼上 #RRGGBB
+struct HexField: View {
+    let value: String
+    var still = false
+    let set: (String) -> Void
+    @State private var text = ""
+    static func parse(_ s: String) -> String? {
+        let t = "#" + s.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "#", with: "").uppercased()
+        return Coat.isHex(t) ? t : nil
+    }
+    private func commit() { if let h = HexField.parse(text) { if h != value { set(h) }; text = h } else { text = value } }
+    var body: some View {
+        StitchField(text: still ? .constant(value) : $text, prompt: "#RRGGBB", width: 104, still: still, submit: commit, leave: commit)
+        .monospacedDigit().accessibilityLabel("色碼")
+        .onAppear { text = value }.onChange(of: value) { text = value }
+    }
+}
+
+/// 一個接一個排，放不下就換行
+struct FlowRow: Layout {
+    var gap: CGFloat = 6
+    private func place(_ width: CGFloat, _ subviews: Subviews) -> (points: [CGPoint], height: CGFloat) {
+        var x: CGFloat = 0, y: CGFloat = 0, row: CGFloat = 0, out: [CGPoint] = []
+        for v in subviews {
+            let s = v.sizeThatFits(.unspecified)
+            if x > 0, x + s.width > width { x = 0; y += row + gap; row = 0 }
+            out.append(CGPoint(x: x, y: y)); x += s.width + gap; row = max(row, s.height)
+        }
+        return (out, y + row)
+    }
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let w = proposal.replacingUnspecifiedDimensions().width; return CGSize(width: w, height: place(w, subviews).height)
+    }
+    func placeSubviews(in r: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        for (v, p) in zip(subviews, place(r.width, subviews).points) { v.place(at: CGPoint(x: r.minX + p.x, y: r.minY + p.y), proposal: .unspecified) }
+    }
+}

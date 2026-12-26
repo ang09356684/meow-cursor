@@ -113,6 +113,22 @@ enum Preview {
         write(c.makeImage()!, out)
     }
 
+    /// 快速新增的基本毛色總覽：每格四個方向
+    static func templates(_ r: Renderer, _ out: String) {
+        let all = CoatTemplates.all, cols = 2, cell = 230, w = cell * 4 + 90, rows = (all.count + cols - 1) / cols
+        let c = context(w * cols, cell * rows, CGColor(gray: 0.88, alpha: 1))
+        for (i, k) in all.enumerated() {
+            let x = i % cols * w, y = (rows - 1 - i / cols) * cell
+            label(k.name, c, CGFloat(x + 10), CGFloat(y + cell - 30), size: 20)
+            for (j, d) in [Float(-90), -50, 180, 125].enumerated() {
+                guard let im = cat(r, k, Anim.stand(AnimContext()), yaw: d * .pi / 180, cell: cell * 3 / 2, scale: 2) else { continue }
+                c.saveGState(); c.clip(to: CGRect(x: x + 90 + j * cell, y: y, width: cell, height: cell))
+                c.draw(im, in: CGRect(x: x + 90 + j * cell - cell / 4, y: y - cell / 4, width: cell * 3 / 2, height: cell * 3 / 2)); c.restoreGState()
+            }
+        }
+        write(c.makeImage()!, out)
+    }
+
     /// 體型參數檢查：每個參數最小與最大各一列，最後兩列是全部最小、全部最大
     static func physique(_ r: Renderer, _ coat: Coat, _ out: String) {
         var rows: [(String, Physique)] = Physique.fields.flatMap { f in

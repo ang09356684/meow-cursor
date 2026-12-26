@@ -71,7 +71,7 @@ struct ShapePage: View {
 
     private func preset(_ p: PanelPreset, home: Physique, now: Physique) -> some View {
         let target = p.physique(on: home), on = now.looksLike(target), go = { settings.reshape(cat, target) }
-        var coat = cat; coat.physique = target
+        var coat = settings.dressed(cat); coat.physique = target
         return Button(action: go) {
             VStack(spacing: 2) {
                 if let s = art.preset(coat, p.id) { StickerImage(image: s.image, size: s.size).frame(width: 92, height: 86, alignment: .bottom) }
@@ -180,17 +180,20 @@ struct ButtonSlider: View {
 /// 毛衣鈕扣
 struct SewingButton: View {
     var angle: Double = 0
+    /// 不給就用主題色
+    var fill: V3?
     @Environment(\.panelTheme) private var theme
     var body: some View {
         Canvas { g, s in
             let c = CGPoint(x: s.width / 2, y: s.height / 2), r = min(s.width, s.height) / 2 - 1
+            let body = fill ?? theme.solid, mark = fill.map { PanelTheme.lum($0) > 0.35 ? V3(0, 0, 0) : V3(1, 1, 1) } ?? theme.onSolid
             func ring(_ k: CGFloat) -> Path { Path(ellipseIn: CGRect(x: c.x - r * k, y: c.y - r * k, width: 2 * r * k, height: 2 * r * k)) }
-            g.fill(ring(1), with: .color(Color(theme.solid)))
-            g.stroke(ring(0.72), with: .color(Color(theme.onSolid, 0.45)), lineWidth: 1)
+            g.fill(ring(1), with: .color(Color(body)))
+            g.stroke(ring(0.72), with: .color(Color(mark, 0.45)), lineWidth: 1)
             g.stroke(ring(0.96), with: .color(Color(theme.ink, 0.55)), lineWidth: 1)
             for i in 0..<4 {
                 let a = angle + .pi / 4 + Double(i) * .pi / 2, p = CGPoint(x: c.x + cos(a) * r * 0.33, y: c.y + sin(a) * r * 0.33)
-                g.fill(Path(ellipseIn: CGRect(x: p.x - 1.5, y: p.y - 1.5, width: 3, height: 3)), with: .color(Color(theme.onSolid)))
+                g.fill(Path(ellipseIn: CGRect(x: p.x - 1.5, y: p.y - 1.5, width: 3, height: 3)), with: .color(Color(mark)))
             }
         }
     }

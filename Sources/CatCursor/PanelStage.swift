@@ -11,9 +11,11 @@ import SwiftUI
 final class PanelArt {
     struct Sticker { let image: CGImage; let size: CGSize }
     let renderer: Renderer
-    /// 每隻貓只留目前體型的那一份
-    private var faces: [String: (shape: Physique, image: CGImage)] = [:], stickers: [String: (shape: Physique, items: [String: Sticker])] = [:]
-    private var presets: [String: Sticker] = [:]
+    /// 同一隻貓、同一個長相的縮圖；體型或毛色變了就整組換掉
+    private struct Shelf { let style: Coat.Style; var items: [String: Sticker] = [:] }
+    private var faces: [String: (style: Coat.Style, image: CGImage)] = [:], stickers: [String: Shelf] = [:], presets: [String: Shelf] = [:]
+    /// 選毛色頁的縮圖，內容固定
+    private var templates: [String: Sticker] = [:]
     private var knit: (theme: PanelTheme, image: CGImage)?
     init(renderer: Renderer) { self.renderer = renderer }
 
@@ -61,27 +63,39 @@ final class PanelArt {
     /// 貼紙不要地面影子
     private static func noShadow(_ g: inout Rig) { g.uniforms[4].w = 0 }
     /// 目前存了幾張（測試用）
-    var cached: Int { faces.count + presets.count + stickers.values.reduce(0) { $0 + $1.items.count } }
-    /// fresh 為 false 時（拖滑桿中）體型不同也先用舊的
-    func face(_ coat: Coat, fresh: Bool = true) -> CGImage? {
-        let shape = coat.homePhysique
-        if let f = faces[coat.id], !fresh || f.shape == shape { return f.image }
-        guard let im = PanelArt.face(renderer, coat, px: 192) else { return nil }
-        faces[coat.id] = (shape, im); return im
+    var cached: Int { faces.count + (stickers.values.map(\.items.count) + presets.values.map(\.items.count)).reduce(0, +) }
+    /// 刪掉的貓不用再留
+    func keep(_ ids: Set<String>) {
+        faces = faces.filter { ids.contains($0.key) }; stickers = stickers.filter { ids.contains($0.key) }; presets = presets.filter { ids.contains($0.key) }
+    }
+    /// fresh 為 false 時（拖滑桿中）長相不同也先用舊的。current 是正在當指標的貓，牠的貼圖本來就在。
+    func face(_ coat: Coat, fresh: Bool = true, current: Bool = true) -> CGImage? {
+        let style = coat.style
+        if let f = faces[coat.id], !fresh || f.style == style { return f.image }
+        guard let im = PanelArt.face(renderer, current ? coat : coat.borrowed(), px: 192) else { return nil }
+        faces[coat.id] = (style, im); return im
+    }
+    /// 選毛色頁的一種毛色。draw 為 false 時只找現成的。
+    func template(_ t: Coat, size: CGSize, draw: Bool = true) -> Sticker? {
+        if let s = templates[t.id] { return s }
+        guard draw, let s = render(t.borrowed(), PanelMotion.idle, unit: 78, fit: size) else { return nil }
+        templates[t.id] = s; return s
     }
 
     /// 動作貼紙：畫大張再依內容裁切，姿勢改了也會自動置中。unit 是 1 單位幾 pt。
     func sticker(_ coat: Coat, _ a: PanelAction, unit: CGFloat, fit: CGSize) -> Sticker? {
-        let shape = coat.homePhysique, key = "\(a.mode.rawValue)/\(unit)"
-        if stickers[coat.id]?.shape != shape { stickers[coat.id] = (shape, [:]) }
+        let style = coat.style, key = "\(a.mode.rawValue)/\(unit)"
+        if stickers[coat.id]?.style != style { stickers[coat.id] = Shelf(style: style) }
         if let s = stickers[coat.id]?.items[key] { return s }
         let s = render(coat, a, unit: unit, fit: fit); stickers[coat.id]?.items[key] = s; return s
     }
     /// 一鍵體型的貼紙，coat 已經套好那個體型
     func preset(_ coat: Coat, _ id: String) -> Sticker? {
-        let key = "\(coat.id)/\(id)"
-        if let s = presets[key] { return s }
-        let s = render(coat, PanelMotion.idle, unit: 56, fit: CGSize(width: 92, height: 86)); presets[key] = s; return s
+        // 四張的體型不同，分組時只看毛色
+        var style = coat.style; style.shape = Physique()
+        if presets[coat.id]?.style != style { presets[coat.id] = Shelf(style: style) }
+        if let s = presets[coat.id]?.items[id] { return s }
+        let s = render(coat, PanelMotion.idle, unit: 56, fit: CGSize(width: 92, height: 86)); presets[coat.id]?.items[id] = s; return s
     }
     private func render(_ coat: Coat, _ a: PanelAction, unit: CGFloat, fit: CGSize) -> Sticker? {
         // 平常的畫布就夠，體型大到超出才加大

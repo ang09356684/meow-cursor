@@ -22,6 +22,10 @@ if let dir = arg("--preview") {
     }
     exit(0)
 }
+if let path = arg("--templates") {
+    Preview.templates(renderer, path)
+    exit(0)
+}
 if let path = arg("--physique") {
     Preview.physique(renderer, cats[0], path)
     exit(0)

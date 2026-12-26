@@ -5,7 +5,13 @@ set -e
 cd "$(dirname "$0")/.."
 out=.build/check; mkdir -p "$out"
 S=Sources/CatCursor
-swiftc -O $S/{Animations,Brain,Coat,Contracts,Pose,Renderer,Rig,Shader,Physique,Sim,Preview,Marker,Effects}.swift scripts/check/main.swift -o "$out/check"
+src=($S/{Animations,Brain,Coat,CoatTemplates,CatLibrary,Contracts,Pose,Renderer,Rig,Shader,Physique,Sim,Preview,Marker,Effects}.swift)
+swiftc -O "${src[@]}" scripts/check/main.swift -o "$out/check" & a=$!
+swiftc -O "${src[@]}" $S/Settings.swift scripts/check/coat/main.swift -o "$out/coat" & b=$!
+wait $a; wait $b
+# 新增貓、改毛色、還原；只寫暫存資料夾，不碰使用者的貓和設定
+tmp="$(mktemp -d)"; "$out/coat" --cats cats "$tmp" > "$out/coat.txt" 2>/dev/null || echo "NG 毛色檢查中途停掉" >> "$out/coat.txt"
+echo "[毛色] $(grep -c '^OK' "$out/coat.txt") 項通過"; grep NG "$out/coat.txt" || true
 shapes=("$@"); [ $# -eq 0 ] && shapes=(std max min)
 run() { nice -n 10 "$out/check" "$1" "$2" --cats cats > "$out/$1-$2.txt" 2>&1 || true; }
 for s in "${shapes[@]}"; do

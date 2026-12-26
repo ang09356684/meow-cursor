@@ -20,25 +20,36 @@ struct PanelTheme: Equatable {
         let base = Coat.rgb(c.colors["base"] ?? "#FBF7F3"), main = Coat.rgb(c.colors["main"] ?? "#333333"), yarn = Coat.rgb(c.yarn)
         let black = V3(0.075, 0.062, 0.058), kraft = V3(0.90, 0.82, 0.73)
         let deep = PanelTheme.mix(main, black, 0.78)
-        self.yarn = yarn; cream = base
+        self.yarn = yarn
         if dark {
             page = PanelTheme.mix(PanelTheme.mix(black, main, 0.10), base, 0.035)
-            ink = PanelTheme.mix(base, page, 0.05); soft = PanelTheme.mix(base, page, 0.34)
-            knit = PanelTheme.mix(yarn, black, 0.60); onKnit = base
+            ink = PanelTheme.push(PanelTheme.mix(base, page, 0.05), on: page, to: 7); soft = PanelTheme.push(PanelTheme.mix(base, page, 0.34), on: page, to: 4.6)
+            knit = PanelTheme.mix(yarn, black, 0.60); onKnit = PanelTheme.readable(on: knit, base, black)
             band = PanelTheme.mix(main, black, PanelTheme.lum(main) > 0.1 ? 0.45 : 0.15); onBand = PanelTheme.readable(on: band, base, black)
         } else {
-            page = PanelTheme.mix(PanelTheme.mix(base, kraft, 0.30), main, 0.015)
+            // 底色被調得很深時，紙還是要淺色
+            // 底色調得很鮮豔時，紙只留一點那個顏色
+            let vivid = min(1, max(0, max(base.x, base.y, base.z) - min(base.x, base.y, base.z) - 0.2) * 1.4), paper = PanelTheme.mix(base, V3(0.98, 0.97, 0.95), vivid * 0.88)
+            page = PanelTheme.push(PanelTheme.mix(PanelTheme.mix(paper, kraft, 0.30), main, 0.015), on: V3(0, 0, 0), to: 12)
             ink = PanelTheme.push(deep, on: page, to: 7); soft = PanelTheme.push(PanelTheme.mix(ink, page, 0.30), on: page, to: 4.6)
-            knit = yarn; onKnit = deep
+            knit = yarn; onKnit = PanelTheme.readable(on: knit, deep, base)
             band = main; onBand = PanelTheme.readable(on: main, base, deep)
         }
-        // 主色跟底色太接近時（黑貓配深色模式）改用淺色按鈕
-        solid = PanelTheme.contrast(main, page) >= 3 || !dark && PanelTheme.contrast(main, page) >= 1.8 ? main : base
+        // 整隻同色的貓，帶子上的小貓頭要深一點才看得到
+        let strip = band; cream = PanelTheme.contrast(base, strip) >= 1.25 ? base : PanelTheme.mix(strip, PanelTheme.lum(strip) > 0.35 ? black : V3(1, 1, 1), 0.28)
+        // 主色跟底色太接近時（黑貓配深色模式）改用淺色按鈕，都不行就用字的顏色
+        let paper = page; solid = [main, base].first { PanelTheme.contrast($0, paper) >= (dark ? 3 : 1.8) } ?? ink
         onSolid = PanelTheme.readable(on: solid, base, deep)
         var e = yarn, k: Float = 0
         let toward = dark ? V3(1, 1, 1) : deep
         while PanelTheme.contrast(e, page) < 3, k < 1 { k += 0.05; e = PanelTheme.mix(yarn, toward, k) }
-        yarnEdge = dark ? PanelTheme.mix(yarn, black, 0.45) : e
+        yarnEdge = dark && PanelTheme.contrast(yarn, page) >= 3 ? PanelTheme.mix(yarn, black, 0.45) : e
+    }
+
+    /// 針織上按鈕的底：半透明的一塊。跟布太像時改用字的顏色
+    func patch(_ on: Bool) -> Color {
+        let c = dark ? page : PanelTheme.lum(onKnit) > 0.4 ? V3(0, 0, 0) : V3(1, 1, 1)
+        return PanelTheme.contrast(c, knit) < 1.3 ? Color(onKnit, on ? 0.30 : 0.12) : Color(c, on ? 0.62 : 0.28)
     }
 
     static func mix(_ a: V3, _ b: V3, _ t: Float) -> V3 { a + (b - a) * t }
@@ -52,7 +63,9 @@ struct PanelTheme: Equatable {
     /// 兩色選比較清楚的，還不夠就再推深或推淺
     static func readable(on bg: V3, _ a: V3, _ b: V3) -> V3 { push(contrast(a, bg) >= contrast(b, bg) ? a : b, on: bg, to: 4.6) }
     private static func push(_ c: V3, on bg: V3, to goal: Float) -> V3 {
-        let end = lum(c) > lum(bg) ? V3(1, 1, 1) : V3(0, 0, 0)
+        // 原本的方向推到底也不夠時，換另一個方向
+        let ends = lum(c) > lum(bg) ? [V3(1, 1, 1), V3(0, 0, 0)] : [V3(0, 0, 0), V3(1, 1, 1)]
+        let end = contrast(ends[0], bg) >= min(goal, contrast(ends[1], bg)) ? ends[0] : ends[1]
         var out = c, k: Float = 0
         while contrast(out, bg) < goal, k < 1 { k += 0.05; out = mix(c, end, k) }
         return out

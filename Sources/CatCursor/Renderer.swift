@@ -7,7 +7,7 @@ final class Renderer {
     private let queue: MTLCommandQueue
     private let pipeline: MTLRenderPipelineState
     private(set) var lastGPUms: Double = 0
-    private var coats: [String: MTLTexture] = [:]
+    private var coats: [String: (look: Coat.Look, texture: MTLTexture)] = [:]
 
     init() throws {
         guard let d = MTLCreateSystemDefaultDevice(), let q = d.makeCommandQueue() else {
@@ -22,12 +22,23 @@ final class Renderer {
         pipeline = try d.makeRenderPipelineState(descriptor: desc)
     }
 
-    /// 花紋貼圖只畫一次；重新載入設定後呼叫 forgetCoats()
+    /// 花紋貼圖只畫一次，顏色或開關的部位變了才重畫；重新載入設定後呼叫 forgetCoats()
     private func coatTexture(_ c: Coat) -> MTLTexture? {
-        if let t = coats[c.id] { return t }
-        let t = c.texture(device, queue); coats[c.id] = t; return t
+        let look = c.look
+        if recent.last != c.id { keep(c.id) }
+        if let k = coats[c.id], k.look == look { return k.texture }
+        guard let t = c.texture(device, queue) else { return coats[c.id]?.texture }
+        coats[c.id] = (look, t); return t
     }
-    func forgetCoats() { coats.removeAll() }
+    /// 一隻貓的貼圖約 50 MB，只留最近畫過的幾隻
+    private static let coatLimit = 4
+    private var recent: [String] = []
+    private func keep(_ id: String) {
+        recent.removeAll { $0 == id }; recent.append(id)
+        while recent.count > Renderer.coatLimit { coats[recent.removeFirst()] = nil }
+    }
+    var cachedCoats: Int { coats.count }
+    func forgetCoats() { coats.removeAll(); recent.removeAll() }
 
     private func encode(_ rig: Rig, _ coat: Coat, to tex: MTLTexture, _ cb: MTLCommandBuffer) {
         let rp = MTLRenderPassDescriptor()

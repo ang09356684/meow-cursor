@@ -7,7 +7,7 @@ final class Settings: ObservableObject {
     static let defaultScale: Double = 58
 
     private enum Key {
-        static let catID = "catID", scale = "scale", marker = "marker", effects = "effects", rest = "rest", paused = "paused", physiques = "physiques"
+        static let catID = "catID", scale = "scale", marker = "marker", effects = "effects", rest = "rest", paused = "paused", physiques = "physiques", coats = "coatEdits"
     }
     /// nil 表示不存檔（截圖與測試用）
     private let store: UserDefaults?
@@ -27,6 +27,10 @@ final class Settings: ObservableObject {
     @Published var physiques: [String: Physique] = [:] {
         didSet { if physiques != oldValue { store?.set(try? JSONEncoder().encode(physiques), forKey: Key.physiques) } }
     }
+    /// 每隻貓各自改過的毛色，沒改過的不在裡面
+    @Published var coatEdits: [String: CoatEdit] = [:] {
+        didSet { if coatEdits != oldValue { store?.set(try? JSONEncoder().encode(coatEdits), forKey: Key.coats) } }
+    }
     @Published var paused = false { didSet { store?.set(paused, forKey: Key.paused) } }
 
     init(store: UserDefaults? = .standard) {
@@ -39,13 +43,17 @@ final class Settings: ObservableObject {
         if let v = Settings.bool(s.object(forKey: Key.effects)) { _effects = Published(initialValue: v) }
         if let v = Settings.bool(s.object(forKey: Key.rest)) { _rest = Published(initialValue: v) }
         if let d = s.data(forKey: Key.physiques), let v = try? JSONDecoder().decode([String: Physique].self, from: d) { _physiques = Published(initialValue: v) }
+        if let d = s.data(forKey: Key.coats), let v = try? JSONDecoder().decode([String: CoatEdit].self, from: d) { _coatEdits = Published(initialValue: v) }
         if let v = Settings.bool(s.object(forKey: Key.paused)) { _paused = Published(initialValue: v) }
     }
 
-    /// 套上使用者調過的體型。畫貓一律用這個結果
+    /// 套上使用者調過的體型與毛色。畫貓一律用這個結果
     func dressed(_ coat: Coat) -> Coat {
-        var c = coat; if let p = physiques[coat.id] { c.physique = p }; return c
+        var c = coatEdits[coat.id].map(coat.applying) ?? coat
+        if let p = physiques[coat.id] { c.physique = p }; return c
     }
+    /// 刪掉一隻貓時，連同牠的調整一起忘掉
+    func forget(_ id: String) { physiques[id] = nil; coatEdits[id] = nil }
 
     static func clampScale(_ v: Double) -> Double {
         v.isFinite ? min(scaleRange.upperBound, max(scaleRange.lowerBound, v)) : defaultScale

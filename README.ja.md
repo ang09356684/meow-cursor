@@ -87,8 +87,8 @@ Mac のマウスポインタが、動くねこになります。ねこは赤い�
 <td align="center"><img src="docs/images/readme/panel/ja-shape.jpg" width="410" alt="体型"><br><b>体型</b><br>プリセット 4 種類とスライダー 11 本</td>
 </tr>
 <tr>
-<td align="center"><img src="docs/images/readme/panel/ja-coat.jpg" width="410" alt="毛色"><br><b>毛色</b><br>色の変更、模様の切り替え</td>
-<td align="center"><img src="docs/images/readme/panel/ja-new.jpg" width="410" alt="ねこを追加"><br><b>ねこを追加</b><br>毛色と名前を選ぶ</td>
+<td align="center"><img src="docs/images/readme/panel/ja-coat.jpg" width="410" alt="毛色"><br><b>毛色</b><br>色の変更、模様の切り替え、書き出し</td>
+<td align="center"><img src="docs/images/readme/panel/ja-new.jpg" width="410" alt="ねこを追加"><br><b>ねこを追加</b><br>毛色と名前を選ぶか、ファイルを読み込む</td>
 </tr>
 </table>
 
@@ -112,8 +112,8 @@ open "dist/Meow Cursor.app"
 
 ## ねこを共有する
 
-1. コントロールパネル左下の「書き出す…」を押すと、数 KB の `.meowcat` ファイルができます。
-2. ファイルを相手に送ります。相手はダブルクリックするか、コントロールパネル左下の「読み込む…」から開くと、同じねこを使えます。
+1. 「毛色」ページの「書き出す…」を押すと、数 KB の `.meowcat` ファイルができます。
+2. ファイルを相手に送ります。相手はダブルクリックするか、コントロールパネルにドラッグすると、同じねこを使えます。
 
 ファイルに入るのは、名前、色、模様の形、体型だけです。写真は入りません。
 

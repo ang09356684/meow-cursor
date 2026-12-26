@@ -87,8 +87,8 @@
 <td align="center"><img src="docs/images/readme/panel/zh-Hant-shape.jpg" width="410" alt="調整體型"><br><b>調整體型</b><br>4 種一鍵體型，11 條滑桿</td>
 </tr>
 <tr>
-<td align="center"><img src="docs/images/readme/panel/zh-Hant-coat.jpg" width="410" alt="調整毛色"><br><b>調整毛色</b><br>改顏色、開關花色</td>
-<td align="center"><img src="docs/images/readme/panel/zh-Hant-new.jpg" width="410" alt="新增貓咪"><br><b>新增貓咪</b><br>選毛色、取名字</td>
+<td align="center"><img src="docs/images/readme/panel/zh-Hant-coat.jpg" width="410" alt="調整毛色"><br><b>調整毛色</b><br>改顏色、開關花色、匯出</td>
+<td align="center"><img src="docs/images/readme/panel/zh-Hant-new.jpg" width="410" alt="新增貓咪"><br><b>新增貓咪</b><br>選毛色、取名字，或匯入別人的貓</td>
 </tr>
 </table>
 
@@ -112,8 +112,8 @@ open "dist/Meow Cursor.app"
 
 ## 分享你的貓
 
-1. 在控制面板左下角按「匯出…」，會得到一個 `.meowcat` 檔，只有幾 KB。
-2. 把檔案傳給對方。對方連按兩下，或在控制面板左下角按「匯入…」，就有一樣的貓。
+1. 在「調整毛色」頁按「匯出…」，會得到一個 `.meowcat` 檔，只有幾 KB。
+2. 把檔案傳給對方。對方連按兩下，或拖進控制面板，就有一樣的貓。
 
 檔案裡只有名字、顏色、花紋形狀和體型，沒有照片。
 

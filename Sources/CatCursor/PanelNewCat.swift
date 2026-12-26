@@ -95,7 +95,7 @@ enum CatDialog {
         ask(p, go)
     }
     static func save(_ name: String, _ go: @escaping (URL) -> Void) {
-        let p = NSSavePanel(); p.allowedContentTypes = [kind]; p.isExtensionHidden = false; p.message = tr("export.hint")
+        let p = NSSavePanel(); p.allowedContentTypes = [kind]; p.isExtensionHidden = false
         p.nameFieldStringValue = name.replacing(#/[\/:]/#, with: "-") + "." + CatFile.ext
         ask(p) { if let f = $0.first { go(f) } }
     }

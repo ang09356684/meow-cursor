@@ -111,21 +111,6 @@ struct SeamStyle: ButtonStyle {
     }
 }
 
-/// 放在深色針織帶上的虛線按鈕，寬度由外面決定
-struct BandStyle: ButtonStyle {
-    @State private var hover = false
-    @Environment(\.isEnabled) private var enabled
-    @Environment(\.panelTheme) private var theme
-    func makeBody(configuration c: Configuration) -> some View {
-        c.label.font(PanelType.label).foregroundStyle(Color(theme.onBand)).lineLimit(1).minimumScaleFactor(0.8)
-            .padding(.horizontal, PanelGap.s).frame(height: 44)
-            .background(Color(theme.band), in: Capsule()).background(Color(theme.onBand, hover && enabled ? 0.9 : 0), in: Capsule().inset(by: -1))
-            .overlay(Capsule().inset(by: 2).stroke(Color(theme.onBand, 0.8), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [5, 4])))
-            .opacity(enabled ? 1 : 0.45).scaleEffect(c.isPressed ? 0.95 : 1).contentShape(Capsule())
-            .onHover { hover = $0 }
-    }
-}
-
 /// 開關：毛線球滾到右邊就是開，後面拖著線。
 struct YarnToggleStyle: ToggleStyle {
     @State private var hover = false

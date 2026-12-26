@@ -87,8 +87,8 @@ Open it from the cat face in the menu bar. The panel takes its colors from the c
 <td align="center"><img src="docs/images/readme/panel/en-shape.jpg" width="410" alt="Shape"><br><b>Shape</b><br>4 presets and 11 sliders</td>
 </tr>
 <tr>
-<td align="center"><img src="docs/images/readme/panel/en-coat.jpg" width="410" alt="Coat"><br><b>Coat</b><br>Change colors and toggle markings</td>
-<td align="center"><img src="docs/images/readme/panel/en-new.jpg" width="410" alt="Add a cat"><br><b>Add a cat</b><br>Pick a coat and a name</td>
+<td align="center"><img src="docs/images/readme/panel/en-coat.jpg" width="410" alt="Coat"><br><b>Coat</b><br>Change colors, toggle markings, export</td>
+<td align="center"><img src="docs/images/readme/panel/en-new.jpg" width="410" alt="Add a cat"><br><b>Add a cat</b><br>Pick a coat and a name, or import a cat</td>
 </tr>
 </table>
 
@@ -112,8 +112,8 @@ open "dist/Meow Cursor.app"
 
 ## Share your cat
 
-1. Click Export… at the bottom left of the control panel to get a `.meowcat` file. It is only a few KB.
-2. Send it. The other person double-clicks it, or clicks Import… at the bottom left of the control panel, and gets the same cat.
+1. On the Coat page, click Export… to get a `.meowcat` file. It is only a few KB.
+2. Send it. The other person double-clicks it, or drags it into the control panel, and gets the same cat.
 
 The file holds only the name, colors, marking shapes and body shape. It contains no photos.
 

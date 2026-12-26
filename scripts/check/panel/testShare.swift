@@ -43,15 +43,9 @@ private struct Dice: RandomNumberGenerator { var s: UInt64; mutating func next()
     let b = Bench(mine, page: .coat), me = mine.cats[0]
     b.settings.paint(me, "orange", "#123456"); b.settings.flip(me, me.groups[0]); var fat = Physique(); fat.girth = 1.4; b.settings.reshape(me, fat); pump(0.2)
     let out = desk.appendingPathComponent("麻糬.meowcat"); answer = [out]
-    for p in PanelPage.allCases {
-        b.tap(p.title); let i = b["匯入…"]?.frame, o = b["匯出\(me.name)"]?.frame
-        ok(i != nil && o != nil && i!.minY == o!.minY && i!.maxX < o!.minX && o!.maxX < 392 && i!.minY > b["選\(me.name)"]!.frame.midY, "\(p.title)：匯入和匯出並排在貓的下面")
-    }
     b.tap("匯出\(me.name)"); let got = try? CatFile.read(out)
     ok(got?.colors["orange"] == "#123456" && got?.hidden == b.settings.dressed(me).hidden && got?.hidden?.contains(me.groups[0]) == true && got?.physique?.girth == 1.4 && got?.name == me.name, "匯出的是調過毛色和體型的樣子")
     ok(asked.last?.nameFieldStringValue == "a-b-麻糬.meowcat", "檔名裡不能用的字會換掉：\(asked.last?.nameFieldStringValue ?? "")")
-    ok(asked.last?.message == tr("export.hint") && tr("export.hint").contains("體型"), "存檔視窗寫明會存毛色和體型")
-    let before = asked.count; b.tap("新增貓咪"); b.tap("匯出\(me.name)"); ok(asked.count == before && b.has("匯入…"), "新增到一半只能匯入，不能匯出"); b.tap("取消")
     answer = []; let size = try! Data(contentsOf: out); b.tap("匯出\(me.name)"); ok((try? Data(contentsOf: out)) == size && !b.has("知道了"), "取消匯出什麼都不會發生")
     answer = [desk.appendingPathComponent("沒有這個資料夾/x.meowcat")]; b.tap("匯出\(me.name)"); ok(b.says("沒有匯出成功"), "存不進去時會說"); b.tap("知道了"); b.close()
 

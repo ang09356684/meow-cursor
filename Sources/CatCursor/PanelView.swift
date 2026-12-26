@@ -5,7 +5,7 @@ enum PanelPage: String, CaseIterable, Identifiable { case actions, shape, coat; 
 /// 控制面板的畫面。左邊是貓（針織），右邊是紙，分成動作、體型、毛色三頁；新增貓咪時右邊換成選毛色。
 struct PanelView: View {
     static let size = CGSize(width: 960, height: 720)
-    private static let stageWidth: CGFloat = 392, bandTop: CGFloat = 496, pagePad: CGFloat = PanelGap.xl
+    private static let stageWidth: CGFloat = 392, bandTop: CGFloat = 532, pagePad: CGFloat = PanelGap.xl
 
     @ObservedObject var library: CatLibrary
     let art: PanelArt
@@ -81,9 +81,8 @@ struct PanelView: View {
             }
             .foregroundStyle(Color(theme.onKnit))
             .padding(.horizontal, PanelGap.l).padding(.top, 44)
-            angles.frame(width: Self.stageWidth).offset(y: 440)
-            picker.offset(y: Self.bandTop + 77)
-            files.offset(y: 667)
+            angles.frame(width: Self.stageWidth).offset(y: 464)
+            picker.offset(y: Self.bandTop + 86)
         }
         .frame(height: Self.size.height).clipped()
     }
@@ -178,19 +177,6 @@ struct PanelView: View {
         .buttonStyle(StickerStyle()).keyOperable(go).help(tr("cat.add")).accessibilityLabel(tr("cat.add")).accessibilityAddTraits(draft != nil ? .isSelected : [])
     }
 
-    /// 匯入、匯出放在貓的下面，每一頁都看得到。新增到一半時還沒有貓可以匯出
-    private var files: some View {
-        HStack(spacing: PanelGap.s) {
-            fileButton("import", "square.and.arrow.down", pick).help(tr("import.hint"))
-            fileButton("export", "square.and.arrow.up", export).help(tr("export.hint")).disabled(draft != nil).accessibilityLabel(tr("export.named", cat.name))
-        }
-        .padding(.horizontal, PanelGap.l).frame(width: Self.stageWidth)
-    }
-    private func fileButton(_ key: String, _ icon: String, _ go: @escaping () -> Void) -> some View {
-        Button(action: go) { HStack(spacing: 6) { Image(systemName: icon).accessibilityHidden(true); Text(key == "import" ? tr("import") : tr("export")) }.frame(maxWidth: .infinity) }
-            .buttonStyle(BandStyle()).keyOperable(go)
-    }
-
     // MARK: 右：分頁
 
     private var right: some View {
@@ -206,7 +192,7 @@ struct PanelView: View {
                 case .actions: actions
                 case .shape: ShapePage(cat: cat, art: art, settings: settings, dragging: drag).padding(.top, PanelGap.s)
                 case .coat:
-                    CoatPage(cat: cat, mine: library.isMine(cat.id), removable: library.canRemove(cat.id), settings: settings, dragging: drag, turn: stage.turn(to:), rename: rename, remove: remove, still: still)
+                    CoatPage(cat: cat, mine: library.isMine(cat.id), removable: library.canRemove(cat.id), settings: settings, dragging: drag, turn: stage.turn(to:), rename: rename, remove: remove, export: export, still: still)
                         .padding(.top, PanelGap.xs)
                 }
             }
@@ -230,6 +216,7 @@ struct PanelView: View {
             HStack {
                 Text(tr(first ? "welcome" : "cat.add")).font(PanelType.title).frame(height: 44).accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 0)
+                Button(tr("import"), action: pick).buttonStyle(SeamStyle()).keyOperable(pick)
                 if first { languageButton } else { Button(tr("cancel"), action: cancel).buttonStyle(SeamStyle()).keyOperable(cancel) }
             }
             Text(tr(first ? "welcome.hint" : "new.hint")).font(PanelType.note).foregroundStyle(Color(theme.soft)).padding(.top, 2)

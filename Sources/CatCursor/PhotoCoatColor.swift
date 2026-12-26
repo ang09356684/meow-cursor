@@ -136,7 +136,7 @@ struct FurPalette {
         for q in x { let c = F.cell(q), i = F.at(c.0, c.1, c.2); if root[i] >= 0 { let r = find(i); let s = sum[r] ?? (.zero, 0); sum[r] = (s.0 + q, s.1 + 1) } }
         let total = max(1, sum.values.reduce(0) { $0 + $1.1 })
         var keep: [(Int, Fur)] = [], skin: Set<Int> = []
-        for (r, s) in sum {
+        for (r, s) in sum.sorted(by: { $0.key < $1.key }) {
             let m = s.0 / s.1, chroma = simd_length(V2(m.y, m.z)), hue = atan2(m.z, m.y) * 180 / .pi
             if chroma > 9 && hue < 38 && m.x > 35 { skin.insert(r); continue }      // 粉紅皮膚、舌頭
             if s.1 / total < 0.015 { continue }

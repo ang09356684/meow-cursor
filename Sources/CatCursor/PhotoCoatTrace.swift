@@ -43,7 +43,7 @@ enum CatTrace {
                 } }
                 let pts = simplify(loop, tolerance).map { $0 - V2(px, py) }
                 if pts.count < 3 { continue }
-                out.append(Patch(fur: k, pts: pts, area: a, guess: Float(g) / Float(max(1, n)), sources: who.sorted { $0.value > $1.value }.prefix(2).map(\.key)))
+                out.append(Patch(fur: k, pts: pts, area: a, guess: Float(g) / Float(max(1, n)), sources: who.sorted { ($0.value, $1.key) > ($1.value, $0.key) }.prefix(2).map(\.key)))
             }
         }
         out.sort { $0.area > $1.area }

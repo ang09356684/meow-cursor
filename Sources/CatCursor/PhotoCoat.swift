@@ -1,12 +1,10 @@
 import AppKit
-import CryptoKit
 import simd
 
 /// 一隻貓的照片資料夾 → cats/<id>.json。全部在本機用 Vision 判讀，不連網。
 /// 流程：讀照片 → 擬合骨架 → 找毛色 → 各照片互相對齊 → 合併成花紋貼圖 → 補看不到的地方 → 描邊 → 寫檔與檢查圖
 enum PhotoCoat {
     struct Stop: Error { let text: String; init(_ t: String) { text = t } }
-    static let formats: Set<String> = ["jpg", "jpeg", "png", "heic", "heif", "webp", "tif", "tiff", "bmp", "gif", "avif"]
 
     /// --force 覆蓋已有的檔案；--check 不重新產生，只用現有的 JSON 重做檢查圖（手動微調後用）
     static func run(id: String, name: String, photos: String, outDir: String) -> Int32 {
@@ -24,31 +22,16 @@ enum PhotoCoat {
         if exists && !force && !checkOnly { throw Stop("\(json.path) 已經存在，沒有動它。要重新產生請加 --force（手動改過的內容會不見，請先備份）；只想重做檢查圖請加 --check") }
 
         // ---- 讀照片 ----
-        let (files, ignored) = try list(photos); var out = PhotoReport(name: name)
-        out.skipped = ignored
-        print("\(name)：找到 \(files.count) 張照片，判讀中（每張約 0.3 秒）")
-        var views: [PhotoView] = [], seen: [SHA256Digest: String] = [:]
-        for f in files { autoreleasepool {
-            guard let d = try? Data(contentsOf: f.url) else { out.skipped.append((f.title, "讀不到檔案")); return }
-            let h = SHA256.hash(data: d); if let s = seen[h] { out.skipped.append((f.title, "和 \(s) 是同一張")); return }; seen[h] = f.title
-            do { let v = PhotoView(try Photo(f.url)); v.title = f.title
-                if !v.fit.headOK && !v.fit.hasBody { out.skipped.append((f.title, "看不出姿勢")) } else { views.append(v) } }
-            catch Photo.LoadError.unreadable { out.skipped.append((f.title, "檔案打不開或格式不支援")) }
-            catch Photo.LoadError.otherCat { out.skipped.append((f.title, "有兩隻以上的貓，主角判斷不出來")) }
-            catch { out.skipped.append((f.title, "找不到貓，或太模糊、被擋住")) }
-        } }
-        guard !views.isEmpty else {
-            for s in out.skipped { print("  略過 \(s.0)：\(s.1)") }
-            throw Stop("沒有一張照片看得出貓。\(PhotoReport.howTo)")
-        }
+        let files = try PhotoLoader.list(photos), films = files.filter(\.film).count; var out = PhotoReport(name: name)
+        print("\(name)：找到 \(files.count - films) 張照片" + (films > 0 ? "、\(films) 支影片" : "") + "，判讀中")
+        let views = try PhotoLoader.load(files, &out.skipped)
 
         // ---- 毛色與姿勢 ----
         let pal = FurPalette(views.flatMap { $0.furSamples() })
         for v in views {
-            let clear = 0.35 + 0.65 * smooth(0.10, 0.22, v.photo.sharp)
-            v.classify(pal); v.quality = max(0.05, 1 - v.fit.jointError * 5) * v.fit.cover * clear; v.headQuality = v.fit.headError < 1 ? exp(-v.fit.headError * 9) * clear : 0
+            v.classify(pal); v.quality = v.clarity; v.headQuality = v.fit.headError < 1 ? exp(-v.fit.headError * 9) * v.crisp : 0
         }
-        CatAlign.run(views, pal)
+        CatAlign.run(views, pal); for v in views { v.quality = max(v.quality, v.clarity) }
         if let z = FacePlate(views, pal).noseHeight() { CatAtlas.noseAt = max(-0.98, min(-0.52, CatAtlas.realFront(0, z).y)) }
         CatFuse.judge(views, pal)
         let face = FacePlate(views, pal), marks = face.marks(pal)
@@ -57,6 +40,10 @@ enum PhotoCoat {
         var maps = (0..<9).map { CatFuse.merge(views, pal, part: $0) }
         face.clean(&maps[1], pal, marks)
         CatFuse.spots(views, &maps[0], pal.base)
+        for side: Float in [1, -1] { CatFlank.run(views, &maps[0], side) }
+        var nape = CatNape.sheets(views); for q in nape { views[q.view].rear = CatNape.rear(q) }
+        CatNape.align(&nape, pal.furs.count, pal.base); let neck = CatNape.merge(nape, pal.furs.count, pal.base)
+        for p in 0..<2 { CatNape.apply(neck, &maps[p]) }; for q in nape { views[q.view].nape = (q.dt, q.dv, q.sv) }
         let raw = maps
         for p in 0..<9 {
             let mirror: PartMap? = p <= 1 ? raw[p] : p == 6 ? nil : p >= 7 ? raw[15 - p] : raw[(p - 2) ^ 1 + 2], trunk = maps[0], skull = maps[1]
@@ -65,7 +52,7 @@ enum PhotoCoat {
                 if p == 1 && v > 50 && abs(u) > 90 { return CatFuse.around(raw[1], 0, 72, 20, 10) }                // 頭頂後面：接著頭頂的顏色
                 if p >= 7 { return CatFuse.around(skull, (p == 7 ? 1 : -1) * 75, 55, 25, 12) }                       // 耳背：看耳根後面的頭
                 if p >= 2 && p <= 5 && u < 0.2 {                                                                     // 腿根：看相連的軀幹
-                    let a = v * .pi / 180; return CatFuse.around(trunk, (p < 4 ? 0.92 : 0.10) + 0.14 * sin(a), side * (105 + 30 * (1 - cos(a))), 0.04, 12)
+                    let a = v * .pi / 180; return p < 4 ? CatFuse.around(trunk, 0.92 + 0.14 * sin(a), side * (105 + 30 * (1 - cos(a))), 0.04, 12) : CatFuse.around(trunk, 0.05 + 0.13 * sin(a), side * (80 + 35 * (1 - cos(a))), 0.04, 12)
                 }
                 return nil
             }
@@ -113,8 +100,8 @@ enum PhotoCoat {
         }
         for m in marks {
             var c = pal.name(m.fur)
-            if pal.furs[m.fur].name != "黑", m.tone < 0.96 { c = "smudge"; colors[c] = darker(m.fur, max(0.75, m.tone)) }
-            shapes.append(Coat.Shape(part: "head", color: c, pts: m.pts.map(round4), space: "front", fur: 0.2, note: "鼻子嘴巴旁的小斑（\(face.used.count) 張正臉合起來看）"))
+            let soft = pal.furs[m.fur].name != "黑"; if soft { c = "smudge"; colors[c] = darker(m.fur, max(0.80, min(0.90, m.tone))) }
+            shapes.append(Coat.Shape(part: "head", color: c, pts: m.pts.map(round4), space: "front", fur: 0.2, alpha: soft ? 0.5 : nil, note: "鼻子嘴巴旁的小斑（\(face.used.count) 張正臉合起來看）"))
         }
         var coat = Coat(id: id, name: name, order: nil, colors: colors, eye: FacePlate.eyeColor(views).map(Lab.hex) ?? "#B58B45", nose: face.noseColor().map(Lab.hex) ?? "#EFA5A2",
                         earInner: PhotoReport.earColor(views).map(Lab.hex) ?? "#EBB1A8", yarn: ["黑", "灰", "白"].contains(pal.furs[first].name) ? "#F08DB3" : "#8CC8EE", shapes: shapes)
@@ -126,23 +113,6 @@ enum PhotoCoat {
         }
         try out.finish(views, pal, paint, raw, maps, coat, face, marks: marks.count, folder: check)
         print("\n\(checkOnly ? "用現有的設定檔重做檢查圖" : "設定檔")：\(json.path)\n檢查圖：\(check.path)/00-overview.png")
-    }
-
-    /// 找出照片。可以用逗號分隔多個資料夾，也可以直接給檔案
-    private static func list(_ text: String) throws -> (files: [(url: URL, title: String)], ignored: [(String, String)]) {
-        let fm = FileManager.default; var all: [URL] = [], ignored: [(String, String)] = []
-        for part in text.split(separator: ",").map({ $0.trimmingCharacters(in: .whitespaces) }) where !part.isEmpty {
-            let path = (part as NSString).expandingTildeInPath; var dir: ObjCBool = false
-            guard fm.fileExists(atPath: path, isDirectory: &dir) else { throw Stop("找不到資料夾 \(path)") }
-            let items = dir.boolValue ? ((try? fm.contentsOfDirectory(atPath: path)) ?? []).filter { !$0.hasPrefix(".") }.sorted().map { URL(fileURLWithPath: path).appendingPathComponent($0) } : [URL(fileURLWithPath: path)]
-            for u in items {
-                let e = u.pathExtension.lowercased()
-                if formats.contains(e) { all.append(u) } else if ["mp4", "mov", "m4v"].contains(e) { ignored.append((u.lastPathComponent, "影片不支援，請截圖成照片")) }
-            }
-        }
-        guard !all.isEmpty else { throw Stop("資料夾裡沒有照片（支援 jpg、png、heic、webp、tiff）：\(text)") }
-        let same = Dictionary(grouping: all, by: \.lastPathComponent)
-        return (all.map { u in (u, same[u.lastPathComponent]!.count > 1 ? "\(u.deletingLastPathComponent().lastPathComponent)/\(u.lastPathComponent)" : u.lastPathComponent) }, ignored)
     }
 
     /// 每塊花紋一行，方便手動微調

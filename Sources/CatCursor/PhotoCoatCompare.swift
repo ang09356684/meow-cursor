@@ -39,10 +39,13 @@ enum CoatCompare {
     static func onPhoto(_ v: PhotoView, _ tex: CoatPixels) -> (color: [V3?], eyes: [Bool]) {
         let n = v.hits.count; var c = [V3?](repeating: nil, count: n), e = [Bool](repeating: false, count: n), inner = Coat.rgb(tex.coat.earInner)
         inner = simd_clamp(inner, V3(repeating: 0), V3(repeating: 1))
+        let nape = v.nape, at = nape == nil ? nil : CatNape.ruler(v)
         for i in 0..<n where v.photo.mask[i] > 0.5 {
             let h = v.hits[i]; guard h.part >= 0 else { continue }
+            if let s = nape, let (t, a) = at?(i), let q = CatNape.back(t + s.dt, a * s.sv + s.dv) { c[i] = tex.at(q.part, q.a, q.b); continue }
             if h.part == 1 { let q = HeadBack.find(h.u, h.v); guard q.x < 900 else { continue }; e[i] = CatFuse.features(q.x, q.y); c[i] = tex.at(1, q.x, q.y) }
             else if h.part >= 7 && h.inner { c[i] = inner; e[i] = true }
+            else if h.part == 0 { let q = CatFlank.place(v, h.u, h.v); c[i] = tex.at(0, nape != nil ? CatNape.along(q.0, q.1) : q.0, q.1) }
             else { c[i] = tex.at(Int(h.part), h.u, h.v) }
         }
         return (c, e)

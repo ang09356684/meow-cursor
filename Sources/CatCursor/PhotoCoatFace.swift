@@ -28,7 +28,7 @@ struct FacePlate {
             let q = at(i, j), r2 = simd_length_squared(q) / (0.196 * 0.196); guard r2 < 0.98 else { continue }
             let lat = asin(max(-1, min(1, q.y / 0.196))), lon = asin(max(-1, min(1, q.x / 0.196 / max(0.05, cos(lat)))))
             guard let (p, nz) = CatAtlas.point(1, lon * 180 / .pi, lat * 180 / .pi, b), nz > 0.2 else { continue }
-            let x = Int(p.x), y = Int(-p.y); guard x >= 0, y >= 0, x < W, y < H, v.photo.mask[y * W + x] > 0.6, v.hits[y * W + x].part == 1 else { continue }
+            let x = pixel(p.x), y = pixel(-p.y); guard x >= 0, y >= 0, x < W, y < H, v.photo.mask[y * W + x] > 0.6, v.hits[y * W + x].part == 1 else { continue }
             let e = V2((p.x * s - Float(box.minX)) * z, (-p.y * s - Float(box.minY)) * z)
             c[j * w + i] = Lab.linear(im.at(e)); k[j * w + i] = nz
         } }
@@ -149,7 +149,8 @@ struct FacePlate {
         let m = V3(percentile(x.map(\.x), 0.5), percentile(x.map(\.y), 0.6), percentile(x.map(\.z), 0.5)), ch = simd_length(V2(m.y, m.z)), hue = atan2(m.z, m.y) * 180 / .pi
         if ch < 8 || m.x < 32 { return m.x > 70 ? nil : Lab.srgb(Lab.rgb(V3(max(16, m.x * 0.8), m.y, m.z))) }      // 黑鼻子、深色鼻子
         if hue > 60 { return nil }
-        let k = max(1, min(2.2, 28 / ch)); return Lab.srgb(Lab.rgb(V3(max(68, min(78, m.x + 10)), m.y * k, m.z * k)))
+        // 太淡會看不出鼻子：壓深、加飽和；偏橘的是旁邊的毛映上去的，拉回粉紅
+        let k = max(36, min(44, ch)), g = max(8, min(30, hue)) * .pi / 180; return Lab.srgb(Lab.rgb(V3(max(62, min(71, m.x + 4)), k * cos(g), k * sin(g))))
     }
 
     /// 鼻子到嘴巴這一帶：臉部疊圖比頭的貼圖清楚，沒有大片毛色的地方改成底色，小斑另外畫
@@ -164,6 +165,16 @@ struct FacePlate {
             let f = pal.furs.indices.filter { $0 != b }.map { hit[$0][j * P.w + i] }.max() ?? 0
             if mine.contains(j * P.w + i) || f < 0.5 { for k in pal.furs.indices { m.prob[k][y * m.w + x] = k == b ? 1 : 0 }; m.guess[y * m.w + x] = false }
         } }
+    }
+    /// 大頭貓鼻子（含深色輪廓）在這個高度的半寬；0 = 沒有鼻子
+    static func noseHalf(_ y: Float) -> Float {
+        let n = (y * 1.18 + 0.048) / 1.15; guard n < 0.019 else { return 0 }
+        return max(0, min(0.034, (0.0190 + 0.6 * n) / 0.8 * 1.15 / 1.18))
+    }
+    /// 大頭貓的鼻子比真貓大：小斑往外推，內緣剛好落在鼻子輪廓外，不會被蓋住也不會混在一起
+    static func besideNose(_ q: V2) -> V2 {
+        let h = noseHalf(min(q.y, -0.0235)) * (1 - smooth(-0.022, -0.008, q.y)), x = abs(q.x), far: Float = 0.085; guard h > 0, x < far else { return q }
+        let near = h * 0.36, to = h + 0.0028, t = x <= near ? to : lerp(to, far, pow((x - near) / (far - near), 0.9)); return V2(q.x < 0 ? -t : t, q.y)
     }
     struct Mark { var fur: Int; var pts: [V2]; var tone: Float; var inside: [Int] }
     /// 鼻子、嘴巴旁獨立的小斑（連到大片毛色的不算，那由頭的花紋處理）
@@ -200,7 +211,7 @@ struct FacePlate {
         for i in out.indices { out[i].pts = outline(out[i].inside, small) }
         return (out + small.map { p in
             Mark(fur: darkest(pal), pts: (0..<8).map { let t = Float($0) * .pi / 4; return P.lo + (p + V2(0.5, 0.5) + V2(cos(t), sin(t)) * 4.6) * P.step }, tone: 1, inside: [])
-        }).filter { $0.pts.count >= 3 }
+        }).filter { $0.pts.count >= 3 }.map { m in var m = m; if !m.inside.isEmpty { m.pts = m.pts.map(P.besideNose) }; return m }
     }
     private func darkest(_ pal: FurPalette) -> Int { pal.furs.indices.min { pal.furs[$0].lab.x < pal.furs[$1].lab.x } ?? 0 }
     /// 小斑的外框；旁邊有小黑點的話留一道底色，才看得出是兩塊
@@ -246,7 +257,7 @@ struct FacePlate {
         func agree(_ c: V2) -> Int { var p = Set<Int>(); for f in rest where simd_length(f.at - c) < 6 { p.insert(f.photo) }; return p.count }
         while let c = rest.max(by: { agree($0.at) < agree($1.at) }) {
             let g = rest.filter { simd_length($0.at - c.at) < 6 }; rest.removeAll { simd_length($0.at - c.at) < 9 }
-            guard Set(g.map(\.photo)).count >= max(3, (seen * 2 + 4) / 5) else { break }
+            guard Set(g.map(\.photo)).count >= max(3, (seen + 2) / 3) else { break }
             out.append(V2(percentile(g.map(\.at.x), 0.5), percentile(g.map(\.at.y), 0.5)))
             if out.count == 3 { break }
         }

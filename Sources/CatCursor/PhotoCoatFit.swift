@@ -208,6 +208,8 @@ final class CatFitter {
     private var inside: [V2] = []    // 去背裡的取樣點
     private var outDist: [Float] = [] // 每個像素離去背多遠
     private let w: Int, h: Int
+    let blind: Bool                  // 從後腦看，看不到臉
+    private var headSize: Float = 0  // 只看得到耳朵時，用兩耳的距離與高度估頭的大小（取對數）
 
     /// 各關節的可信程度（1/誤差，單位兩眼距離）
     private static let trust: [Float] = [3, 6, 7, 3, 6, 7, 12, 12, 11, 2, 3, 4, 5, 3, 4, 5, 2.5, 4, 5, 2.5, 4, 5, 4, 3, 3]
@@ -216,6 +218,11 @@ final class CatFitter {
         photo = p; w = p.img.w; h = p.img.h
         obs = p.joints.map { V2($0.x, -$0.y) }
         for i in 0..<25 { weight[i] = p.conf[i] < 0.12 ? 0 : CatFitter.trust[i] * smooth(0.05, 0.6, p.conf[i]) }
+        blind = p.fromBehind
+        if blind {
+            for j in 6...8 { weight[j] = 0 }; weight[9] *= 0.3
+            headSize = log(max(8, simd_length(obs[5] - obs[2]) / 1.64, simd_length((obs[0] + obs[3] - obs[2] - obs[5]) * 0.5) / 0.92))
+        }
         var pts: [V2] = []
         for y in stride(from: 2, to: h, by: 5) { for x in stride(from: 2, to: w, by: 5) where p.mask[y * w + x] > 0.5 { pts.append(V2(Float(x), -Float(y))) } }
         let n = 260
@@ -255,6 +262,8 @@ final class CatFitter {
             let k = weight[j] * gate[j]; if k == 0 { r.append(0); r.append(0); continue }
             let e = (V2(b.joints[j].x, b.joints[j].y) - obs[j]) / b.s * k; r.append(e.x); r.append(e.y)
         }
+        r.append(blind ? max(0, p.H.columns.0.z + 0.15) * 12 : 0)   // 看不到臉：臉一定背對觀眾
+        r.append(blind ? max(0, p.H.columns.0.z + 0.85) * 5 : 0); r.append(blind ? (p[.scale] + p[.headScale] - headSize) * 7 : 0)
         if stage == .head { return r }
         for (i, q) in CatPose.prior.enumerated() where q.1 > 0 { r.append((p.x[i] - q.0) / q.1) }
         // 關節只能往一個方向彎；頭不會擰太多
@@ -276,7 +285,7 @@ final class CatFitter {
         for c in o.prefix(21) {     // 尾巴之前的身體都不能超出去背
             let ax = c.b - c.a, l = simd_length(ax), n = l > 1e-3 ? V2(-ax.y, ax.x) / l : V2(0, 1)
             for t: Float in [0.25, 0.75] { for m: Float in [-1, 1] {
-                let q = c.a + ax * t + n * m * (c.ra + (c.rb - c.ra) * t) * 0.9, x = Int(q.x), y = Int(-q.y)
+                let q = c.a + ax * t + n * m * (c.ra + (c.rb - c.ra) * t) * 0.9, x = pixel(q.x), y = pixel(-q.y)
                 r.append(x < 0 || y < 0 || x >= w || y >= h ? 0 : min(cap, outDist[y * w + x] / b.s) * 1.6)
             } }
         }
@@ -350,7 +359,7 @@ final class CatFitter {
                 var M = A; for i in 0..<m { M[i * m + i] = A[i * m + i] * Double(1 + lam) + 1e-6 }
                 guard let s = CatFitter.cholesky(&M, B, m) else { lam *= 8; continue }
                 var d = [Float](repeating: 0, count: n); for (k, i) in free.enumerated() { d[i] = Float(s[k]) }
-                for i in 0..<6 { d[i] = max(-0.5, min(0.5, d[i])) }
+                for i in Array(0..<6) + [6 + CatPose.P.scale.rawValue] { d[i] = max(-0.5, min(0.5, d[i])) }
                 let q = p.moved(d), r2 = residuals(q, stage, g), c2 = r2.reduce(0) { $0 + $1 * $1 }
                 if c2.isFinite, c2 < cost { let gain = cost - c2; p = q; r = r2; cost = c2; lam = max(1e-5, lam * 0.3); ok = gain > cost * 1e-4; break }
                 lam *= 6
@@ -375,10 +384,10 @@ final class CatFitter {
     func fit() -> CatFit {
         // ---- 頭：眼睛、鼻子、耳朵 ----
         var best: (CatPose, Float)?
-        let ec = (obs[6] + obs[7]) * 0.5, seen = (0..<9).filter { weight[$0] > 0 }
+        let ec = blind ? (obs[2] + obs[5]) * 0.5 : (obs[6] + obs[7]) * 0.5, seen = (0..<9).filter { weight[$0] > 0 }
         let spread = seen.isEmpty ? 50 : seen.map { simd_length(obs[$0] - ec) }.max()!
         // 「正面朝觀眾」：前 → z，左 → 畫面右，上 → 上
-        let face = M3(V3(0, 0, 1), V3(1, 0, 0), V3(0, 1, 0))
+        let face = blind ? M3(V3(0, 0, -1), V3(-1, 0, 0), V3(0, 1, 0)) : M3(V3(0, 0, 1), V3(1, 0, 0), V3(0, 1, 0))
         if seen.count >= 5 {
             for roll in stride(from: Float(0), to: 360, by: 45) { for yaw: Float in [-75, -30, 30, 75] { for pitch: Float in [-35, 15, 60] {
                 var p = CatPose(); p.H = rotZ(roll * .pi / 180) * rotY(yaw * .pi / 180) * rotX(pitch * .pi / 180) * face
@@ -429,7 +438,7 @@ final class CatFitter {
         f.jointError = n > 0 ? e / n : 9
         e = 0; n = 0
         for j in [2, 5, 6, 7, 8] where weight[j] > 0 { let k: Float = j < 6 ? 0.5 : 1; e += k * simd_length(V2(f.body.joints[j].x, f.body.joints[j].y) - obs[j]) / f.body.hs; n += k }
-        f.headError = n > 1.5 ? e / n : 9
+        f.headError = n > 0.9 ? e / n : 9
         for s in 0..<2 { for (k, j) in [(0, s * 3 + 2), (1, s * 3)] where photo.conf[j] > 0.5 {
             var d = (obs[j] - V2(f.body.joints[j].x, f.body.joints[j].y)); let l = simd_length(d), m = 0.45 * f.body.hs; if l > m { d *= m / l }
             f.body.earShift[s * 2 + k] = V3(d.x, d.y, 0)

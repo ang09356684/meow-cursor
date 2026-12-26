@@ -62,13 +62,14 @@ enum CatFuse {
         DispatchQueue.concurrentPerform(iterations: views.count) { vi in
             let v = views[vi], head = part == 1 || part >= 7, q = (head ? v.headQuality : v.quality) * v.trust[part]
             guard q > 0.02 else { return }
-            let pose = (0..<w).map { v.posture(part, CatAtlas.coord(part, $0, 0).0) }
+            let pose = (0..<w).map { v.posture(part, CatAtlas.coord(part, $0, 0).0) }, ruler = part == 1 ? CatNape.ruler(v) : nil
             var mine = [(Int, Int, Float)]()
             for j in 0..<h { for i in 0..<w {
                 let (a, b) = CatAtlas.coord(part, i, j)
                 guard let (p, k) = v.look(part, a, b) else { continue }
                 let l = Int(v.label[Int(p.y) * v.photo.img.w + Int(p.x)]); guard l >= 0 else { continue }
                 if part == 1 && CatFuse.features(a, b) { continue }
+                if part == 1, abs(a) > 100, let n = ruler?(Int(p.y) * v.photo.img.w + Int(p.x)), n.t < 0.88, abs(n.v) < 95 { continue } // 這裡其實是脖子
                 let m = k * q * pose[i]; mine.append((j * w + i, l, m * m * m)) // 三次方：讓拍得最清楚的那張作主，邊界才不會糊掉
             } }
             lock.lock(); for (i, l, m) in mine { vote[i * K + l] += m; if m > 2.5e-4 { agree[l][i] += 1 }; if m > top[i] { top[i] = m; src[i] = vi } }; lock.unlock()
@@ -248,7 +249,7 @@ enum CatFuse {
             for i in comp { ok += Float(m.agree[c][i]); clear += m.guess[i] ? 0 : m.top[i]; area += m.part == 1 ? cos(CatAtlas.coord(1, 0, i / w).1 * .pi / 180) : 1 }
             ok /= Float(comp.count); clear /= Float(comp.count)
             if area > 12, comp.filter({ m.sure($0, c) }).count * 2 > comp.count { continue }
-            if area < minArea * (clear < 0.12 ? 12 : ok < 1.8 ? 4 : 1), let to = border.max(by: { $0.value < $1.value })?.key {
+            if area < minArea * (clear < 0.12 ? 12 : ok < 1.8 ? 4 : 1), let to = border.max(by: { ($0.value, $1.key) < ($1.value, $0.key) })?.key {
                 for i in comp { m.label[i] = to; let t = m.prob[c][i]; m.prob[c][i] = m.prob[to][i]; m.prob[to][i] = max(t, 0.51) }
             }
         }

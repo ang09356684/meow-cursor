@@ -36,8 +36,8 @@ enum CatSurface {
         }
         func each(_ lo: V2, _ hi: V2, _ body: (Int, V2) -> Void) {
             // lo/hi：y 往上的座標
-            let x0 = max(0, Int((lo.x - origin.x) / step)), x1 = min(w - 1, Int((hi.x - origin.x) / step) + 1)
-            let y0 = max(0, Int((-hi.y - origin.y) / step)), y1 = min(h - 1, Int((-lo.y - origin.y) / step) + 1)
+            let x0 = max(0, pixel((lo.x - origin.x) / step)), x1 = min(w - 1, pixel((hi.x - origin.x) / step) + 1)
+            let y0 = max(0, pixel((-hi.y - origin.y) / step)), y1 = min(h - 1, pixel((-lo.y - origin.y) / step) + 1)
             guard x0 <= x1, y0 <= y1 else { return }
             for y in y0...y1 { for x in x0...x1 { body(y * w + x, V2(origin.x + (Float(x) + 0.5) * step, -(origin.y + (Float(y) + 0.5) * step))) } }
         }

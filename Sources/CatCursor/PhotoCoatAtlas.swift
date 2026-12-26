@@ -96,6 +96,9 @@ final class PhotoView {
     var hits: [SkinHit]
     var tone: PhotoTone
     var quality: Float = 1, headQuality: Float = 1
+    /// 清楚程度；clarity 再加上骨架和照片吻合的程度
+    var crisp: Float { 0.35 + 0.65 * smooth(0.10, 0.22, photo.sharp) }
+    var clarity: Float { max(0.05, 1 - fit.jointError * 5) * fit.cover * crisp }
     /// 大頭貓是站姿：坐著、躺著時皮膚會跟著腿移動，同一個位置以站著的照片為準。u 是軀幹位置，腿看自己那條
     func posture(_ part: Int, _ u: Float) -> Float {
         func leg(_ i: Int) -> Float {
@@ -108,6 +111,9 @@ final class PhotoView {
         return low + (1 - low) * smooth(0.4, 0.8, k)
     }
     var cut: Float = 0.42
+    var rear: Float = 0                           // 後頸左右兩邊各拍到多少（取少的那邊）
+    var flank: [CatFlank.Shift?] = [nil, nil]     // 左、右側身的修正
+    var nape: (dt: Float, dv: Float, sv: Float)?   // 後頸座標的修正
     var trust = [Float](repeating: 1, count: 9) // 每個部位和其他照片吻合的程度
     let fitter: CatFitter
     var label: [Int8] = []           // 每個像素的毛色編號
@@ -203,7 +209,7 @@ final class PhotoView {
     func look(_ part: Int, _ u: Float, _ v: Float) -> (V2, Float)? {
         let head = part == 1 || part >= 7
         guard head ? fit.headOK : fit.hasBody, let (p, nz) = CatAtlas.point(part, u, v, fit.body) else { return nil }
-        let x = Int(p.x), y = Int(-p.y), S = fit.body.s
+        let x = pixel(p.x), y = pixel(-p.y), S = fit.body.s
         guard x >= 0, y >= 0, x < photo.img.w, y < photo.img.h, photo.mask[y * photo.img.w + x] > 0.6 else { return nil }
         let h = hits[y * photo.img.w + x], ear = part == 7 || part == 8, face = ear ? abs(nz) : nz
         guard face > (part == 1 ? 0.25 : 0.12), h.part >= 0 else { return nil }

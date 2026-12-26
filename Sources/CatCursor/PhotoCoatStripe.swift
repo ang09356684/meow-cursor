@@ -29,7 +29,7 @@ enum CatStripe {
         for (v, s) in zip(views, con) {
             let q = (part == 1 ? v.headQuality : v.quality) * v.trust[part]; guard q > 0.1 else { continue }
             for j in 0..<h { for i in 0..<w {
-                let (a, b) = CatAtlas.coord(part, i, j); guard let (p, m) = v.look(part, a, b), m > 0.16 else { continue }
+                var (a, b) = CatAtlas.coord(part, i, j); if part == 0 { (a, b) = CatFlank.back(v, a, b) }; guard let (p, m) = v.look(part, a, b), m > 0.16 else { continue }
                 let e = s[Int(p.y) * v.photo.img.w + Int(p.x)]; guard e.isFinite else { continue }
                 let g = pow(m * q, 4); c[j * w + i] += e * g; k[j * w + i] += g
             } }
@@ -37,7 +37,7 @@ enum CatStripe {
         for i in 0..<w * h { c[i] = k[i] > 0 ? c[i] / k[i] : .nan }
         return (c, k)
     }
-    struct Band { var pts: [V2]; var depth: Float; var long: Float; var count: Int; var source: Int }
+    struct Band { var pts: [V2]; var up: Float; var depth: Float; var long: Float; var count: Int; var source: Int }
     /// 描出深色條紋。region：這種毛色的範圍。太粗的是陰影、太短的是雜點
     static func bands(_ m: (c: [Float], k: [Float]), _ part: Int, _ region: PartMap, _ fur: Int) -> [Band] {
         let (w, h) = CatAtlas.size[part]; var c = m.c.map { $0.isFinite ? max(-0.5, min(0.5, $0)) : 0 }
@@ -49,7 +49,7 @@ enum CatStripe {
             if part == 1 { // 眼睛一圈是眼線，不是虎斑
                 let (lon, lat) = CatAtlas.coord(1, x, y), a = lon * .pi / 180, b = lat * .pi / 180
                 if cos(b) * cos(a) > 0, simd_length(V2(abs(0.196 * cos(b) * sin(a)) - 0.092, 0.196 * sin(b) - 0.012) / V2(0.070, 0.074)) < 1 { continue }
-                if lat < -35 || lat > 80 { continue }
+                if lat < -35 || lat > 58 { continue }
             }
             if part == 0 { let u = CatAtlas.coord(0, x, y).0; if u < 0.02 || u > 0.97 { continue } } // 臀部與肩頸的明暗大多是立體陰影
             on[i] = true
@@ -70,9 +70,14 @@ enum CatStripe {
             }
             let long = simd_length(hi - lo), n = comp.count, deep = part == 0 && -sum / Float(n) > 0.45   // 深到這樣一定是條紋，不是陰影
             guard n > (part == 1 ? 60 : 45), fat < wide * (deep ? 1.7 : 1), long > fat * (deep ? 2.4 : 3.4), long > 12, deep || rim < open * 0.55 else { continue } // 沿著色塊邊緣的多半是陰影
-            for p in strokes(comp.map { V2(Float($0 % w), Float($0 / w)) }) { out.append(Band(pts: p, depth: -sum / Float(n), long: long, count: n, source: -1)) }
+            for p in strokes(comp.map { V2(Float($0 % w), Float($0 / w)) }) { out.append(Band(pts: p, up: rise(p, part), depth: -sum / Float(n), long: long, count: n, source: -1)) }
         }
         return out.sorted { $0.count > $1.count }
+    }
+    /// 條紋有多直（1 = 由背脊往肚子，0 = 沿著身體）
+    private static func rise(_ p: [V2], _ part: Int) -> Float {
+        guard part == 0, p.count > 7 else { return 1 }
+        let (w, h) = CatAtlas.size[0], d = p[6] - p[0], a = abs(d.x) / Float(w) * 1.6 * 0.40, b = abs(d.y) / Float(h) * 0.60; return b / max(1e-4, sqrt(a * a + b * b))
     }
     /// 把一塊條紋整理成乾淨的筆畫：沿主軸配一條弧線，中間粗、兩端收尖。彎太多就拆成兩筆
     private static func strokes(_ p: [V2], _ level: Int = 0) -> [[V2]] {
@@ -98,9 +103,9 @@ enum CatStripe {
             for (vi, v) in views.enumerated() {
                 var m = merge([v], [con[vi]], part); let (w, h) = CatAtlas.size[part]
                 if side != 0 { for y in 0..<h where (y >= h / 2) != (side > 0) { for x in 0..<w { m.c[y * w + x] = .nan } } }
-                var b = bands(m, part, maps[part], fur); guard b.count >= 2 else { continue }
+                var b = bands(m, part, maps[part], fur).filter { $0.up > 0.7 }; guard b.count >= 2 else { continue }
                 for i in b.indices { b[i].source = vi }
-                let s = b.reduce(Float(0)) { $0 + $1.long * min(0.35, $1.depth) } * (part == 1 ? v.headQuality : v.quality) * v.trust[part]
+                let s = b.reduce(Float(0)) { $0 + $1.long * min(0.35, $1.depth) * $1.up } * (part == 1 ? v.headQuality : v.quality) * v.trust[part]
                 if s > top.1 { top = (b, s) }
             }
             out += top.0.map { (part, $0) }

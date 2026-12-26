@@ -4,6 +4,8 @@
 
 Turns your Mac's mouse pointer into a little animated cat. It chases a red laser dot, and the dot is where you click.
 
+**[Download for Mac](https://github.com/ang09356684/meow-cursor/releases/latest)** · macOS 14 or later, Apple silicon · [How to install](#install)
+
 ![A calico walks across the desktop, presses a button, pushes yarn and gets dizzy](docs/images/readme/hero.gif)
 
 - 14 moves that react to moving, clicking, dragging, scrolling and changing the volume.

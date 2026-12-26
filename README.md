@@ -4,6 +4,8 @@
 
 把 Mac 的滑鼠指標換成一隻會動的貓。牠追著一個紅色雷射點跑，雷射點就是你點擊的位置。
 
+**[下載 Mac 版](https://github.com/ang09356684/meow-cursor/releases/latest)** · 需要 macOS 14 以上、Apple 晶片 · [安裝步驟](#安裝)
+
 ![三花貓在桌面上走路、按按鈕、推毛線球、被晃暈](docs/images/readme/hero.gif)
 
 - 14 種動作，跟著你移動、點擊、拖曳、捲動、調音量而變。

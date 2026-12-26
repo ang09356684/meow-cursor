@@ -48,7 +48,8 @@ Claude 先做這些：
 | 程式語言 | C#（.NET 10，支援到 2028 年 11 月），面板用 WPF |
 | 支援的版本 | 以 Windows 11 為主。測試電腦是 Windows 10 的話也支援；它的一般支援已在 2025 年 10 月結束 |
 | 用照片做新貓 | 不做。那個工具靠 Apple 的影像辨識，在 Mac 做好再把 `.meowcat` 傳過來 |
-| 簽章 | 還沒決定。沒有也能用，但第一次打開會跳出 SmartScreen 警告。發佈前問使用者 |
+| 簽章 | v0.2 沒有簽章。第一次打開會跳出 SmartScreen 警告，README 有寫怎麼按 |
+| 安裝檔 | 不做 `setup.exe`，只放 zip（使用者 2026-12-27 決定） |
 
 **為什麼用 C#**：
 
@@ -78,7 +79,7 @@ windows/
 - 翻譯和貓咪檔直接讀 repo 裡的同一份，不要複製。
 - 編成 64 位元，跟電腦的處理器一致（x64 或 ARM64）。
 - 執行檔要包含 .NET，別人不用另外安裝。WPF 不支援縮減（trimming），只能壓縮。
-- 發佈的 zip 用 GitHub Actions 的 Windows 電腦打包，公開的 repo 免費。設定在 `.github/workflows/windows.yml`，只打包、不發佈，zip 在那次執行的頁面下載。
+- 發佈的 zip 用 GitHub Actions 的 Windows 電腦打包，公開的 repo 免費。設定在 `.github/workflows/windows.yml`：測試和打包同時跑，只打包、不發佈，zip 在那次執行的頁面下載。**發佈用 GitHub 做的那一份**，下載後先檢查再放到 Releases。
 
 ### 打包
 
@@ -106,7 +107,7 @@ powershell -ExecutionPolicy Bypass -File windows\package.ps1
 | 3. 畫法 | 貓、花紋貼圖、點擊標記、特效。Metal 改寫成 HLSL | `Shader`、`Renderer`、`Coat`、`CoatTemplates`、`Marker`、`Effects`，見 [05_base_coats.md](05_base_coats.md)。貼圖外側留給圓頭的那幾段也要做，見 [12_paint_coat.md](12_paint_coat.md) 第 4 節 | 13 種毛色和黑糖、粉圓，跟 Mac 版的圖並排看不出差別 | 2026-12-27 完成，程式在 `MeowCursor/Drawing/`；shader 是 `Cat.hlsl`，建置時就編好 |
 | 4. 桌面整合 | 把 2、3 接到原型上：按鍵、滾輪、音量鍵、忙碌、多螢幕、縮放、鎖定、省電 | `Desktop*.swift`，見 [08_desktop.md](08_desktop.md) | 15 種動作在真的電腦上都觸發得到 | 2026-12-27 完成，程式在 `MeowCursor/Desktop/`。14 種用模擬的滑鼠操作觸發過；「喵」要調音量，電腦 A 沒有音效裝置，還沒試 |
 | 5. 控制面板 | 三個分頁、用畫筆畫花紋、新增貓咪、第一次打開的引導、匯入匯出、六種語言 | `Panel*.swift`、`CoatSkin`、`CoatPaint`，見 [06_control_panel.md](06_control_panel.md)、[10_languages.md](10_languages.md)、[11_share_cats.md](11_share_cats.md)、[12_paint_coat.md](12_paint_coat.md) | `my-cats/` 的四個檔匯入後長得跟 Mac 版一樣；Windows 匯出的檔，Mac 也讀得進去 | 2026-12-27 完成，程式在 `MeowCursor/Panel/` 和 `MeowCursor.Core/Panel/`、`Coats/`、`Settings/` |
-| 6. 發佈 | 打包 zip、更新三份 README | `scripts/build.sh` | 一個沒裝過的人，照 README 能自己裝好、用、結束 | 2026-12-27 zip 打包好、README 寫好。**還沒 push、還沒發佈**，等使用者決定；GitHub Actions 也要 push 之後才會跑第一次 |
+| 6. 發佈 | 打包 zip、更新三份 README | `scripts/build.sh` | 一個沒裝過的人，照 README 能自己裝好、用、結束 | 2026-12-27 完成，併進 `main`，zip 加在 [v0.2 下載頁](https://github.com/ang09356684/meow-cursor/releases/tag/v0.2)，跟 Mac 版同一頁 |
 
 **Mac 版後來追加的功能，Windows 版也要做**（`git pull` 之後看這裡；已經做完的步驟要回頭補，做完在日期後面寫「Windows 已做」）：
 
@@ -142,6 +143,7 @@ powershell -ExecutionPolicy Bypass -File windows\package.ps1
 | 2026-12-27 | A | 記憶體（工作集）：只有貓、打開面板、關掉面板 | 109、269、220 MB。開關兩次沒有越用越多 |
 | 2026-12-27 | A | 開機自動啟動：第一次打開就登記、關掉、搬資料夾、在工作管理員關掉、自己編譯的版本不登記 | `dotnet test` 通過，用另外的登錄位置測，沒有真的重新開機 |
 | 2026-12-27 | A | 第 6 步，`package.ps1`：從 zip 解壓縮到有空白和中文的資料夾，檔案標成「從網路下載」，啟動、結束 | 通過。zip 68 MB，用的是自己帶的 .NET，執行檔裡沒有個人路徑和作者的貓 |
+| 2026-12-27 | GitHub 的 `windows-latest`，沒有顯示卡 | 第一次在別台電腦上跑：全部測試、打包、從 zip 啟動 | 第一次有 2 項沒過：一項是測試的計時器太晚跑；另一項是壓在上限的貓檔要畫 3.2 秒，所以把 `MaxClipping` 收緊成四分之一。修好後 184 項全過，zip 也能啟動 |
 
 **還沒試過的**（需要人操作，或電腦 A 沒有那個設備）：真的「允許變更」畫面和鎖定畫面、睡眠、切換使用者、縮放比例不同的螢幕、獨佔全螢幕的遊戲、用音量鍵讓貓喵、觸控板捲動、用輸入法打貓的名字、螢幕報讀、從網頁下載後第一次打開的「Windows 已保護您的電腦」（只看過另一種「無法確認發行者」的警告，按「執行」後正常）、Windows 10、ARM 電腦。六種語言裡只有 Windows 才有的句子（`MeowCursor.Core/Text/windows/`）是 Claude 寫的，沒有請母語的人看過。
 

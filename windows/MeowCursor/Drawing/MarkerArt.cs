@@ -1,11 +1,9 @@
 using System.Numerics;
 using MeowCursor.Core.Motion;
+using MeowCursor.Core.Settings;
 using Vortice.Direct2D1;
 
 namespace MeowCursor.Drawing;
-
-/// <summary>What the user picked as the marker.</summary>
-internal enum MarkerChoice { Laser, Paw, None }
 
 /// <summary>
 /// The mark on the click: a dot, or a ball of yarn while dragging. Port of Marker.swift and Desktop.pointer.

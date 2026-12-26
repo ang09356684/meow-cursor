@@ -2,9 +2,9 @@
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <RootNamespace>MeowCursor</RootNamespace>
+    <!-- Windows Forms is only here for the icon in the notification area; its names clash with the ones of WPF. -->
     <UseWindowsForms>true</UseWindowsForms>
     <UseWPF>true</UseWPF>
-    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <!-- Made from assets/AppIcon.icns of the Mac version. -->
     <ApplicationIcon>MeowCursor.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
@@ -21,7 +21,6 @@
     <ProjectReference Include="../MeowCursor.Guard/MeowCursor.Guard.csproj" />
     <InternalsVisibleTo Include="MeowCursor.Tests" />
     <Using Include="System.IO" />
-    <!-- Windows Forms only provides the icon in the notification area; its names clash with the ones of WPF. -->
     <Using Remove="System.Drawing" />
     <Using Remove="System.Windows.Forms" />
   </ItemGroup>

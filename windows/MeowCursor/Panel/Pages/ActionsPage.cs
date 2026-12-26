@@ -1,0 +1,90 @@
+using System.Windows;
+using System.Windows.Controls;
+using MeowCursor.Core.Motion;
+using MeowCursor.Core.Panel;
+using MeowCursor.Core.Settings;
+using MeowCursor.Panel.Craft;
+
+namespace MeowCursor.Panel.Pages;
+
+/// <summary>Try the motions, and set the size of the cat, the marker, effects and rest.</summary>
+internal static class ActionsPage
+{
+    public static UIElement Build(Ui ui)
+    {
+        var letters = ui.Context.Letters;
+        var names = letters.Room(PanelMotion.Rows.Select(r => ui[$"row.{r.Id}"]), 16, hand: true, 68, 92, gap: 8);
+        var page = Ui.Column();
+        page.Margin = new Thickness(0, 8, 0, 0);
+        foreach (var row in PanelMotion.Rows)
+        {
+            var title = Ui.At(Ui.Fit(ui.Hand(ui[$"row.{row.Id}"], 16), names - 6, HorizontalAlignment.Left), new Thickness());
+            title.Width = names - 6;
+            var stickers = Ui.Shared(row.Actions.Select(a => Motion(ui, a, tall: row.Actions.Count < 5)).ToList());
+            var line = Ui.Ends(title, stickers);
+            stickers.Width = PanelView.PageInner - names;
+            line.Margin = new Thickness(0, 0, 0, 6);
+            page.Children.Add(line);
+        }
+        page.Children.Add(ui.Divider(10, 16));
+        page.Children.Add(Size(ui));
+        page.Children.Add(Tuning(ui));
+        return page;
+    }
+
+    private static UIElement Motion(Ui ui, PanelAction action, bool tall)
+    {
+        var fit = tall ? new Size(108, 88) : new Size(86, 74);
+        var picture = ui.Add(new StickerPicture { VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Center }, p =>
+        {
+            if (ui.Context.Dragging) return;
+            if (ui.Context.Art.Motion(ui.Context.Dressed, action, tall ? 78 : 68, fit) is { } sticker) p.Show(sticker.Image, sticker.Size, ui.Context.Theme);
+        });
+        string title = ui[$"action.{action.Mode.Name()}"], trigger = ui[$"trigger.{action.Mode.Name()}"];
+        var content = Ui.Column(new Grid { Width = fit.Width, Height = fit.Height, Children = { picture } }, Ui.Fit(ui.Label(title), fit.Width), Ui.Fit(ui.Note(trigger), fit.Width));
+        content.Margin = new Thickness(0, 4, 0, 4);
+        return ui.Pick(ui.Context.Texts.Format("pair", title, trigger), content, () => ui.Context.Play(action.Mode), () => ui.Context.Stage.Playing == action.Mode, new Thickness(-2, 0, -2, 0));
+    }
+
+    private static UIElement Size(Ui ui)
+    {
+        static double Percent(UserSettings s) => Math.Round(s.Scale / UserSettings.DefaultScale * 100);
+        var percent = ui.Add(ui.Note(""), t => t.Text = $"{Percent(ui.Context.Settings):0}%");
+        percent.Margin = new Thickness(8, 1, 0, 0);
+        var slider = ui.Add(new YarnSlider(ui["size.cat"], PanelView.PageLead), s => s.Update(Percent(ui.Context.Settings), ui.Context.Theme));
+        slider.Picked += value => ui.Context.Change(s => s.WithScale(value / 100 * UserSettings.DefaultScale));
+        return Ui.Column(Ui.Row(ui.Label(ui["size"]), percent), slider);
+    }
+
+    private static UIElement Tuning(Ui ui)
+    {
+        var markers = Ui.Column(ui.Label(ui["marker"]), Ui.At(Ui.Row([.. Enum.GetValues<MarkerChoice>().Select(m => Marker(ui, m))]), new Thickness(0, 4, 0, 0)));
+        var switches = Ui.Column(
+            Switch(ui, "effects", s => s.Effects, (s, on) => s with { Effects = on }),
+            Switch(ui, "rest", s => s.Rest, (s, on) => s with { Rest = on }));
+        switches.Margin = new Thickness(24, 0, 0, 0);
+        DockPanel.SetDock(markers, Dock.Left);
+        return new DockPanel { Margin = new Thickness(0, 8, 0, 0), Children = { markers, switches } };
+    }
+
+    private static UIElement Marker(Ui ui, MarkerChoice choice)
+    {
+        var title = ui[$"marker.{choice.ToString().ToLowerInvariant()}"];
+        // "None" is an empty dashed circle; the others are drawn exactly as on the desktop.
+        FrameworkElement icon = choice == MarkerChoice.None
+            ? ui.Drawn((d, size, theme) => d.DrawEllipse(null, Paint.Seam(theme.Soft, 2, 4, 5), new Point(size.Width / 2, size.Height / 2), 12, 12))
+            : new Image { Source = ui.Context.Art.Marker(choice) };
+        (icon.Width, icon.Height) = (60, 40);
+        var content = Ui.Column(icon, Ui.Fit(ui.Note(title, t => t.Ink), 72));
+        (content.Width, content.Height, content.Margin) = (76, 64, new Thickness(0, 4, 0, 4));
+        return ui.Pick(ui.Context.Texts.Format("marker.named", title), content, () => ui.Context.Change(s => s with { Marker = choice }), () => ui.Context.Settings.Marker == choice, new Thickness(2));
+    }
+
+    private static UIElement Switch(Ui ui, string key, Func<UserSettings, bool> read, Func<UserSettings, bool, UserSettings> write)
+    {
+        var note = ui.Note(ui[$"{key}.note"]);
+        note.TextWrapping = TextWrapping.Wrap;
+        return ui.Add(new YarnToggle(ui[key], Ui.Column(ui.Label(ui[key]), note), on => ui.Context.Change(s => write(s, on))) { Margin = new Thickness(0, 0, 0, 4) },
+            t => t.Update(read(ui.Context.Settings), ui.Context.Theme));
+    }
+}

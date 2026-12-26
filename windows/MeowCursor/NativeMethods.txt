@@ -57,3 +57,6 @@ IAudioEndpointVolume
 IAudioEndpointVolumeCallback
 DestroyIcon
 VIRTUAL_KEY
+DwmSetWindowAttribute
+GetClientRect
+GetWindowRect

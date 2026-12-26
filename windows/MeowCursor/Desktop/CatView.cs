@@ -1,6 +1,7 @@
 using System.Numerics;
 using MeowCursor.Core.Coats;
 using MeowCursor.Core.Motion;
+using MeowCursor.Core.Settings;
 using MeowCursor.Drawing;
 using MeowCursor.Guard;
 using SharpGen.Runtime;

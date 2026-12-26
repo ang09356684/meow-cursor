@@ -10,6 +10,7 @@ $ErrorActionPreference = 'Stop'
 $bin = Join-Path $PSScriptRoot "MeowCursor\bin\$Platform\$Configuration\net10.0-windows"
 $mainLog = "$bin\logs\MeowCursor.log"; $guardLog = "$bin\logs\MeowCursor.Guard.log"
 $script:failed = 0
+$data = Join-Path ([IO.Path]::GetTempPath()) 'MeowCursor.check'   # never the settings of the user
 
 if (Get-Process MeowCursor, MeowCursor.Guard -ErrorAction SilentlyContinue) { throw 'Close Meow Cursor first.' }
 Add-Type -Namespace Check -Name Native -MemberDefinition '[DllImport("user32.dll")] public static extern bool PostThreadMessage(uint thread, uint message, IntPtr w, IntPtr l);'
@@ -30,7 +31,7 @@ function Write-Result([string]$Name, [bool]$Ok, [double]$Took) {
     '{0}  {1} ({2:N2} s)' -f $(if ($Ok) { 'ok  ' } else { 'FAIL' }), $Name, $Took
 }
 function Start-Main([string[]]$Options) {
-    $main = Start-Process "$bin\MeowCursor.exe" -ArgumentList (@('--test-keep-cursor') + @($Options | Where-Object { $_ })) -PassThru
+    $main = Start-Process "$bin\MeowCursor.exe" -ArgumentList (@('--test-keep-cursor', '--test-data', "`"$data`"") + @($Options | Where-Object { $_ })) -PassThru
     if ([double]::IsInfinity((Measure-Until { Test-Log $mainLog "\[$($main.Id)\] guard ready" }))) { throw 'The guard did not report.' }
     return $main
 }
@@ -50,7 +51,7 @@ try {
     $second = Start-Process "$bin\MeowCursor.exe" -ArgumentList '--test-keep-cursor' -PassThru
     $took = Measure-Until { Test-Log $mainLog "\[$($second.Id)\] start, cursor restored = True" }
     Write-Result 'second start restores the cursor before anything else' ($took -lt 3) $took
-    Stop-Process -Id $second.Id -Force
+    Stop-Process -Id $second.Id -Force -ErrorAction SilentlyContinue
 
     $guard = Get-Guard
     foreach ($thread in $guard.Threads) { [void][Check.Native]::PostThreadMessage([uint32]$thread.Id, 0x0312, [IntPtr]1, [IntPtr]::Zero) }
@@ -70,6 +71,7 @@ try {
 }
 finally {
     Get-Process MeowCursor, MeowCursor.Guard -ErrorAction SilentlyContinue | Stop-Process -Force
+    Remove-Item $data -Recurse -Force -ErrorAction SilentlyContinue
 }
 if ($script:failed) { "$($script:failed) failed"; exit 1 }
 'all passed'

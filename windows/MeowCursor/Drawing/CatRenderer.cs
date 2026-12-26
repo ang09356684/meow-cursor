@@ -39,12 +39,21 @@ internal sealed class CatRenderer : IDisposable
     /// <param name="coat">The coat.</param>
     public void Draw(ID3D11RenderTargetView target, int side, int canvas, Rig rig, Coat coat)
     {
+        var margin = (side - canvas) / 2f;
+        Draw(target, new Viewport(margin, margin, canvas, canvas), rig, coat);
+    }
+
+    /// <param name="target">Cleared first.</param>
+    /// <param name="area">The part of the target the cat can reach.</param>
+    /// <param name="rig">The pose, built for the whole target.</param>
+    /// <param name="coat">The coat.</param>
+    public void Draw(ID3D11RenderTargetView target, Viewport area, Rig rig, Coat coat)
+    {
         var coatView = coats.For(coat);
         var context = graphics.Context;
         context.ClearRenderTargetView(target, new Color4(0, 0, 0, 0));
         context.UpdateSubresource(MemoryMarshal.AsBytes(rig.Uniforms), uniforms);
-        var margin = (side - canvas) / 2f;
-        context.RSSetViewport(margin, margin, canvas, canvas);
+        context.RSSetViewport(area);
         context.OMSetRenderTargets(target);
         context.IASetPrimitiveTopology(PrimitiveTopology.TriangleList);
         context.VSSetShader(vertex);

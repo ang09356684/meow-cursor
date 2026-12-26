@@ -1,70 +1,192 @@
-using System.Windows.Forms;
 using System.Drawing;
+using System.Windows;
+using System.Windows.Threading;
 using MeowCursor.Core.Coats;
+using MeowCursor.Core.Settings;
 using MeowCursor.Core.Text;
 using MeowCursor.Desktop;
 using MeowCursor.Guard;
+using MeowCursor.Panel;
+using Microsoft.VisualBasic.FileIO;
+using Microsoft.Win32;
+using Forms = System.Windows.Forms;
 
 namespace MeowCursor.Tray;
 
-/// <summary>The icon in the notification area, and the life of the program.</summary>
-internal sealed class TrayApp : ApplicationContext
+/// <summary>
+/// Brings everything together: settings and cats, the desktop thread, the control panel and the icon in the notification
+/// area. Port of App.swift and of the menu in ControlPanel.swift. User interface thread only.
+/// </summary>
+internal sealed class TrayApp : IDisposable
 {
+    private static readonly TimeSpan IconDelay = TimeSpan.FromMilliseconds(300);
+
+    private readonly Application app;
+    private readonly TestOptions options;
+    private readonly SettingsStore store;
+    private readonly CatLibrary library;
     private readonly DesktopLoop loop;
-    private readonly SynchronizationContext ui = new WindowsFormsSynchronizationContext();
-    private readonly Texts texts = new(Languages.Match([System.Globalization.CultureInfo.CurrentUICulture.Name]));
-    private readonly NotifyIcon tray;
+    private readonly Forms.NotifyIcon tray;
+    private readonly DispatcherTimer iconTimer = new() { Interval = IconDelay };
     private Icon icon;
+    private PanelWindow? window;
+    private PanelContext? panel;
+    private string drawnIcon = "";
     private LoopProblem told;
 
-    public TrayApp(TestOptions options)
+    public TrayApp(Application app, TestOptions options, string dataFolder)
     {
-        var coat = CoatTemplates.FirstPick;
-        icon = TrayIcons.Program(SystemInformation.SmallIconSize.Width);
-        loop = new DesktopLoop(new CatLook { Coat = coat, Language = texts.Language }, options);
-        var pause = new ToolStripMenuItem(texts["menu.pause"]) { CheckOnClick = true };
-        pause.CheckedChanged += (_, _) => loop.SetPaused(pause.Checked);
-        var menu = new ContextMenuStrip();
-        menu.Items.Add(pause);
-        menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add(texts["menu.quit"], null, (_, _) => ExitThread());
-        tray = new NotifyIcon { Icon = icon, Text = texts["app.name"], ContextMenuStrip = menu, Visible = true };
+        this.app = app;
+        this.options = options;
+        store = new SettingsStore(Path.Combine(dataFolder, "settings.json"));
+        CatLibrary.Trouble += Log.Write;
+        library = new CatLibrary(Path.Combine(dataFolder, "cats"), Texts.Kind(CoatTemplates.FirstPick), Discard);
 
-        loop.StatusChanged += status => ui.Post(_ => Tell(status.Problem), null);
-        loop.CloseRequested += () => ui.Post(_ => ExitThread(), null);
-        loop.Failed += _ => ui.Post(_ => Fail(), null);
+        icon = TrayIcons.Program(IconSide);
+        tray = new Forms.NotifyIcon { Icon = icon, ContextMenuStrip = new Forms.ContextMenuStrip(), Visible = true };
+        tray.ContextMenuStrip.Opening += (_, e) =>
+        {
+            FillMenu(tray.ContextMenuStrip);
+            e.Cancel = false;   // it was empty until now, and Windows Forms would not open an empty menu
+        };
+        tray.MouseClick += (_, e) =>
+        {
+            if (e.Button == Forms.MouseButtons.Left) ShowPanel();
+        };
+        iconTimer.Tick += (_, _) => DrawIcon();
+
+        loop = new DesktopLoop(Look, options);
+        loop.SetPaused(store.Current.Paused);
+        loop.StatusChanged += status => app.Dispatcher.BeginInvoke(() => Tell(status.Problem));
+        loop.CloseRequested += () => app.Dispatcher.BeginInvoke(app.Shutdown);
+        loop.Failed += _ => app.Dispatcher.BeginInvoke(Fail);
+        store.Changed += Apply;
+        library.Changed += Apply;
+        SystemEvents.UserPreferenceChanged += OnPreferenceChanged;
         loop.Start();
-        DrawFace(coat);
+        Apply();
         if (options.HangAfter is { } delay) HangLater(delay);
+        if (library.Starter is not null || !store.Current.LaunchedOnce)
+        {
+            store.Update(s => s with { LaunchedOnce = true });
+            ShowPanel();
+        }
     }
 
-    protected override void ExitThreadCore()
+    private static int IconSide => Forms.SystemInformation.SmallIconSize.Width;
+
+    private bool IsDark => options.Dark || SystemTheme.IsDark();
+    private Texts Texts => new(SystemLanguage.Resolve(store.Current.Language));
+    private Coat Cat => library.Find(store.Current.CatId) ?? library.Cats[0];
+
+    private CatLook Look => new()
     {
-        tray.Visible = false;
+        Coat = store.Current.Dressed(Cat),
+        Scale = (float)store.Current.Scale,
+        Marker = store.Current.Marker,
+        Effects = store.Current.Effects,
+        Rest = store.Current.Rest,
+        Language = Texts.Language,
+    };
+
+    /// <summary>Opens the control panel, or brings it to the front, and adds cats from files.</summary>
+    public void Open(IReadOnlyList<string> files)
+    {
+        ShowPanel();
+        if (files.Count > 0) _ = panel!.ImportAsync(files);
+    }
+
+    public void Dispose()
+    {
+        // The cursor of the user first, everything else can wait.
         if (!loop.Stop())
         {
             // The guard would notice within seconds; there is no reason to wait for it.
             Log.Write($"the desktop thread did not stop, cursor restored = {SystemCursor.Restore()}");
         }
-        base.ExitThreadCore();
+        SystemEvents.UserPreferenceChanged -= OnPreferenceChanged;
+        CatLibrary.Trouble -= Log.Write;
+        window?.Close();
+        store.Flush();
+        tray.Visible = false;
+        tray.ContextMenuStrip?.Dispose();
+        tray.Dispose();
+        icon.Dispose();
     }
 
-    protected override void Dispose(bool disposing)
+    /// <summary>Every change of settings or cats ends here.</summary>
+    private void Apply()
     {
-        if (disposing)
+        loop.SetLook(Look);
+        loop.SetPaused(store.Current.Paused);
+        panel?.Refresh();
+        var state = Texts.Format(store.Current.Paused ? "status.resting" : "status.working", Cat.Name);
+        var tip = $"{Texts["app.name"]}\n{state}";
+        tray.Text = tip.Length > 127 ? tip[..127] : tip;   // Windows does not take more
+        // While a slider is dragged the face can wait.
+        iconTimer.Stop();
+        iconTimer.Start();
+    }
+
+    private void ShowPanel()
+    {
+        if (window is null)
         {
-            tray.ContextMenuStrip?.Dispose();
-            tray.Dispose();
-            icon.Dispose();
+            panel = new PanelContext(library, store, IsDark, loop.Play);
+            window = new PanelWindow(panel);
+            window.Closed += (_, _) =>
+            {
+                (window, panel) = (null, null);
+                // The program runs all day and the panel is open for a minute: give its pictures back at once.
+                app.Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () => GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true));
+            };
+            window.Show();
         }
-        base.Dispose(disposing);
+        if (window.WindowState == WindowState.Minimized) window.WindowState = WindowState.Normal;
+        window.Activate();
     }
 
-    /// <summary>The icon shows the face of the current cat. Drawing it must not delay the cat on the desktop.</summary>
-    private void DrawFace(Coat coat)
+    // ---- The notification area ----
+
+    private void FillMenu(Forms.ContextMenuStrip menu)
     {
-        var side = SystemInformation.SmallIconSize.Width;
-        Task.Run(() => TrayIcons.Face(coat, side)).ContinueWith(drawn => ui.Post(_ =>
+        var texts = Texts;
+        menu.Items.Clear();
+        foreach (var cat in library.Cats)
+            menu.Items.Add(new Forms.ToolStripMenuItem(Escape(cat.Name), null, (_, _) => Pick(cat.Id)) { Checked = cat.Id == Cat.Id });
+        menu.Items.Add(new Forms.ToolStripSeparator());
+        var paused = store.Current.Paused;
+        menu.Items.Add(Escape(paused ? texts.Format("menu.resume", Cat.Name) : texts["menu.pause"]), null, (_, _) => store.Update(s => s with { Paused = !paused }));
+        menu.Items.Add(texts["menu.panel"], null, (_, _) => ShowPanel());
+        var languages = new Forms.ToolStripMenuItem($"{texts["language"]} (Language)");   // can be found in any language
+        void AddLanguage(string title, Language? language) =>
+            languages.DropDownItems.Add(new Forms.ToolStripMenuItem(title, null, (_, _) => store.Update(s => s with { Language = language })) { Checked = store.Current.Language == language });
+        AddLanguage(texts.Format("language.system", SystemLanguage.Current.OwnName()), null);
+        languages.DropDownItems.Add(new Forms.ToolStripSeparator());
+        foreach (var language in Languages.All) AddLanguage(language.OwnName(), language);
+        menu.Items.Add(languages);
+        menu.Items.Add(new Forms.ToolStripSeparator());
+        menu.Items.Add(texts["menu.quit"], null, (_, _) => app.Shutdown());
+
+        static string Escape(string text) => text.Replace("&", "&&");   // a single one would underline the next letter
+    }
+
+    private void Pick(string id)
+    {
+        if (panel is not null) panel.PickCat(id);
+        else store.Update(s => s with { CatId = id });
+    }
+
+    /// <summary>The icon is the face of the current cat. It is drawn on another thread and never delays anything.</summary>
+    private void DrawIcon()
+    {
+        iconTimer.Stop();
+        var coat = store.Current.Dressed(Cat);
+        var look = PanelArt.LookOf(coat);
+        if (look == drawnIcon) return;
+        drawnIcon = look;
+        var side = IconSide;
+        Task.Run(() => TrayIcons.Face(coat, side)).ContinueWith(drawn => app.Dispatcher.BeginInvoke(() =>
         {
             if (drawn.Exception is { } error)
             {
@@ -74,12 +196,39 @@ internal sealed class TrayApp : ApplicationContext
             var old = icon;
             tray.Icon = icon = drawn.Result;
             old.Dispose();
-        }, null), TaskScheduler.Default);
+        }), TaskScheduler.Default);
+    }
+
+    private void Tell(LoopProblem problem)
+    {
+        if (problem != told && problem != LoopProblem.None)
+        {
+            var key = problem switch
+            {
+                LoopProblem.HotkeyTaken => "win.hotkey",
+                LoopProblem.GuardKeepsEnding => "win.guard",
+                LoopProblem.CannotHide => "win.refused",
+                _ => throw new ArgumentOutOfRangeException(nameof(problem)),
+            };
+            tray.ShowBalloonTip(10_000, Texts["app.name"], Texts[key], Forms.ToolTipIcon.Warning);
+        }
+        told = problem;
+    }
+
+    private void OnPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
+    {
+        if (e.Category is UserPreferenceCategory.General or UserPreferenceCategory.Color) app.Dispatcher.BeginInvoke(() => panel?.SetDark(IsDark));
+    }
+
+    private void Fail()
+    {
+        MessageBox.Show(Texts["win.failed"], Texts["app.name"], MessageBoxButton.OK, MessageBoxImage.Error);
+        app.Shutdown();
     }
 
     private void HangLater(TimeSpan delay)
     {
-        var timer = new System.Windows.Forms.Timer { Interval = Math.Max(1, (int)delay.TotalMilliseconds) };
+        var timer = new DispatcherTimer { Interval = delay };
         timer.Tick += (_, _) =>
         {
             loop.Hang();
@@ -88,23 +237,6 @@ internal sealed class TrayApp : ApplicationContext
         timer.Start();
     }
 
-    private void Tell(LoopProblem problem)
-    {
-        if (problem != told && problem != LoopProblem.None) tray.ShowBalloonTip(10_000, texts["app.name"], texts[KeyOf(problem)], ToolTipIcon.Warning);
-        told = problem;
-    }
-
-    private static string KeyOf(LoopProblem problem) => problem switch
-    {
-        LoopProblem.HotkeyTaken => "win.hotkey",
-        LoopProblem.GuardKeepsEnding => "win.guard",
-        LoopProblem.CannotHide => "win.refused",
-        _ => throw new ArgumentOutOfRangeException(nameof(problem)),
-    };
-
-    private void Fail()
-    {
-        MessageBox.Show(texts["win.failed"], texts["app.name"], MessageBoxButtons.OK, MessageBoxIcon.Error);
-        ExitThread();
-    }
+    /// <summary>To the recycle bin, so the user can get it back.</summary>
+    private static void Discard(string path) => FileSystem.DeleteFile(path, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin);
 }

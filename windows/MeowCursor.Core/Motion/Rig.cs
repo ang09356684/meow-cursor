@@ -11,7 +11,14 @@ namespace MeowCursor.Core.Motion;
 /// <param name="Ink">Width of the dark outline, in units.</param>
 /// <param name="Border">Width of the white edge around it, in units.</param>
 /// <param name="Time">Seconds, only used by the dizzy eyes.</param>
-public readonly record struct RigView(Vector2 Pixels, float UnitsPerPixel, float Ink, float Border, float Time);
+public readonly record struct RigView(Vector2 Pixels, float UnitsPerPixel, float Ink, float Border, float Time)
+{
+    /// <summary>What is in the middle of the picture, in units from the feet. Missing means <see cref="Rig.CanvasCenter"/>.</summary>
+    public Vector2? Centre { get; init; }
+
+    /// <summary>Small pictures that lie on paper have no shadow on the ground.</summary>
+    public bool HasNoShadow { get; init; }
+}
 
 /// <summary>
 /// Turns a pose into the joints the shader draws. The numbers in <see cref="Uniforms"/> are explained at the top of
@@ -32,6 +39,8 @@ public sealed class Rig
     /// <summary>Where the middle of the picture is, seen from the feet.</summary>
     public static readonly Vector2 CanvasCenter = new(0, 0.58f);
 
+    private const float ShadowDarkness = 0.26f;
+
     private readonly Vector4[] u = new Vector4[UniformCount];
 
     private Rig() { }
@@ -49,6 +58,21 @@ public sealed class Rig
         var rig = new Rig();
         rig.Fill(pose, yaw, coat, view);
         return rig;
+    }
+
+    /// <summary>A joint in the world: x right, y away, z up.</summary>
+    public Vector3 InWorld(int uniform)
+    {
+        var inverse = new Mat3(Xyz(u[2]), Xyz(u[3]), Xyz(u[4]));
+        return inverse.Transposed * (Xyz(u[uniform]) - Xyz(u[5]));
+    }
+
+    /// <summary>Only the head is left: everything else becomes a small dot inside it. The dots stay apart, or the shader could not tell a direction.</summary>
+    public void KeepOnlyHead()
+    {
+        var head = Xyz(u[9]);
+        for (var i = 6; i < 34; i++)
+            if (i is <= 8 or >= 14) u[i] = new Vector4(head + new Vector3(-0.05f, 0, i % 3 * 0.01f), 0.03f);
     }
 
     /// <summary>The factors of one body shape. As a ball the differences shrink, or the ball would not be round.</summary>
@@ -71,10 +95,11 @@ public sealed class Rig
         var lift = new Vector3(0, 0, source.Lift);
 
         u[0] = new Vector4(view.Pixels, view.UnitsPerPixel, view.Time);
-        u[1] = new Vector4(SinB, CosB, CanvasCenter.X, CanvasCenter.Y);
+        var centre = view.Centre ?? CanvasCenter;
+        u[1] = new Vector4(SinB, CosB, centre.X, centre.Y);
         u[2] = new Vector4(inverse.X, view.Ink);
         u[3] = new Vector4(inverse.Y, view.Border);
-        u[4] = new Vector4(inverse.Z, 0.26f);
+        u[4] = new Vector4(inverse.Z, view.HasNoShadow ? 0 : ShadowDarkness);
         u[5] = new Vector4(Centre - rpr.Transposed * Centre - inverse * lift, source.EyeOpen);
 
         var shape = coat.Physique ?? new Physique();

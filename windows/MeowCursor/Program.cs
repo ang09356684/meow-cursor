@@ -1,28 +1,26 @@
-using System.Globalization;
-using System.Windows.Forms;
+using System.Windows;
 using MeowCursor.Core.Text;
 using MeowCursor.Guard;
+using MeowCursor.Panel;
 using MeowCursor.Tray;
 
 namespace MeowCursor;
 
 internal static class Program
 {
-    private const string InstanceName = @"Local\MeowCursor.Instance";
-
     [STAThread]
     private static int Main(string[] args)
     {
-        ApplicationConfiguration.Initialize();
-        var (options, _) = TestOptions.Parse(args);
+        var (options, files) = TestOptions.Parse(args);
         // First of all, even when another copy is running: that copy may be stuck with the cursor hidden.
         // A healthy copy hides it again within half a second.
         Log.Write($"start, cursor restored = {SystemCursor.Restore()}");
-        using var instance = new Mutex(initiallyOwned: true, InstanceName, out var isFirst);
-        if (!isFirst)
+        using var instance = new SingleInstance();
+        if (!instance.IsFirst)
         {
-            var texts = new Texts(Languages.Match([CultureInfo.CurrentUICulture.Name]));
-            MessageBox.Show(texts["win.running"], texts["app.name"], MessageBoxButtons.OK, MessageBoxIcon.Information);
+            if (SingleInstance.Send(files)) return 0;
+            var texts = new Texts(SystemLanguage.Current);
+            MessageBox.Show(texts["win.running"], texts["app.name"], MessageBoxButton.OK, MessageBoxImage.Information);
             return 1;
         }
 
@@ -31,8 +29,12 @@ internal static class Program
             SystemCursor.Restore();
             if (e.ExceptionObject is Exception error) Log.Write("unhandled", error);
         };
-        using var app = new TrayApp(options);
-        Application.Run(app);
+        var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        using var tray = new TrayApp(app, options, options.DataFolder ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MeowCursor"));
+        instance.Opened += opened => app.Dispatcher.BeginInvoke(() => tray.Open(opened));
+        instance.Listen();
+        if (files.Count > 0) app.Dispatcher.BeginInvoke(() => tray.Open(files));
+        app.Run();
         return 0;
     }
 }

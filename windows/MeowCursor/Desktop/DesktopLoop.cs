@@ -300,6 +300,8 @@ internal sealed class DesktopLoop : ICat
                 nextCheck = 0;
                 return 0;
             case PInvoke.WM_CLOSE:
+                // The cursor comes back now, not after the rest of the program has cleaned up.
+                stopping = true;
                 CloseRequested?.Invoke();
                 return 0;
             default:

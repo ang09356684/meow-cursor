@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using MeowCursor.Core.Motion;
 using MeowCursor.Guard;
 using MeowCursor.Safety;
 using Windows.Win32;
@@ -9,35 +10,49 @@ using Windows.Win32.UI.WindowsAndMessaging;
 namespace MeowCursor.Desktop;
 
 /// <summary>
-/// The desktop thread: moves the cat, and hides the system cursor only while <see cref="CursorGate"/> allows it.
-/// It has its own thread so that a slow control panel never makes the cat stutter. The guard pings this thread.
+/// The desktop thread: reads the mouse, asks the brain what the cat does, draws it, and hides the system cursor only while
+/// <see cref="CursorGate"/> allows it. It has its own thread so that a slow control panel never makes the cat stutter.
+/// The guard pings this thread. Port of Desktop.swift.
 /// </summary>
-internal sealed class DesktopLoop
+internal sealed class DesktopLoop : ICat
 {
-    private const double CheckEvery = 0.05, SlowCheckEvery = 0.5, RestAfter = 0.25;
+    private const double CheckEvery = 0.05, SlowCheckEvery = 0.5, UsualRefresh = 1 / 60.0;
     private const uint IdleWaitMs = 33, AwayWaitMs = 100, FastFrameLimit = 3;
     private const double FastFrame = 0.0005;
     private static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(3);
 
     private readonly ConcurrentQueue<Action> commands = new();
     private readonly Stopwatch clock = Stopwatch.StartNew();
+    private readonly TestOptions options;
     private readonly Thread thread;
     private volatile nint window;
     private volatile bool stopping;
 
     // Everything below is used from the desktop thread only.
+    private readonly Brain brain = new();
+    private readonly FramePace pace = new();
     private CatView view = null!;
     private GuardLink guard = null!;
     private CursorSwitch cursor = null!;
+    private MouseInput mouse = null!;
+    private VolumeWatch volume = null!;
+    private CatLook look;
+    private PointSpace space;
     private DesktopState state;
-    private HidePlan plan;
-    private int trialsFinished;
-    private bool hidDuringPlan;
-    private double lastStep, lastMoving, nextCheck, nextSlowCheck;
+    private bool redraw;
+    private double lastStep, nextCheck, nextSlowCheck, refresh = UsualRefresh;
     private uint fastFrames;
+    private Mode lastMode;
     private LoopStatus reported;
 
-    public DesktopLoop() => thread = new Thread(Run) { Name = "Desktop", IsBackground = true, Priority = ThreadPriority.AboveNormal };
+    /// <param name="look">The cat to start with.</param>
+    /// <param name="options">For automatic tests.</param>
+    public DesktopLoop(CatLook look, TestOptions options)
+    {
+        this.look = look;
+        this.options = options;
+        thread = new Thread(Run) { Name = "Desktop", IsBackground = true, Priority = ThreadPriority.AboveNormal };
+    }
 
     /// <summary>These three are raised on the desktop thread.</summary>
     public event Action<LoopStatus>? StatusChanged;
@@ -53,13 +68,24 @@ internal sealed class DesktopLoop
     {
         stopping = true;
         Post(() => { });
-        return thread.Join(StopTimeout);
+        return !thread.IsAlive || thread.Join(StopTimeout);
     }
 
-    public void StartTrial(double seconds) => Post(() => SetPlan(HidePlan.Trial(Now, seconds)));
-    public void HideAlways() => Post(() => SetPlan(HidePlan.Always));
-    public void ShowCursor() => Post(() => SetPlan(default));
     public void SetPaused(bool paused) => Post(() => state = state with { Paused = paused });
+
+    /// <summary>Another cat, colour, size or marker.</summary>
+    public void SetLook(CatLook wanted) => Post(() =>
+    {
+        look = wanted;
+        ApplyLook();
+    });
+
+    /// <summary>Shows one motion, for the buttons in the control panel.</summary>
+    public void Play(Mode mode) => Post(() =>
+    {
+        brain.Play(mode);
+        pace.Restart(Now);
+    });
 
     /// <summary>Test only: stops answering, the way a real hang would.</summary>
     public void Hang() => Post(() =>
@@ -74,20 +100,24 @@ internal sealed class DesktopLoop
         if (window != 0) PInvoke.PostMessage(new HWND(window), PInvoke.WM_NULL, 0, 0);
     }
 
-    private void SetPlan(HidePlan wanted)
+    private void ApplyLook()
     {
-        plan = wanted;
-        hidDuringPlan = false;
-        cursor.Forgive();
+        brain.Scale = look.Scale;
+        brain.RestEnabled = look.Rest;
+        brain.Physique = look.Physique;
+        redraw = true;
     }
 
     private void Run()
     {
         try
         {
-            using var ownView = view = new CatView(OnMessage, () => Now);
+            using var ownView = view = new CatView(OnMessage);
             using var ownGuard = guard = new GuardLink(new GuardLauncher(view.Handle));
-            cursor = new CursorSwitch(new RealCursor(), view);
+            using var ownVolume = volume = new VolumeWatch();
+            mouse = new MouseInput(view.Handle);
+            cursor = new CursorSwitch(new RealCursor(), this);
+            ApplyLook();
             window = view.Handle;
             try
             {
@@ -117,13 +147,14 @@ internal sealed class DesktopLoop
         var now = Now;
         var slow = now >= nextSlowCheck;
         if (slow || now >= nextCheck) Check(now, slow);
-        SwitchCursor(now);
+        SwitchCursor();
         // Only after the newest decision, so that a prompt that just opened keeps its cursor.
         if (slow) cursor.KeepHidden();
-        view.SystemCursorHidden = cursor.CursorHidden;
         if (cursor.CatVisible) Step(now);
-        WaitForNextFrame(now);
+        WaitForNextFrame();
     }
+
+    // ---- What Windows is doing ----
 
     private void Check(double now, bool slow)
     {
@@ -133,6 +164,8 @@ internal sealed class DesktopLoop
         {
             nextSlowCheck = now + SlowCheckEvery;
             view.CheckGraphics(now);
+            volume.Check();
+            refresh = SystemProbe.RefreshPeriod() ?? UsualRefresh;
             state = state with
             {
                 SessionLocked = SystemProbe.IsSessionLocked(),
@@ -140,50 +173,94 @@ internal sealed class DesktopLoop
                 TouchInput = SystemProbe.IsTouchInput(),
             };
         }
-        if (plan.IsFinishedTrial(now))
-        {
-            // A trial in which the cursor never went away proves nothing.
-            Log.Write(hidDuringPlan ? "the trial is over" : "the trial is over, but the cursor was never hidden");
-            plan = default;
-            if (hidDuringPlan) trialsFinished++;
-        }
         state = state with
         {
-            WantHidden = plan.IsOn(now),
+            WantHidden = !options.KeepCursor,
             GuardReady = guard.IsReady,
             GraphicsReady = view.IsReady,
             SecureDesktop = SystemProbe.IsSecureDesktop(),
-            Covered = SystemProbe.IsCovered(view.Pointer),
+            Covered = SystemProbe.IsCovered(space.Pointer),
         };
         if (cursor.CatVisible) view.Raise();
         Report();
     }
 
-    private void SwitchCursor(double now)
+    private void SwitchCursor()
     {
-        var wasVisible = cursor.CatVisible;
         if (!cursor.Apply(CursorGate.Decide(state))) return;
-        if (cursor.CatVisible && !wasVisible) lastStep = lastMoving = now;
-        hidDuringPlan |= cursor.CursorHidden;
         Log.Write($"cat {(cursor.CatVisible ? "shown" : "away")}, cursor {(cursor.CursorHidden ? "hidden" : "visible")}, "
             + $"CURSORINFO flags {(uint)SystemProbe.CursorFlags()}, {state}");
         Report();
     }
+
+    /// <summary>First the picture, then the windows: nothing old is ever visible for a moment.</summary>
+    bool ICat.TryShow()
+    {
+        var now = Now;
+        lastStep = now;
+        redraw = true;
+        mouse.Forget();
+        pace.Restart(now);
+        Step(now);
+        if (!view.IsReady) return false;
+        view.Show();
+        return true;
+    }
+
+    void ICat.Hide() => view.Hide();
+
+    // ---- One frame ----
 
     private void Step(double now)
     {
         // At most 0.1 seconds: after sleep or a hiccup the cat must not jump.
         var dt = Math.Clamp(now - lastStep, 0.001, 0.1);
         lastStep = now;
-        if (view.Step(now, dt)) lastMoving = now;
+        var layout = new Layout(SystemProbe.DpiAt(space.Pointer), look.Scale);
+        var moved = FollowPointer(layout.PixelsPerPoint);
+        var shape = CursorReader.Current();
+        var buttons = mouse.Read();
+        var louder = volume.TakeChange();
+        var frame = brain.Update(new InputFrame
+        {
+            Time = now,
+            Dt = (float)dt,
+            Pointer = space.Points,
+            Left = buttons.Left,
+            Right = buttons.Right,
+            Middle = buttons.Middle,
+            Scroll = buttons.Scroll,
+            VolumeChanged = louder,
+            Busy = shape.Kind == CursorKind.Busy,
+        });
+        if (options.LogModes && frame.Mode != lastMode) Log.Write($"mode {frame.Mode.Name()}");
+        lastMode = frame.Mode;
+        pace.Note(now, moved || buttons.IsTouched || louder || frame.Active || redraw);
+        // Both are always asked, so that the pace stays even.
+        var due = pace.ShouldDrawCat(now, refresh);
+        if (due || redraw) view.DrawCat(frame, look, layout, space.ToScreen(frame.Root), now);
+        view.DrawMarker(frame, look, layout, space.Pointer, shape, cursor.CursorHidden, now);
+        redraw = false;
         if (!view.IsReady) nextCheck = 0;
     }
 
-    /// <summary>One frame per screen refresh while the mouse moves, 30 checks a second while it rests.</summary>
-    private void WaitForNextFrame(double now)
+    /// <summary>True when the pointer moved.</summary>
+    private bool FollowPointer(float pixelsPerPoint)
+    {
+        // Fails while another desktop is in front; the last position is still the best guess.
+        if (!PInvoke.GetCursorPos(out var p)) return false;
+        var pointer = new PixelPoint(p.X, p.Y);
+        if (space.PixelsPerPoint == 0) space = PointSpace.Start(pointer, pixelsPerPoint);
+        var moved = pointer != space.Pointer;
+        space = space.MovedTo(pointer, pixelsPerPoint);
+        return moved;
+    }
+
+    /// <summary>One frame per screen refresh while something moves. Otherwise 30 a second, and any mouse input ends the wait.</summary>
+    private void WaitForNextFrame()
     {
         if (stopping) return;
-        if (!cursor.CatVisible || now - lastMoving > RestAfter)
+        if (!cursor.CatVisible || pace.IsIdle)
         {
             Wait(cursor.CatVisible ? IdleWaitMs : AwayWaitMs);
             return;
@@ -198,6 +275,8 @@ internal sealed class DesktopLoop
     private static unsafe void Wait(uint milliseconds) => PInvoke.MsgWaitForMultipleObjectsEx(0, null, milliseconds,
         QUEUE_STATUS_FLAGS.QS_ALLINPUT, MSG_WAIT_FOR_MULTIPLE_OBJECTS_EX_FLAGS.MWMO_INPUTAVAILABLE);
 
+    // ---- Messages ----
+
     private static void PumpMessages()
     {
         while (PInvoke.PeekMessage(out var message, HWND.Null, 0, 0, PEEK_MESSAGE_REMOVE_TYPE.PM_REMOVE))
@@ -211,6 +290,9 @@ internal sealed class DesktopLoop
     {
         switch (message)
         {
+            case PInvoke.WM_INPUT:
+                mouse.OnRawInput(lParam);
+                return null;   // Windows has to clean up after it
             case GuardProtocol.PingMessage:
                 return GuardProtocol.PingReply;
             case GuardProtocol.ReadyMessage:
@@ -231,7 +313,7 @@ internal sealed class DesktopLoop
             : guard.GaveUp ? LoopProblem.GuardKeepsEnding
             : cursor.HideRefused ? LoopProblem.CannotHide
             : LoopProblem.None;
-        var status = new LoopStatus(cursor.CatVisible, cursor.CursorHidden, guard.IsReady, trialsFinished, problem);
+        var status = new LoopStatus(cursor.CatVisible, cursor.CursorHidden, guard.IsReady, problem);
         if (status == reported) return;
         reported = status;
         StatusChanged?.Invoke(status);

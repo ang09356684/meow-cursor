@@ -1,3 +1,5 @@
+using MeowCursor.Drawing;
+using Vortice.Direct2D1;
 using Vortice.Direct3D11;
 using Vortice.DirectComposition;
 using Vortice.DXGI;
@@ -10,8 +12,19 @@ internal sealed class OverlaySurface : IDisposable
     private readonly OverlayGraphics graphics;
     private readonly IDCompositionTarget target;
     private readonly IDCompositionVisual visual;
-    private IDXGISwapChain1? chain;
-    private int side;
+    private Buffers? buffers;
+
+    /// <summary>The swap chain and the two ways to draw into it. All of them depend on the size.</summary>
+    private sealed record Buffers(int Side, IDXGISwapChain1 Chain, ID3D11Texture2D Texture, ID3D11RenderTargetView Target, ID2D1Bitmap1 Flat) : IDisposable
+    {
+        public void Dispose()
+        {
+            Flat.Dispose();
+            Target.Dispose();
+            Texture.Dispose();
+            Chain.Dispose();
+        }
+    }
 
     public OverlaySurface(OverlayGraphics graphics, nint window)
     {
@@ -31,29 +44,31 @@ internal sealed class OverlaySurface : IDisposable
         }
     }
 
-    public void Show(Sprite sprite)
+    /// <summary>Draws one picture and shows it.</summary>
+    public void Draw(int side, Action<ID3D11Texture2D, ID3D11RenderTargetView, ID2D1Bitmap1> draw)
     {
-        if (chain is null || side != sprite.Side) Resize(sprite.Side);
-        using (var buffer = chain!.GetBuffer<ID3D11Texture2D>(0))
-            graphics.Context.UpdateSubresource(sprite.Pixels, buffer, 0, (uint)sprite.Stride, 0);
-        chain.Present(0, PresentFlags.None).CheckError();
+        if (buffers?.Side != side) Resize(side);
+        draw(buffers!.Texture, buffers.Target, buffers.Flat);
+        buffers.Chain.Present(0, PresentFlags.None).CheckError();
     }
 
     public void Dispose()
     {
-        chain?.Dispose();
+        buffers?.Dispose();
         visual.Dispose();
         target.Dispose();
     }
 
-    private void Resize(int newSide)
+    private void Resize(int side)
     {
-        chain?.Dispose();
-        chain = graphics.Factory.CreateSwapChainForComposition(graphics.Device, new SwapChainDescription1
+        buffers?.Dispose();
+        buffers = null;
+        var drawing = graphics.Drawing;
+        var chain = graphics.Factory.CreateSwapChainForComposition(drawing.Device, new SwapChainDescription1
         {
-            Width = (uint)newSide,
-            Height = (uint)newSide,
-            Format = Format.B8G8R8A8_UNorm,
+            Width = (uint)side,
+            Height = (uint)side,
+            Format = CatRenderer.Pixels,
             BufferCount = 2,
             BufferUsage = Usage.RenderTargetOutput,
             SampleDescription = new SampleDescription(1, 0),
@@ -61,7 +76,9 @@ internal sealed class OverlaySurface : IDisposable
             SwapEffect = SwapEffect.FlipSequential,
             AlphaMode = AlphaMode.Premultiplied,
         });
-        side = newSide;
+        // Buffer 0 is always the one to draw into next, so this can be kept.
+        var texture = chain.GetBuffer<ID3D11Texture2D>(0);
+        buffers = new Buffers(side, chain, texture, drawing.Device.CreateRenderTargetView(texture), drawing.OpenForDrawing(texture, CatRenderer.Pixels));
         visual.SetContent(chain).CheckError();
         graphics.Composition.Commit().CheckError();
     }

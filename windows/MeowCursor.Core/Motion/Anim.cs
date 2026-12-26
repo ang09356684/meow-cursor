@@ -36,7 +36,7 @@ public readonly record struct AnimContext
 }
 
 /// <summary>Every motion is a function from time to <see cref="Pose"/>. The numbers are those of Animations.swift.</summary>
-internal static partial class Anim
+public static partial class Anim
 {
     /// <summary>Height of a paw that stands on the ground.</summary>
     public const float PawZ = 0.045f;

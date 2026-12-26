@@ -25,7 +25,7 @@ public class CursorPictureTests
 {
     private const uint Clear = 0, Black = 0xFF000000, White = 0xFFFFFFFF;
 
-    private static uint At(Sprite s, int x, int y) => BitConverter.ToUInt32(s.Pixels, (y * s.Side + x) * 4);
+    private static uint At(CursorImage s, int x, int y) => BitConverter.ToUInt32(s.Pixels, (y * s.Side + x) * 4);
 
     [Fact]
     public void The_hot_spot_ends_up_exactly_in_the_middle()

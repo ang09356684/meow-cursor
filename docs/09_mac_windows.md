@@ -86,8 +86,8 @@ windows/
 |---|---|---|---|---|
 | 1. 原型 | 一隻跟著滑鼠的貓，可以只是一張圖。沒有面板和動作 | `Desktop*.swift` | 第 5 節的清單由使用者試過，4 到 8 全部通過 | 2026-12-26 完成。使用者委託 Claude 自己驗證：4 到 8 和 11 在真的藏住游標時自動測過。真的 UAC 和鎖定畫面還沒人試，見測試紀錄 |
 | 2. 動作 | 搬行為、動作、骨架、體型 | `Contracts`、`Brain`、`Animations`、`Pose`、`Rig`、`Physique`，見 [04_rig.md](04_rig.md)、[07_motion.md](07_motion.md) | 同一段滑鼠輸入，結果跟 Mac 版相同（第 6 節） | 2026-12-26 完成，程式在 `MeowCursor.Core/Motion/`，檔名和 Mac 版對應 |
-| 3. 畫法 | 貓、花紋貼圖、點擊標記、特效。Metal 改寫成 HLSL | `Shader`、`Renderer`、`Coat`、`CoatTemplates`、`Marker`、`Effects`，見 [05_base_coats.md](05_base_coats.md) | 13 種毛色和黑糖、粉圓，跟 Mac 版的圖並排看不出差別 | 還沒開始 |
-| 4. 桌面整合 | 把 2、3 接到原型上：按鍵、滾輪、音量鍵、忙碌、多螢幕、縮放、鎖定、省電 | `Desktop*.swift`，見 [08_desktop.md](08_desktop.md) | 15 種動作在真的電腦上都觸發得到 | 還沒開始 |
+| 3. 畫法 | 貓、花紋貼圖、點擊標記、特效。Metal 改寫成 HLSL | `Shader`、`Renderer`、`Coat`、`CoatTemplates`、`Marker`、`Effects`，見 [05_base_coats.md](05_base_coats.md) | 13 種毛色和黑糖、粉圓，跟 Mac 版的圖並排看不出差別 | 2026-12-27 完成，程式在 `MeowCursor/Drawing/`；shader 是 `Cat.hlsl`，建置時就編好 |
+| 4. 桌面整合 | 把 2、3 接到原型上：按鍵、滾輪、音量鍵、忙碌、多螢幕、縮放、鎖定、省電 | `Desktop*.swift`，見 [08_desktop.md](08_desktop.md) | 15 種動作在真的電腦上都觸發得到 | 2026-12-27 完成，程式在 `MeowCursor/Desktop/`。14 種用模擬的滑鼠操作觸發過；「喵」要調音量，電腦 A 沒有音效裝置，還沒試 |
 | 5. 控制面板 | 三個分頁、新增貓咪、第一次打開的引導、匯入匯出、六種語言 | `Panel*.swift`，見 [06_control_panel.md](06_control_panel.md)、[10_languages.md](10_languages.md)、[11_share_cats.md](11_share_cats.md) | `my-cats/` 的四個檔匯入後長得跟 Mac 版一樣；Windows 匯出的檔，Mac 也讀得進去 | 還沒開始 |
 | 6. 發佈 | 打包 zip、更新三份 README | `scripts/build.sh` | 一個沒裝過的人，照 README 能自己裝好、用、結束 | 還沒開始 |
 
@@ -105,6 +105,11 @@ windows/
 | 2026-12-26 | A | 同上：7 種游標形狀（箭頭、文字、左右、上下、手指、十字、忙碌） | 藏起來後 `GetCursorInfo` 仍讀得到形狀。文字、縮放、十字只畫原本的形狀，不畫紅點 |
 | 2026-12-26 | A | 閒置用量（發佈版） | 主程式單核約 0.4%、79 MB；看守程式約 0.1%、24 MB |
 | 2026-12-26 | A | 第 2 步，`dotnet test`：三種體型各 4,380 格、294 組骨架，跟 `windows/golden/` 比 | 通過。動作名稱每一格都相同，沒有差一格的情況；位置和姿勢最多差 0.00005，骨架最多差 0.0002 |
+| 2026-12-27 | A | 第 3 步，`dotnet test` 用軟體繪圖跟 `windows/golden/` 的圖比：15 隻貓各 4 個角度、15 種動作、3 隻貓的花紋貼圖 | 通過。貓的圖平均每個色階差 0.002 以內（滿分 255），等於看不出差別；花紋貼圖差 0.22 以內。並排的圖在 `windows/TestResults/compare/` |
+| 2026-12-27 | A | 標記、毛線球、6 種特效、6 種語言的「喵！」 | 沒有標準答案圖，對照 README 的動畫看過，樣子一致，也沒有超出畫布。圖在 `windows/TestResults/art/` |
+| 2026-12-27 | A | 第 4 步，**真的藏住游標**，用程式模擬滑鼠：移動、左中右鍵、拖曳、滾輪、輕晃、用力晃、忙碌游標、放著不動 35 秒、醒來 | 14 種動作全部觸發，期間 Windows 都沒有在畫游標 |
+| 2026-12-27 | A | 換成正式的貓之後重測清單 4 到 7 | 通過，時間跟原型一樣 |
+| 2026-12-27 | A | 用量（發佈版，大小 100%） | 單核：一直移動 5%、站著 2.5%、睡著 1.8%；GPU 約 3%；記憶體 110 MB。啟動到貓出現約 0.25 秒 |
 
 ## 5. 第 1 步：原型
 
@@ -124,7 +129,7 @@ powershell -ExecutionPolicy Bypass -File check-guard.ps1 -Configuration Release
 MeowCursor\bin\x64\Release\net10.0-windows\MeowCursor.exe
 ```
 
-- 打開後**不會藏游標**，只有貓和紅點跟著滑鼠。藏游標、卡住的測試都在「Meow Cursor 測試」視窗裡，關掉後可以從系統匣圖示再打開。
+- 打開後就會藏起系統游標、換成貓。只想看貓、不想藏游標時加 `--test-keep-cursor`；`--test-hang-after <秒>` 會故意卡死；`--test-log-modes` 把每次換動作寫進紀錄。
 - 游標不見又沒有程式在跑時，執行同一個資料夾的 `MeowCursor.Guard.exe --restore`。
 - `check-guard.ps1` 約 8 秒，不會藏游標。改了 `Safety/`、`Desktop/` 或看守程式就要重跑，跑之前先結束 Meow Cursor。
 - 紀錄在執行檔旁邊的 `logs/`：貓和游標每次切換的原因、`CURSORINFO` 的數值、看守程式做了什麼。

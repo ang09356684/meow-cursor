@@ -1,43 +1,82 @@
-using System.Diagnostics.CodeAnalysis;
+using System.Numerics;
+using MeowCursor.Core.Coats;
+using MeowCursor.Core.Motion;
+using MeowCursor.Drawing;
 using MeowCursor.Guard;
-using MeowCursor.Safety;
 using SharpGen.Runtime;
+using Vortice.Direct2D1;
 using Windows.Win32;
+using Windows.Win32.Foundation;
 using Windows.Win32.Graphics.Gdi;
-using Windows.Win32.UI.HiDpi;
 
 namespace MeowCursor.Desktop;
 
-/// <summary>The two overlay windows and what is drawn in them: the cat, and the dot that shows where a click lands.</summary>
-internal sealed class CatView : ICat, IDisposable
+/// <summary>
+/// The two overlay windows and what is drawn in them: the cat with its effects, and the marker on the click.
+/// Port of the drawing half of Desktop.swift.
+/// </summary>
+internal sealed class CatView : IDisposable
 {
     private const double RetrySeconds = 1;
+    private const float TimeWraps = 600;
     private static readonly PixelPoint Nowhere = new(int.MinValue, int.MinValue);
 
     private readonly OverlayWindow cat, marker;
-    private readonly Func<double> clock;
     private Screen? screen;
-    private Layout layout;
-    private Vec root;
-    private PixelPoint pointer, catCorner, markerCorner;
-    private MarkerLook look;
+    private PixelPoint catCorner = Nowhere, markerCorner = Nowhere;
+    private MarkerKey? drawnMarker;
     private int markerSide = 1;
     private double failedAt = double.NegativeInfinity;
 
-    /// <summary>Everything that has to be rebuilt when the graphics device is lost.</summary>
-    private sealed record Screen(OverlayGraphics Graphics, OverlaySurface Cat, OverlaySurface Marker) : IDisposable
+    /// <summary>Everything that has to be built again when the graphics device is lost.</summary>
+    private sealed class Screen : IDisposable
     {
+        private readonly Stack<IDisposable> parts = new();
+
+        public Screen(nint catWindow, nint markerWindow)
+        {
+            try
+            {
+                Graphics = Keep(OverlayGraphics.Create());
+                Cat = Keep(new OverlaySurface(Graphics, catWindow));
+                Marker = Keep(new OverlaySurface(Graphics, markerWindow));
+                Renderer = Keep(new CatRenderer(Graphics.Drawing));
+                Sketch = Keep(new Sketch(Graphics.Drawing));
+                Markers = Keep(new MarkerArt(Sketch));
+                Effects = Keep(new EffectArt(Sketch));
+            }
+            catch
+            {
+                Dispose();
+                throw;
+            }
+        }
+
+        public OverlayGraphics Graphics { get; }
+        public OverlaySurface Cat { get; }
+        public OverlaySurface Marker { get; }
+        public CatRenderer Renderer { get; }
+        public Sketch Sketch { get; }
+        public MarkerArt Markers { get; }
+        public EffectArt Effects { get; }
+
         public void Dispose()
         {
-            Cat.Dispose();
-            Marker.Dispose();
-            Graphics.Dispose();
+            while (parts.TryPop(out var part)) part.Dispose();
+        }
+
+        private T Keep<T>(T part) where T : IDisposable
+        {
+            parts.Push(part);
+            return part;
         }
     }
 
-    public CatView(OverlayWindow.MessageHandler onMessage, Func<double> clock)
+    /// <summary>The marker is drawn again only when one of these is different.</summary>
+    private readonly record struct MarkerKey(MarkerStyle Style, MarkerChoice Choice, nint Cursor, uint Yarn, int Angle, int Yaw, int Age, Layout Layout);
+
+    public CatView(OverlayWindow.MessageHandler onMessage)
     {
-        this.clock = clock;
         cat = new OverlayWindow(onMessage);
         marker = new OverlayWindow(onMessage);
     }
@@ -45,83 +84,82 @@ internal sealed class CatView : ICat, IDisposable
     /// <summary>The window that receives messages for the whole desktop thread.</summary>
     public nint Handle => marker.Handle;
 
-    public PixelPoint Pointer => pointer;
-
-    /// <summary>While it is hidden, this draws a copy of cursors that carry a meaning, such as the text cursor.</summary>
-    public bool SystemCursorHidden { get; set; }
-
-    /// <summary>What the marker looks like depends on these. It is drawn again only when one of them changes.</summary>
-    private readonly record struct MarkerLook(MarkerStyle Style, nint Cursor);
-
-    [MemberNotNullWhen(true, nameof(screen))]
     public bool IsReady => screen is not null;
 
-    /// <summary>Rebuilds the graphics when they are missing or lost. Tries once a second.</summary>
+    /// <summary>Builds the graphics again when they are missing or lost. Tries once a second.</summary>
     public void CheckGraphics(double now)
     {
-        if (IsReady && !screen.Graphics.IsHealthy()) DropGraphics("the graphics device was lost", now);
+        if (screen is { Graphics.IsHealthy: false }) Drop("the graphics device was lost", now);
         if (IsReady || now - failedAt < RetrySeconds) return;
         try
         {
-            screen = BuildScreen();
-            layout = default;   // draw everything again
+            screen = new Screen(cat.Handle, marker.Handle);
+            drawnMarker = null;
         }
-        catch (SharpGenException e)
+        catch (Exception e) when (e is SharpGenException or InvalidOperationException)
         {
-            DropGraphics($"could not start the graphics: {e.ResultCode}", now);
+            Drop("could not start the graphics", now, e);
         }
     }
 
-    private Screen BuildScreen()
+    /// <summary>Moves the cat and draws it. The window and the picture change together.</summary>
+    public void DrawCat(in CatFrame frame, CatLook look, Layout layout, D2 feet, double now)
     {
-        var graphics = OverlayGraphics.Create();
-        OverlaySurface? first = null;
-        try
+        if (screen is not { } s) return;
+        var corner = layout.CatCorner(feet);
+        // Completely outside of every monitor there is nothing to see.
+        if (IsOnScreen(corner, layout.CatSide))
         {
-            first = new OverlaySurface(graphics, cat.Handle);
-            return new Screen(graphics, first, new OverlaySurface(graphics, marker.Handle));
+            var rig = Rig.Build(frame.Pose, frame.Yaw, look.Coat, layout.View((float)(now % TimeWraps)));
+            var effects = look.Effects ? frame.Effects : [];
+            try
+            {
+                s.Cat.Draw(layout.CatSide, (_, target, flat) =>
+                {
+                    s.Renderer.Draw(target, layout.CatSide, layout.Canvas, rig, look.Coat);
+                    if (effects.Count == 0) return;
+                    s.Sketch.Draw(flat, layout.Feet, layout.PixelsPerPoint, clear: false, () => s.Effects.Draw(effects, rig.HeadScreen * layout.Scale, layout.Scale, look.Language));
+                });
+            }
+            catch (SharpGenException e)
+            {
+                Drop("could not draw the cat", now, e);
+                return;
+            }
         }
-        catch
-        {
-            first?.Dispose();
-            graphics.Dispose();
-            throw;
-        }
+        if (corner != catCorner) cat.Place(catCorner = corner, layout.CatSide);
     }
 
-    /// <summary>Moves both windows to the pointer. Returns true while something is moving.</summary>
-    public bool Step(double now, double dt)
+    public void DrawMarker(in CatFrame frame, CatLook look, Layout layout, PixelPoint pointer, CurrentCursor cursor, bool systemCursorHidden, double now)
     {
-        if (!IsReady) return false;
-        var moved = ReadPointer();
-        try
+        if (screen is not { } s) return;
+        var style = MarkerRules.For(cursor.Kind, systemCursorHidden);
+        var rippling = frame.ClickAge is >= 0 and < MarkerArt.RippleSeconds;
+        var key = new MarkerKey(style, look.Marker, style == MarkerStyle.CursorCopy ? cursor.Handle : 0, frame.Yarn ? ColourOf(look.Coat.Yarn) : 0,
+            frame.Yarn ? (int)(frame.YarnAngle * 60) : 0, frame.Yarn ? (int)(frame.Yaw * 40) : 0, rippling ? (int)(frame.ClickAge * 240) : -1, layout);
+        if (key != drawnMarker)
         {
-            var wanted = new Layout(DpiAt(pointer));
-            var resized = wanted != layout;
-            if (resized) DrawCat(wanted);
-            if (CurrentLook() is var next && (resized || next != look)) DrawMarker(next);
+            try
+            {
+                markerSide = Draw(s, frame, key);
+            }
+            catch (SharpGenException e)
+            {
+                Drop("could not draw the marker", now, e);
+                return;
+            }
+            drawnMarker = key;
+            markerCorner = Nowhere;
         }
-        catch (SharpGenException e)
-        {
-            DropGraphics($"could not draw: {e.ResultCode}", now);
-            return false;
-        }
-        var goal = layout.CatRoot(pointer);
-        root = Layout.Follow(root, goal, dt);
-        Place();
-        return moved || root != goal;
+        var corner = Layout.Centred(pointer, markerSide);
+        if (corner != markerCorner) marker.Place(markerCorner = corner, markerSide);
     }
 
-    public bool TryShow()
+    public void Show()
     {
-        Step(clock(), 0);
-        if (!IsReady) return false;
-        root = layout.CatRoot(pointer);
-        Place();
         Raise();
         cat.SetVisible(true);
         marker.SetVisible(true);
-        return true;
     }
 
     public void Hide()
@@ -130,6 +168,7 @@ internal sealed class CatView : ICat, IDisposable
         marker.SetVisible(false);
     }
 
+    /// <summary>The marker is always above the cat.</summary>
     public void Raise()
     {
         cat.Raise();
@@ -143,64 +182,57 @@ internal sealed class CatView : ICat, IDisposable
         marker.Dispose();
     }
 
-    private void DrawCat(Layout wanted)
+    /// <summary>Returns the side of the picture.</summary>
+    private static int Draw(Screen s, CatFrame frame, MarkerKey key)
     {
-        screen!.Cat.Show(Sprite.Cat(wanted.CatSide));
-        layout = wanted;
-        catCorner = Nowhere;
-    }
-
-    private MarkerLook CurrentLook()
-    {
-        var cursor = CursorReader.Current();
-        var style = MarkerRules.For(cursor.Kind, SystemCursorHidden);
-        return new MarkerLook(style, style == MarkerStyle.CursorCopy ? cursor.Handle : 0);
-    }
-
-    private void DrawMarker(MarkerLook next)
-    {
-        var sprite = next.Style switch
+        // A cursor that cannot be read still needs something at the hot spot, so it falls back to the dot.
+        var copy = !frame.Yarn && key.Style == MarkerStyle.CursorCopy ? CursorReader.Copy(key.Cursor, key.Layout.Dpi) : null;
+        var ripple = key.Choice != MarkerChoice.None;
+        var side = Math.Max(key.Layout.MarkerSide(frame.Yarn ? MarkerArt.BallSide(key.Layout.Scale) : MarkerArt.Side), copy?.Side ?? 0);
+        s.Marker.Draw(side, (_, _, flat) => s.Sketch.Draw(flat, new Vector2(side / 2f), key.Layout.PixelsPerPoint, clear: true, () =>
         {
-            MarkerStyle.Nothing => Sprite.Empty,
-            MarkerStyle.HandDot => Sprite.HandDot(layout.HandDotSide, layout.PixelsPerPoint),
-            // A cursor that cannot be read still needs something at the hot spot.
-            MarkerStyle.CursorCopy when CursorReader.Copy(next.Cursor, layout.Dpi) is { } copy => copy,
-            _ => Sprite.Dot(layout.DotSide, layout.PixelsPerPoint),
-        };
-        screen!.Marker.Show(sprite);
-        if (SystemCursorHidden) Log.Write($"marker {next.Style} {CursorReader.NameOf(next.Cursor)}, {sprite.Side} px");
-        look = next;
-        markerSide = sprite.Side;
-        markerCorner = Nowhere;
+            if (key.Style == MarkerStyle.Nothing && !frame.Yarn) return;
+            if (copy is null)
+            {
+                s.Markers.Draw(frame, key.Choice, key.Style == MarkerStyle.HandDot, key.Yarn, key.Layout.Scale);
+                return;
+            }
+            if (ripple) s.Markers.Ripple(frame.ClickAge);
+            DrawCopy(s, copy, key.Layout.PixelsPerPoint);
+        }));
+        return side;
     }
 
-    private void Place()
+    private static unsafe void DrawCopy(Screen s, CursorImage copy, float pixelsPerPoint)
     {
-        var newMarker = Layout.Centred(pointer, markerSide);
-        if (newMarker != markerCorner) marker.Place(markerCorner = newMarker, markerSide);
-        var newCat = layout.CatCorner(root);
-        if (newCat != catCorner) cat.Place(catCorner = newCat, layout.CatSide);
+        var canvas = s.Graphics.Drawing.Canvas;
+        fixed (byte* pixels = copy.Pixels)
+        {
+            var format = new BitmapProperties1(new Vortice.DCommon.PixelFormat(CatRenderer.Pixels, Vortice.DCommon.AlphaMode.Premultiplied));
+            using var bitmap = canvas.CreateBitmap(new Vortice.Mathematics.SizeI(copy.Side, copy.Side), (nint)pixels, (uint)copy.Side * 4, format);
+            // The sketch goes up and is scaled; a cursor has to stay exactly as it is.
+            var half = copy.Side / 2f;
+            s.Sketch.With(Matrix3x2.CreateTranslation(-half, -half) * Matrix3x2.CreateScale(1 / pixelsPerPoint, -1 / pixelsPerPoint),
+                () => canvas.DrawBitmap(bitmap, 1, InterpolationMode.NearestNeighbor));
+        }
     }
 
-    private bool ReadPointer()
+    private static bool IsOnScreen(PixelPoint corner, int side)
     {
-        // Fails while another desktop is in front; the last position is still the best guess.
-        if (!PInvoke.GetCursorPos(out var p)) return false;
-        var now = new PixelPoint(p.X, p.Y);
-        if (now == pointer) return false;
-        pointer = now;
-        return true;
+        var area = new RECT(corner.X, corner.Y, corner.X + side, corner.Y + side);
+        return !PInvoke.MonitorFromRect(area, MONITOR_FROM_FLAGS.MONITOR_DEFAULTTONULL).IsNull;
     }
 
-    private static uint DpiAt(PixelPoint p)
+    private static uint ColourOf(string hex)
     {
-        var monitor = PInvoke.MonitorFromPoint(new System.Drawing.Point(p.X, p.Y), MONITOR_FROM_FLAGS.MONITOR_DEFAULTTONEAREST);
-        return PInvoke.GetDpiForMonitor(monitor, MONITOR_DPI_TYPE.MDT_EFFECTIVE_DPI, out var dpi, out _).Succeeded ? dpi : 96;
+        var c = Coat.Rgb(hex) * 255;
+        return (uint)c.X << 16 | (uint)c.Y << 8 | (uint)c.Z;
     }
 
-    private void DropGraphics(string reason, double now)
+    private void Drop(string reason, double now, Exception? error = null)
     {
-        Log.Write(reason);
+        if (error is null) Log.Write(reason);
+        else Log.Write(reason, error);
         screen?.Dispose();
         screen = null;
         failedAt = now;

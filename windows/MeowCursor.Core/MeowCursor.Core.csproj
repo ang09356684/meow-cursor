@@ -5,6 +5,20 @@
     <RootNamespace>MeowCursor.Core</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="../golden/templates/*.json" LogicalName="template.%(Filename).json" />
+    <!-- The same translations as the Mac version, never a copy of them. -->
+    <EmbeddedResource Include="../../locales/zh-Hant.lproj/Localizable.strings" LogicalName="mac.zh-Hant.strings" />
+    <EmbeddedResource Include="../../locales/en.lproj/Localizable.strings" LogicalName="mac.en.strings" />
+    <EmbeddedResource Include="../../locales/ja.lproj/Localizable.strings" LogicalName="mac.ja.strings" />
+    <EmbeddedResource Include="../../locales/th.lproj/Localizable.strings" LogicalName="mac.th.strings" />
+    <EmbeddedResource Include="../../locales/ko.lproj/Localizable.strings" LogicalName="mac.ko.strings" />
+    <EmbeddedResource Include="../../locales/es.lproj/Localizable.strings" LogicalName="mac.es.strings" />
+    <EmbeddedResource Include="Text/windows/zh-Hant.strings" LogicalName="windows.zh-Hant.strings" />
+    <EmbeddedResource Include="Text/windows/en.strings" LogicalName="windows.en.strings" />
+    <EmbeddedResource Include="Text/windows/ja.strings" LogicalName="windows.ja.strings" />
+    <EmbeddedResource Include="Text/windows/th.strings" LogicalName="windows.th.strings" />
+    <EmbeddedResource Include="Text/windows/ko.strings" LogicalName="windows.ko.strings" />
+    <EmbeddedResource Include="Text/windows/es.strings" LogicalName="windows.es.strings" />
     <InternalsVisibleTo Include="MeowCursor.Tests" />
   </ItemGroup>
 </Project>

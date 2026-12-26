@@ -5,7 +5,7 @@ using static System.MathF;
 namespace MeowCursor.Core.Motion;
 
 /// <summary>What the cat does when the mouse rests, or while the system is busy.</summary>
-internal static partial class Anim
+public static partial class Anim
 {
     public static Pose Sit(in AnimContext c)
     {

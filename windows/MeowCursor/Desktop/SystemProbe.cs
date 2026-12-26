@@ -2,8 +2,10 @@ using System.Runtime.InteropServices;
 using Windows.Win32;
 using Windows.Win32.Foundation;
 using Windows.Win32.Graphics.Dwm;
+using Windows.Win32.Graphics.Gdi;
 using Windows.Win32.System.RemoteDesktop;
 using Windows.Win32.System.StationsAndDesktops;
+using Windows.Win32.UI.HiDpi;
 using Windows.Win32.UI.Shell;
 using Windows.Win32.UI.WindowsAndMessaging;
 
@@ -71,6 +73,21 @@ internal static unsafe class SystemProbe
         if (GetWindowBand is null) return false;
         var window = PInvoke.GetAncestor(PInvoke.WindowFromPoint(new System.Drawing.Point(pointer.X, pointer.Y)), GET_ANCESTOR_FLAGS.GA_ROOT);
         return !window.IsNull && BandOf(window) > NormalBand && !IsCloaked(window);
+    }
+
+    /// <summary>The scale of the monitor a point is on; 96 is 100%.</summary>
+    public static uint DpiAt(PixelPoint p)
+    {
+        var monitor = PInvoke.MonitorFromPoint(new System.Drawing.Point(p.X, p.Y), MONITOR_FROM_FLAGS.MONITOR_DEFAULTTONEAREST);
+        return PInvoke.GetDpiForMonitor(monitor, MONITOR_DPI_TYPE.MDT_EFFECTIVE_DPI, out var dpi, out _).Succeeded ? dpi : 96;
+    }
+
+    /// <summary>How many seconds the desktop shows one picture.</summary>
+    public static double? RefreshPeriod()
+    {
+        var timing = new DWM_TIMING_INFO { cbSize = (uint)sizeof(DWM_TIMING_INFO) };
+        if (PInvoke.DwmGetCompositionTimingInfo(HWND.Null, &timing).Failed || timing.rateRefresh.uiNumerator == 0) return null;
+        return Math.Clamp(timing.rateRefresh.uiDenominator / (double)timing.rateRefresh.uiNumerator, 0.001, 0.1);
     }
 
     private static uint BandOf(HWND window)

@@ -1,40 +1,41 @@
+using System.Windows.Forms;
 using System.Drawing;
+using MeowCursor.Core.Coats;
+using MeowCursor.Core.Text;
 using MeowCursor.Desktop;
 using MeowCursor.Guard;
 
 namespace MeowCursor.Tray;
 
-/// <summary>
-/// The icon in the notification area. The texts move to locales/ together with the control panel in step 5.
-/// </summary>
+/// <summary>The icon in the notification area, and the life of the program.</summary>
 internal sealed class TrayApp : ApplicationContext
 {
-    private readonly DesktopLoop loop = new();
+    private readonly DesktopLoop loop;
     private readonly SynchronizationContext ui = new WindowsFormsSynchronizationContext();
-    private readonly Icon icon = Sprite.TrayIcon(SystemInformation.SmallIconSize.Width);
+    private readonly Texts texts = new(Languages.Match([System.Globalization.CultureInfo.CurrentUICulture.Name]));
     private readonly NotifyIcon tray;
-    private readonly TestWindow tests;
+    private Icon icon;
     private LoopProblem told;
 
-    public TrayApp(TimeSpan? hangAfter)
+    public TrayApp(TestOptions options)
     {
-        tests = new TestWindow(loop, icon);
-        var pause = new ToolStripMenuItem("暫停") { CheckOnClick = true };
+        var coat = CoatTemplates.FirstPick;
+        icon = TrayIcons.Program(SystemInformation.SmallIconSize.Width);
+        loop = new DesktopLoop(new CatLook { Coat = coat, Language = texts.Language }, options);
+        var pause = new ToolStripMenuItem(texts["menu.pause"]) { CheckOnClick = true };
         pause.CheckedChanged += (_, _) => loop.SetPaused(pause.Checked);
         var menu = new ContextMenuStrip();
-        menu.Items.Add("打開測試視窗", null, (_, _) => OpenTests());
         menu.Items.Add(pause);
         menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add("結束", null, (_, _) => ExitThread());
-        tray = new NotifyIcon { Icon = icon, Text = "Meow Cursor", ContextMenuStrip = menu, Visible = true };
-        tray.DoubleClick += (_, _) => OpenTests();
+        menu.Items.Add(texts["menu.quit"], null, (_, _) => ExitThread());
+        tray = new NotifyIcon { Icon = icon, Text = texts["app.name"], ContextMenuStrip = menu, Visible = true };
 
-        loop.StatusChanged += status => ui.Post(_ => Update(status), null);
+        loop.StatusChanged += status => ui.Post(_ => Tell(status.Problem), null);
         loop.CloseRequested += () => ui.Post(_ => ExitThread(), null);
-        loop.Failed += error => ui.Post(_ => Fail(error), null);
+        loop.Failed += _ => ui.Post(_ => Fail(), null);
         loop.Start();
-        if (hangAfter is { } delay) HangLater(delay);
-        else OpenTests();
+        DrawFace(coat);
+        if (options.HangAfter is { } delay) HangLater(delay);
     }
 
     protected override void ExitThreadCore()
@@ -52,7 +53,6 @@ internal sealed class TrayApp : ApplicationContext
     {
         if (disposing)
         {
-            tests.Dispose();
             tray.ContextMenuStrip?.Dispose();
             tray.Dispose();
             icon.Dispose();
@@ -60,30 +60,51 @@ internal sealed class TrayApp : ApplicationContext
         base.Dispose(disposing);
     }
 
-    private void OpenTests()
+    /// <summary>The icon shows the face of the current cat. Drawing it must not delay the cat on the desktop.</summary>
+    private void DrawFace(Coat coat)
     {
-        tests.Show();
-        tests.Activate();
+        var side = SystemInformation.SmallIconSize.Width;
+        Task.Run(() => TrayIcons.Face(coat, side)).ContinueWith(drawn => ui.Post(_ =>
+        {
+            if (drawn.Exception is { } error)
+            {
+                Log.Write("could not draw the icon", error.GetBaseException());
+                return;
+            }
+            var old = icon;
+            tray.Icon = icon = drawn.Result;
+            old.Dispose();
+        }, null), TaskScheduler.Default);
     }
 
     private void HangLater(TimeSpan delay)
     {
         var timer = new System.Windows.Forms.Timer { Interval = Math.Max(1, (int)delay.TotalMilliseconds) };
-        timer.Tick += (_, _) => tests.HangNow();
+        timer.Tick += (_, _) =>
+        {
+            loop.Hang();
+            Thread.Sleep(Timeout.Infinite);   // a real hang usually takes the user interface down too
+        };
         timer.Start();
     }
 
-    private void Update(LoopStatus status)
+    private void Tell(LoopProblem problem)
     {
-        tests.Update(status);
-        if (status.Problem != LoopProblem.None && status.Problem != told)
-            tray.ShowBalloonTip(8000, "Meow Cursor", StatusText.For(status, null), ToolTipIcon.Warning);
-        told = status.Problem;
+        if (problem != told && problem != LoopProblem.None) tray.ShowBalloonTip(10_000, texts["app.name"], texts[KeyOf(problem)], ToolTipIcon.Warning);
+        told = problem;
     }
 
-    private void Fail(Exception error)
+    private static string KeyOf(LoopProblem problem) => problem switch
     {
-        MessageBox.Show($"貓的畫面出了問題，程式會結束，系統游標已經還原。\n\n{error.GetType().Name}：{error.Message}", "Meow Cursor", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        LoopProblem.HotkeyTaken => "win.hotkey",
+        LoopProblem.GuardKeepsEnding => "win.guard",
+        LoopProblem.CannotHide => "win.refused",
+        _ => throw new ArgumentOutOfRangeException(nameof(problem)),
+    };
+
+    private void Fail()
+    {
+        MessageBox.Show(texts["win.failed"], texts["app.name"], MessageBoxButtons.OK, MessageBoxIcon.Error);
         ExitThread();
     }
 }

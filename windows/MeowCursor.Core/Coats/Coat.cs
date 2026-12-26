@@ -77,6 +77,8 @@ public sealed record Coat
     /// <summary>The body parts in the order of the texture layers.</summary>
     public static IReadOnlyList<string> Parts { get; } = ["torso", "head", "legFL", "legFR", "legHL", "legHR", "tail", "earL", "earR"];
 
+    public bool IsHidden(string? group) => group is not null && Hidden is not null && Hidden.Contains(group);
+
     public static int PartIndex(string part)
     {
         for (var i = 0; i < Parts.Count; i++)

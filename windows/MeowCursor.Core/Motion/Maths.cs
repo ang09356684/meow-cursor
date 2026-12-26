@@ -3,7 +3,7 @@ using System.Numerics;
 namespace MeowCursor.Core.Motion;
 
 /// <summary>The small helpers at the end of Pose.swift and the top of Brain.swift.</summary>
-internal static class Maths
+public static class Maths
 {
     public static float Clamp01(float x) => MathF.Min(1, MathF.Max(0, x));
 

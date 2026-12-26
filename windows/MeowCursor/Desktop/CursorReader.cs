@@ -37,7 +37,7 @@ internal static unsafe class CursorReader
     public static string NameOf(nint handle) => handle == 0 ? "" : Known.TryGetValue(handle, out var known) ? known.Name : "own cursor";
 
     /// <summary>Null when the cursor is already gone or its format is unknown.</summary>
-    public static Sprite? Copy(nint handle, uint dpi)
+    public static CursorImage? Copy(nint handle, uint dpi)
     {
         if (Read(handle) is not { } picture) return null;
         // Windows draws its own cursors in the size of the monitor; a program's own cursor keeps its size.

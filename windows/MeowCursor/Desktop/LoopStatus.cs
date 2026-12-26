@@ -13,4 +13,4 @@ internal enum LoopProblem
 }
 
 /// <summary>What the user interface needs to know.</summary>
-internal readonly record struct LoopStatus(bool CatVisible, bool CursorHidden, bool GuardReady, int TrialsFinished, LoopProblem Problem);
+internal readonly record struct LoopStatus(bool CatVisible, bool CursorHidden, bool GuardReady, LoopProblem Problem);

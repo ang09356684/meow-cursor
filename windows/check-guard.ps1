@@ -30,9 +30,7 @@ function Write-Result([string]$Name, [bool]$Ok, [double]$Took) {
     '{0}  {1} ({2:N2} s)' -f $(if ($Ok) { 'ok  ' } else { 'FAIL' }), $Name, $Took
 }
 function Start-Main([string[]]$Options) {
-    $start = @{ FilePath = "$bin\MeowCursor.exe"; PassThru = $true }
-    if ($Options) { $start.ArgumentList = $Options }
-    $main = Start-Process @start
+    $main = Start-Process "$bin\MeowCursor.exe" -ArgumentList (@('--test-keep-cursor') + @($Options | Where-Object { $_ })) -PassThru
     if ([double]::IsInfinity((Measure-Until { Test-Log $mainLog "\[$($main.Id)\] guard ready" }))) { throw 'The guard did not report.' }
     return $main
 }
@@ -49,7 +47,7 @@ try {
     $took = Measure-Until { $next = Get-Guard; $next -and $next.Id -ne $guard.Id -and (Test-Log $mainLog "guard ready, process $($next.Id)") }
     Write-Result 'guard ended by force: another one takes over' ($took -lt 2) $took
 
-    $second = Start-Process "$bin\MeowCursor.exe" -PassThru
+    $second = Start-Process "$bin\MeowCursor.exe" -ArgumentList '--test-keep-cursor' -PassThru
     $took = Measure-Until { Test-Log $mainLog "\[$($second.Id)\] start, cursor restored = True" }
     Write-Result 'second start restores the cursor before anything else' ($took -lt 3) $took
     Stop-Process -Id $second.Id -Force

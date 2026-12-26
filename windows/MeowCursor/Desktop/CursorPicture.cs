@@ -1,5 +1,8 @@
 namespace MeowCursor.Desktop;
 
+/// <summary>A square picture with the hot spot in the middle pixel: premultiplied, four bytes per pixel, blue first.</summary>
+internal sealed record CursorImage(int Side, byte[] Pixels);
+
 /// <summary>A cursor image as premultiplied 0xAARRGGBB pixels, one per element, top row first.</summary>
 internal sealed record CursorPicture(int Width, int Height, int HotX, int HotY, uint[] Pixels)
 {
@@ -27,7 +30,7 @@ internal sealed record CursorPicture(int Width, int Height, int HotX, int HotY, 
     }
 
     /// <summary>A square with the hot spot in the middle pixel, ready for the marker window.</summary>
-    public Sprite Centred()
+    public CursorImage Centred()
     {
         int hotX = Math.Clamp(HotX, 0, Width - 1), hotY = Math.Clamp(HotY, 0, Height - 1);
         var reach = Math.Max(Math.Max(hotX, Width - 1 - hotX), Math.Max(hotY, Height - 1 - hotY));
@@ -35,7 +38,7 @@ internal sealed record CursorPicture(int Width, int Height, int HotX, int HotY, 
         var bytes = new byte[side * side * 4];
         for (var y = 0; y < Height; y++)
             Buffer.BlockCopy(Pixels, y * Width * 4, bytes, ((y + reach - hotY) * side + reach - hotX) * 4, Width * 4);
-        return new Sprite(side, bytes);
+        return new CursorImage(side, bytes);
     }
 
     private static bool HasNeighbour(bool[] mask, int width, int height, int index)

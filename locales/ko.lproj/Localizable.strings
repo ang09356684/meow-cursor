@@ -1,5 +1,5 @@
 /* 選單列與視窗 */
-"app.name" = "고양이 커서";
+"app.name" = "Meow Cursor";
 "status.working" = "%@ 포인터로 일하는 중";
 "status.resting" = "%@ 쉬는 중";
 "menu.resume" = "%@ 다시 시작";

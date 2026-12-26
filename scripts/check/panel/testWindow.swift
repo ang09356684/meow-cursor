@@ -14,7 +14,7 @@ private func megabytes() -> Double {
     func open() -> [NSMenuItem] { menu.delegate?.menuNeedsUpdate?(menu); return menu.items }
     func pick(_ name: String) { let m = open(); if let i = m.firstIndex(where: { $0.title == name }) { menu.performActionForItem(at: i); pump(0.1) } else { ok(false, "選單沒有「\(name)」") } }
     func faces() -> [String: NSImage] { Dictionary(open().filter { $0.submenu == nil }.compactMap { i in i.image.map { (i.title, $0) } }, uniquingKeysWith: { a, _ in a }) }
-    func windows() -> [NSWindow] { app.windows.filter { $0.title == "貓滑鼠指標" && $0.isVisible } }
+    func windows() -> [NSWindow] { app.windows.filter { $0.title == "Meow Cursor" && $0.isVisible } }
 
     // 選單
     ok(open().filter { !$0.isSeparatorItem }.map(\.title) == cats.map(\.name) + ["暫停，換回原本的指標", "打開控制面板…", "語言", "結束"] && item.fake.image != nil, "選單的項目，圖示有貓臉")

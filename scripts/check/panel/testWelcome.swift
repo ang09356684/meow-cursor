@@ -31,9 +31,9 @@ import AppKit
 
     // 真的視窗；沒選就關掉，再打開還是引導
     let (n, _) = fresh("c"), panel = ControlPanel(library: n, renderer: renderer, settings: Settings(store: nil)) { _ in }
-    func guiding() -> Bool { app.windows.first { $0.isVisible && $0.title == "貓滑鼠指標" }.flatMap { find($0.contentView!, CatStageView.self) }?.stage.coat.id == "panel-draft" }
-    panel.show(); ok(guiding(), "控制面板第一次打開是引導"); app.windows.first { $0.isVisible && $0.title == "貓滑鼠指標" }?.performClose(nil); pump(0.1)
-    panel.show(); ok(guiding(), "還沒選就關掉，再打開還是引導"); app.windows.first { $0.isVisible && $0.title == "貓滑鼠指標" }?.performClose(nil)
+    func guiding() -> Bool { app.windows.first { $0.isVisible && $0.title == "Meow Cursor" }.flatMap { find($0.contentView!, CatStageView.self) }?.stage.coat.id == "panel-draft" }
+    panel.show(); ok(guiding(), "控制面板第一次打開是引導"); app.windows.first { $0.isVisible && $0.title == "Meow Cursor" }?.performClose(nil); pump(0.1)
+    panel.show(); ok(guiding(), "還沒選就關掉，再打開還是引導"); app.windows.first { $0.isVisible && $0.title == "Meow Cursor" }?.performClose(nil)
 
     // 資料夾寫不進去也要有貓
     let shut = temp.appendingPathComponent("d"); try! fm.createDirectory(at: shut, withIntermediateDirectories: true); try! fm.setAttributes([.posixPermissions: 0o555], ofItemAtPath: shut.path)

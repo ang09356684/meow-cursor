@@ -18,7 +18,7 @@ private final class Memo: UserDefaults {
         let t = L10n.tables[l]!, gap = Set(zh.keys).symmetricDifference(t.keys).sorted(), wrong = zh.keys.filter { holes(zh[$0]!) != holes(t[$0] ?? "") || (t[$0] ?? "").isEmpty }.sorted()
         ok(!t.isEmpty && gap.isEmpty && wrong.isEmpty, "\(l.name) \(t.count) 條翻譯，沒有漏，%@ 的數量也對 \(gap + wrong)")
         let plist = NSDictionary(contentsOf: L10n.folder!.appendingPathComponent("\(l.rawValue).lproj/InfoPlist.strings"))
-        ok(plist?["CFBundleDisplayName"] as? String == t["app.name"], "\(l.name) app 名稱兩個檔案一致")
+        ok(plist?["CFBundleDisplayName"] as? String == "Meow Cursor" && t["app.name"] == "Meow Cursor", "\(l.name) app 名稱都是 Meow Cursor")
     }
 
     // 程式用到的鍵。固定的從原始碼找，會變的照資料列出來
@@ -79,9 +79,9 @@ private final class Memo: UserDefaults {
     let menu = FakeItem.last!.menu!; menu.delegate?.menuNeedsUpdate?(menu)
     ok(menu.items.suffix(5).map(\.title) == ["Pause and Use the Normal Pointer", "Open Control Panel…", "Language", "", "Quit"], "選單列選單換成英文 \(menu.items.suffix(5).map(\.title))")
     ok(FakeItem.last!.fake.toolTip == "墨墨 is your pointer", "圖示說明換成英文，貓名不翻譯"); panel.show(); pump(0.2)
-    let mine = { app.windows.filter(\.isVisible).map(\.title) }; ok(mine().contains("Meow Cursor"), "視窗名稱換成英文")
+    let mine = { app.windows.filter(\.isVisible).map(\.title) }; ok(mine().contains("Meow Cursor"), "面板打開了")
     let sub = menu.items[menu.items.count - 3].submenu!; sub.performActionForItem(at: sub.items.firstIndex { $0.title == "日本語" }!); pump(0.1)
-    ok(t.language == .ja && mine().contains("ねこカーソル"), "從選單列換成日文，開著的視窗也換"); app.windows.forEach { if $0.title == "ねこカーソル" { $0.performClose(nil) } }
+    ok(t.language == .ja && FakeItem.last!.fake.toolTip == L10n.tables[.ja]!["status.working"]!.replacingOccurrences(of: "%@", with: "墨墨") && mine().contains("Meow Cursor"), "從選單列換成日文，圖示說明跟著換，視窗還開著、名稱不變 \(FakeItem.last!.fake.toolTip ?? "")"); app.windows.forEach { if $0.title == "Meow Cursor" { $0.performClose(nil) } }
     let d = try! library.add(CoatTemplates.all[0], name: ""); ok(d.name == "白猫", "沒取名字的貓，用現在語言的毛色名稱：\(d.name)")
 
     // 存檔，用只放在記憶體的假設定

@@ -103,7 +103,7 @@ private struct Dice: RandomNumberGenerator { var s: UInt64; mutating func next()
 
     // 在 Finder 連按兩下：面板沒開也會打開並加入
     let k = CatLibrary(builtIn: [], folder: temp.appendingPathComponent("open")), set = Settings(store: nil), panel = ControlPanel(library: k, renderer: renderer, settings: set) { _ in }
-    func close() { app.windows.first { $0.isVisible && $0.title == "貓滑鼠指標" }?.performClose(nil); pump(0.1) }
+    func close() { app.windows.first { $0.isVisible && $0.title == "Meow Cursor" }?.performClose(nil); pump(0.1) }
     panel.take([hei]); ok(k.cats.map(\.name) == ["墨墨"] && set.catID == k.cats[0].id, "第一次打開就是連按兩下檔案：直接是墨墨")
     panel.take([fen]); ok(k.cats.count == 2 && k[set.catID]?.name == "橘子", "面板開著時再打開一個檔"); close()
     panel.take([hei]); ok(k.cats.count == 2 && k[set.catID]?.name == "墨墨", "面板關著時打開已經有的貓，換成牠"); close()

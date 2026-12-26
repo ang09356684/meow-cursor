@@ -1,5 +1,5 @@
 /* 選單列與視窗 */
-"app.name" = "貓滑鼠指標";
+"app.name" = "Meow Cursor";
 "status.working" = "%@正在當滑鼠指標";
 "status.resting" = "%@休息中";
 "menu.resume" = "讓%@繼續";

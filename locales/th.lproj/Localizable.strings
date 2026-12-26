@@ -1,5 +1,5 @@
 /* 選單列與視窗 */
-"app.name" = "เคอร์เซอร์แมว";
+"app.name" = "Meow Cursor";
 "status.working" = "%@ กำลังเป็นตัวชี้เมาส์";
 "status.resting" = "%@ กำลังพัก";
 "menu.resume" = "ให้ %@ ทำต่อ";

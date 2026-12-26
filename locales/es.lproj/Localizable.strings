@@ -1,5 +1,5 @@
 /* 選單列與視窗 */
-"app.name" = "Cursor de gato";
+"app.name" = "Meow Cursor";
 "status.working" = "%@ es tu puntero";
 "status.resting" = "%@ está descansando";
 "menu.resume" = "Reanudar a %@";

@@ -8,7 +8,7 @@
 
 ```
 locales/<語言>.lproj/Localizable.strings   介面文字（鍵 = 翻譯）
-locales/<語言>.lproj/InfoPlist.strings     Finder 與系統設定裡的 app 名稱
+locales/<語言>.lproj/InfoPlist.strings     Finder 與系統設定裡的 app 名稱（每種語言都是 Meow Cursor，不翻譯）
 ```
 
 - 語言代號：`zh-Hant`、`en`、`ja`、`th`、`ko`、`es`。這是 macOS 標準的格式，打包時整個複製到 app 的 `Contents/Resources`，所以「系統設定 → 一般 → 語言與地區 → 應用程式」也能替這個 app 單獨指定語言（要重開 app）。
@@ -27,9 +27,9 @@ locales/<語言>.lproj/InfoPlist.strings     Finder 與系統設定裡的 app �
 
 切換的地方有兩個，用同一個 `LanguageMenu`：面板「試試動作」頁右上角的地球按鈕、選單列選單的「語言」。每個選項都用那個語言自己的文字寫，並配地球圖示，看不懂現在的語言也找得到。
 
-換語言時 `Settings.language` 的 `didSet` 更新 `L10n.choice`，面板右半邊用 `.id(L10n.language)` 整頁重建，選單每次打開都重新產生，視窗名稱和「喵！」對話框也會換。
+換語言時 `Settings.language` 的 `didSet` 更新 `L10n.choice`，面板右半邊用 `.id(L10n.language)` 整頁重建，選單每次打開都重新產生，「喵！」對話框也會換。
 
-不翻譯的：使用者取的貓名、開發用的指令輸出（`--new-cat`、`--sim`、檢查）。沒取名字就新增的貓，用當時語言的毛色名稱。
+不翻譯的：app 名稱 Meow Cursor、使用者取的貓名、開發用的指令輸出（`--new-cat`、`--sim`、檢查）。沒取名字就新增的貓，用當時語言的毛色名稱。
 
 ## 版面與字型
 

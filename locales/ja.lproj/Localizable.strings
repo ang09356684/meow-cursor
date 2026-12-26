@@ -1,5 +1,5 @@
 /* 選單列與視窗 */
-"app.name" = "ねこカーソル";
+"app.name" = "Meow Cursor";
 "status.working" = "%@がポインタになっています";
 "status.resting" = "%@は休憩中";
 "menu.resume" = "%@を再開";

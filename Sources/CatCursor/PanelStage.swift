@@ -16,12 +16,12 @@ final class PanelArt {
     private var faces: [String: (style: Coat.Style, image: CGImage)] = [:], stickers: [String: Shelf] = [:], presets: [String: Shelf] = [:]
     /// 選毛色頁的縮圖，內容固定
     private var templates: [String: Sticker] = [:]
-    private var knit: (theme: PanelTheme, image: CGImage)?
+    private var knit: (theme: PanelTheme, cloth: PanelKnit.Cloth)?
     init(renderer: Renderer) { self.renderer = renderer }
 
-    func fabric(_ t: PanelTheme, size: CGSize, bandTop: CGFloat) -> CGImage? {
-        if let k = knit, k.theme == t { return k.image }
-        guard let im = PanelKnit.fabric(t, size: size, bandTop: bandTop) else { return nil }
+    func cloth(_ t: PanelTheme) -> PanelKnit.Cloth? {
+        if let k = knit, k.theme == t { return k.cloth }
+        guard let im = PanelKnit.cloth(t) else { return nil }
         knit = (t, im); return im
     }
 

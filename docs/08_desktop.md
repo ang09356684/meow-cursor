@@ -115,7 +115,7 @@
 
 設定存在 `UserDefaults`，打包版的檔案是 `~/Library/Preferences/local.catcursor.plist`。讀到壞值就用預設。
 
-- `catID` 哪隻貓（空的就是第一隻）、`language` 介面語言（沒有就是跟系統）、`scale` 大小（58，範圍 36–110，1 單位幾 pt）、`marker` 標記（`laser`；另有 `paw`、`none`）。
+- `catID` 哪隻貓（空的就是第一隻）、`language` 介面語言（沒有就是跟系統）、`scale` 大小（87，面板上寫 100%；範圍 43.5–174，也就是 50–200%，1 單位幾 pt）、`panelSize` 控制面板的寬高（沒拉過就沒有）、`marker` 標記（`laser`；另有 `paw`、`none`）。
 - `effects` 特效（開）、`rest` 休息動作（開）、`paused` 暫停（關）、`launchedOnce` 是否啟動過（寫在 `App.swift`）。
 - `physiques`、`coatEdits`：每隻貓調過的體型、毛色，存成 JSON。
 - 使用者的貓都存在 `~/Library/Application Support/CatCursor/cats/`。

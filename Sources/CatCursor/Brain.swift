@@ -359,9 +359,11 @@ final class Brain {
         gait -= gait.rounded(.down)
     }
 
+    /// 毛線球的半徑（pt），unit 是貓的大小。Marker 畫的也用這個，才滾得準
+    static func ballRadius(_ unit: Double) -> Double { max(unit * 0.2, 8) }
     private func updateYarn(_ moved: D2, _ unit: Double, _ dt: Float) {
         guard mode == .drag else { return }
-        let radius = min(max(unit * 0.2, 8), 19) // 跟 Marker 畫的毛線球一樣大，才滾得準
+        let radius = Brain.ballRadius(unit)
         let dir: Float = facingRight ? -1 : 1
         var d = Float(simd_length(moved) / radius)
         if playing == .drag { d += 5 * dt }

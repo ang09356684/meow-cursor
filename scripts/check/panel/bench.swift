@@ -196,13 +196,14 @@ final class Bench {
 
     // MARK: 版面
 
-    /// 內容太寬會把整個面板推歪：左右的分界要在 x=392，右邊界是紙。推歪時把畫面存到 .build/check
+    /// 內容太寬會把整個面板推歪：右邊的紙固定 568 寬，分界要剛好在那裡。推歪時把畫面存到 .build/check
     func straight(_ name: String) {
         host.layoutSubtreeIfNeeded()
         let r = host.bitmapImageRepForCachingDisplay(in: host.bounds)!; host.cacheDisplay(in: host.bounds, to: r)
         let k = r.pixelsWide / Int(PanelView.size.width)
         func at(_ x: Int, _ y: Int) -> [Int] { let c = r.colorAt(x: x * k, y: y * k)!; return [c.redComponent, c.greenComponent, c.blueComponent].map { Int($0 * 255) } }
-        let good = at(397, 8) == at(955, 8) && at(397, 712) == at(955, 712) && at(388, 8) != at(397, 8)
+        let edge = Int(PanelView.size.width), paper = edge - 568 + 5, knit = edge - 568 - 4
+        let good = at(paper, 8) == at(edge - 5, 8) && at(paper, 712) == at(edge - 5, 712) && at(knit, 8) != at(paper, 8)
         if !good { Preview.write(r.cgImage!, ".build/check/panel-\(name).png") }
         ok(good, "\(name)：版面沒有被推歪")
     }

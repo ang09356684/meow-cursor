@@ -64,6 +64,14 @@ import Combine
 
 /// 很多隻貓：箭頭、滾輪、＋、Esc
 @MainActor func manyCats() {
+    // 四隻不用捲；再多時，視窗拉寬就看得到更多
+    do {
+        let few = CatLibrary(builtIn: cats, folder: nil); for t in CoatTemplates.all.prefix(4 - cats.count) { _ = try! few.add(t, name: "") }
+        let b = Bench(few); ok(few.cats.count == 4 && !b.has("往後捲") && few.cats.allSatisfy { b.has("選\($0.name)") }, "四隻全部看得到，不用捲")
+        let miss = few.cats.reversed().filter { let c = $0; b.tap("選\(c.name)"); return !wait { b.settings.catID == c.id } }; ok(miss.isEmpty, "四隻都點得到 \(miss.map(\.name))")
+        for t in CoatTemplates.all.dropFirst(5).prefix(3) { _ = try! few.add(t, name: "") }; ok(wait { b.has("往後捲") }, "七隻放不下，出現箭頭")
+        b.w.setContentSize(CGSize(width: PanelView.size.width + 300, height: PanelView.size.height)); ok(wait { !b.has("往後捲") }, "視窗拉寬，七隻都看得到"); b.close()
+    }
     let library = CatLibrary(builtIn: cats, folder: nil); for t in CoatTemplates.all { _ = try! library.add(t, name: "") }
     let b = Bench(library), s = b.settings, st = b.stage, list = library.cats, last = list.last!
     /// 那隻貓整格都在貓架裡，沒有被箭頭蓋住

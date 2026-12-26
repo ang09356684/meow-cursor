@@ -66,12 +66,16 @@ final class ControlPanel: NSObject, NSWindowDelegate, NSMenuDelegate {
             let stage = PanelStage(coat: first?.coat.borrowed("panel-draft") ?? settings.dressed(cat)), input = PanelInput()
             stage.asleep = settings.paused
             let view = PanelView(library: library, art: PanelArt(renderer: renderer), settings: settings, stage: stage, play: play, draft: first).environmentObject(input)
-            let w = NSWindow(contentRect: CGRect(origin: .zero, size: PanelView.size), styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView],
+            let w = NSWindow(contentRect: CGRect(origin: .zero, size: PanelView.size), styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                              backing: .buffered, defer: false)
             w.title = tr("app.name"); w.titleVisibility = .hidden; w.titlebarAppearsTransparent = true
             w.isReleasedWhenClosed = false; w.delegate = self
             w.contentView = PanelHost(rootView: view)
-            w.setContentSize(PanelView.size); w.center()
+            // 綠色按鈕是放到最大，不進全螢幕
+            w.collectionBehavior = .fullScreenNone; w.contentMinSize = PanelView.size; w.contentMaxSize = PanelView.largest
+            let most = (w.screen ?? .main)?.visibleFrame.size ?? PanelView.largest, last = settings.panelSize ?? PanelView.size
+            func fit(_ v: CGFloat, _ k: KeyPath<CGSize, CGFloat>) -> CGFloat { max(PanelView.size[keyPath: k], min(v, most[keyPath: k], PanelView.largest[keyPath: k])) }
+            w.setContentSize(CGSize(width: fit(last.width, \.width), height: fit(last.height, \.height))); w.center()
             input.start(); self.input = input; window = w
         }
         NSApp.activate(ignoringOtherApps: true)
@@ -81,6 +85,7 @@ final class ControlPanel: NSObject, NSWindowDelegate, NSMenuDelegate {
     /// 在 Finder 連按兩下貓咪檔
     func take(_ files: [URL]) { show(); input?.files = files }
 
+    func windowDidResize(_ n: Notification) { if let v = window?.contentView { settings.panelSize = v.frame.size } }
     func windowWillClose(_ n: Notification) {
         input?.stop(); input = nil
         window?.contentView = nil; window?.delegate = nil; window = nil

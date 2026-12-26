@@ -37,6 +37,19 @@ private func megabytes() -> Double {
         panel.show(); ok(windows().count == 1, "再開一次還是同一個視窗"); w.performClose(nil)
     }
     ok(wait(3) { gone == nil } && windows().isEmpty, "關窗後整個釋放")
+
+    // 拉大小
+    let big = CGSize(width: PanelView.size.width + 200, height: PanelView.size.height + 60)
+    autoreleasepool {
+        panel.show(); guard let w = windows().first else { ok(false, "打不開面板"); return }
+        ok(w.styleMask.contains(.resizable) && w.contentMinSize == PanelView.size && !w.collectionBehavior.contains(.fullScreenPrimary), "視窗可以拉，不會比原本小")
+        w.setContentSize(big); wait { find(w.contentView!, CatStageView.self) != nil }; pump(0.2); let side = find(w.contentView!, CatStageView.self)?.bounds.width ?? 0
+        ok(w.contentView!.frame.size == big && abs(side - 452) < 1, "拉高時大貓跟著變大 \(side)"); w.performClose(nil)
+    }
+    pump(0.1)
+    autoreleasepool { panel.show(); let now = windows().first?.contentView?.frame.size ?? .zero; ok(now == big, "再打開還是上次的大小 \(now)"); windows().first?.setContentSize(PanelView.size); windows().first?.performClose(nil) }
+    let box = UserDefaults(suiteName: "panel-size-check")!; Settings(store: box).panelSize = big; ok(Settings(store: box).panelSize == big, "大小存得起來"); box.set(["x", 3], forKey: "panelSize"); ok(Settings(store: box).panelSize == nil, "存的大小壞掉就用原本的")
+    box.removePersistentDomain(forName: "panel-size-check"); pump(0.1)
     var good = 0
     for _ in 0..<8 { autoreleasepool { panel.show(); guard let w = windows().first else { return }
         // 剛打開時內容還沒排好，要等一下才找得到大貓

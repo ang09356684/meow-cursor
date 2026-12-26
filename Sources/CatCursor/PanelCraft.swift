@@ -5,22 +5,26 @@ import SwiftUI
 
 // MARK: - 針織底
 
-/// 一塊針織布：上面是毛線色，下面是貓主色的帶子，交界織一排小貓頭。畫成一張圖，換貓時才重畫。
+/// 針織布：上面是毛線色，下面是貓主色的帶子，交界織一排小貓頭。
+/// 只畫三小塊再接起來（KnitCloth），所以視窗拉多大都不用重畫；換貓時才重畫。
 enum PanelKnit {
     static let cell = CGSize(width: 8, height: 7)
+    /// plain 是上面那片（8×10 針）；band 是帶子和它上面兩排（8 針寬）；head 是一隻貓頭加後面的間隔（12×7 針）
+    struct Cloth { let plain: CGImage, band: CGImage, head: CGImage }
+    /// 帶子高度，從視窗底部往上算
+    static let bandHeight: CGFloat = 188
     private static let head = ["X.......X", "XX.....XX", "XXXXXXXXX", "XX.XXX.XX", "XXXX.XXXX", ".XXXXXXX."].map(Array.init)
 
-    /// 這一針用什麼色：0 毛線、1 主色、2 奶油白。first 是帶子的第一排。
-    private static func color(_ col: Int, _ row: Int, _ first: Int) -> Int {
-        let r = row - first
-        if r < 0 { return r == -2 && col % 2 == 0 ? 1 : 0 }
-        if r == 1 || r == 10 { return col % 2 == 0 ? 0 : 1 }
-        if (3...8).contains(r) {
-            let c = (col + 10) % 12
-            if c < 9, head[r - 3][c] == "X" { return 2 }
-            if c == 10, r == 5 || r == 6, col > 2, col < 46 { return 0 }
-        }
-        return 1
+    /// 帶子的這一針用什麼色：0 毛線、1 主色。row 從帶子的第一排算起，負的是帶子上面。
+    private static func color(_ col: Int, _ row: Int) -> Int {
+        if row < 0 { return row == -2 && col % 2 == 0 ? 1 : 0 }
+        return (row == 1 || row == 10) && col % 2 == 0 ? 0 : 1
+    }
+    /// 貓頭那幾排，2 是奶油白。第 10 針是兩隻貓頭中間的小點
+    private static func headColor(_ col: Int, _ row: Int) -> Int {
+        guard (3...8).contains(row) else { return 1 }
+        if (0..<9).contains(col), head[row - 3][col] == "X" { return 2 }
+        return col == 10 && (row == 5 || row == 6) ? 0 : 1
     }
 
     /// 一針：兩片葉子拼成 V。y 往下。
@@ -37,16 +41,43 @@ enum PanelKnit {
     static func gap(_ v: V3) -> V3 { PanelTheme.mix(v, V3(0.1, 0.06, 0.05), 0.17) }
     static func cg(_ v: V3, _ a: CGFloat = 1) -> CGColor { CGColor(srgbRed: CGFloat(v.x), green: CGFloat(v.y), blue: CGFloat(v.z), alpha: a) }
 
-    static func fabric(_ theme: PanelTheme, size: CGSize, bandTop: CGFloat, scale: CGFloat = 2) -> CGImage? {
-        let w = cell.width, h = cell.height, first = Int((bandTop / h).rounded())
+    static func cloth(_ theme: PanelTheme) -> Cloth? {
         let tones = [theme.knit, theme.band, theme.dark ? PanelTheme.mix(theme.cream, theme.band, 0.25) : theme.cream]
-        let c = Preview.context(Int(size.width * scale), Int(size.height * scale), cg(gap(tones[0])))
+        guard let plain = patch(tones, cols: 8, rows: 0..<10, ground: 0, { _, _ in 0 }),
+              let band = patch(tones, cols: 8, rows: -2..<Int((bandHeight / cell.height).rounded(.up)), ground: 1, color),
+              let head = patch(tones, cols: 12, rows: 3..<10, ground: 1, headColor) else { return nil }
+        return Cloth(plain: plain, band: band, head: head)
+    }
+    /// 畫一塊，ground 是針目縫隙的底色。四周多畫一針，接起來才看不出縫
+    private static func patch(_ tones: [V3], cols: Int, rows: Range<Int>, ground: Int, _ pick: (Int, Int) -> Int) -> CGImage? {
+        let w = cell.width, h = cell.height, scale: CGFloat = 2, size = CGSize(width: CGFloat(cols) * w, height: CGFloat(rows.count) * h)
+        let c = Preview.context(Int(size.width * scale), Int(size.height * scale), cg(gap(tones[ground])))
         c.translateBy(x: 0, y: size.height * scale); c.scaleBy(x: scale, y: -scale)
-        c.setFillColor(cg(gap(tones[1]))); c.fill(CGRect(x: 0, y: CGFloat(first) * h, width: size.width, height: size.height))
-        for row in -1...Int(size.height / h) + 1 {
-            for col in 0...Int(size.width / w) { stitch(c, x: CGFloat(col) * w, y: CGFloat(row) * h, w: w, h: h, color: tones[color(col, row, first)]) }
+        if rows.lowerBound < 0 { c.setFillColor(cg(gap(tones[0]))); c.fill(CGRect(x: 0, y: 0, width: size.width, height: CGFloat(-rows.lowerBound) * h)) }
+        for row in rows.lowerBound - 1...rows.upperBound {
+            for col in -1...cols { stitch(c, x: CGFloat(col) * w, y: CGFloat(row - rows.lowerBound) * h, w: w, h: h, color: tones[pick(col, row)]) }
         }
         return c.makeImage()
+    }
+}
+
+/// 把三小塊針織布接成任意大小。帶子固定在最下面，貓頭有幾隻看寬度，置中。
+struct KnitCloth: View {
+    let cloth: PanelKnit.Cloth, size: CGSize
+    var body: some View {
+        let w = PanelKnit.cell.width, h = PanelKnit.cell.height, tile = h * 10
+        let top = size.height - PanelKnit.bandHeight, cols = Int(size.width / w), heads = max(1, (cols + 3) / 12), wide = heads * 12 - 3
+        ZStack(alignment: .bottomLeading) {
+            // 從帶子往上接，多出來的在最上面切掉
+            Image(decorative: cloth.plain, scale: 2).resizable(resizingMode: .tile)
+                .frame(width: size.width, height: (top / tile).rounded(.up) * tile).offset(y: -PanelKnit.bandHeight)
+            Image(decorative: cloth.band, scale: 2).resizable(resizingMode: .tile)
+                .frame(width: size.width, height: CGFloat(cloth.band.height) / 2).offset(y: CGFloat(cloth.band.height) / 2 - h * 2 - PanelKnit.bandHeight)
+            HStack(spacing: 0) { ForEach(0..<heads, id: \.self) { _ in Image(decorative: cloth.head, scale: 2) } }.fixedSize()
+                .frame(width: CGFloat(wide) * w, alignment: .leading).clipped()
+                .offset(x: CGFloat((cols - wide) / 2) * w, y: h * 10 - PanelKnit.bandHeight)
+        }
+        .frame(width: size.width, height: size.height, alignment: .bottomLeading).clipped().accessibilityHidden(true)
     }
 }
 

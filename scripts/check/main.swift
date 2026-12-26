@@ -2,7 +2,7 @@ import AppKit
 import simd
 // 行為檢查，由 scripts/check.sh 編譯執行：<項目> <體型> <大小> --cats <資料夾>
 // 體型：std 標準、max 全部最大、min 全部最小、或單項如 head=max（欄位名見 Physique.swift）
-// 大小：1 單位等於幾 pt，沒寫就是預設的 58
+// 大小：1 單位等於幾 pt，沒寫就是 58
 let which = CommandLine.arguments[2]
 let shape: Physique = {
     var p = Physique()
@@ -69,9 +69,9 @@ if only == "all" || only == "touch" {
         var worst = 0.0, minFrames = 999, first = 0.0
         for a in dirs { let q = Run(hz: hz); q.line(cos(a) * 160, sin(a) * 160, 0.5); q.go(0.4); var best = 99.0, touch = 0, t = 0.0, at = -1.0
             q.go(0.5, { t, f in if t == 0 { if left { f.left = true } else { f.right = true } } }, each: { o, f in
-                let d = pawDist(o, f.pointer, left ? o.pose.pawFL : o.pose.pawFR); best = min(best, d); if d < 4 { touch += 1; if at < 0 { at = t } }; t += 1 / hz })
+                let d = pawDist(o, f.pointer, left ? o.pose.pawFL : o.pose.pawFR); best = min(best, d); if d < max(4, S * 0.044) { touch += 1; if at < 0 { at = t } }; t += 1 / hz })
             worst = max(worst, best); minFrames = min(minFrames, touch); first = max(first, at) }
-        check(worst < 3 && Double(minFrames) / hz > 0.06, String(format: "%.0fHz %@ 只按一幀：最差最近距離 %.2f、最少接觸 %d 幀（%.0f ms）、最慢 %.0f ms 碰到", hz, left ? "左" : "右", worst, minFrames, Double(minFrames) / hz * 1000, first * 1000))
+        check(worst < max(3, S * 0.033) && Double(minFrames) / hz > 0.06, String(format: "%.0fHz %@ 只按一幀：最差最近距離 %.2f、最少接觸 %d 幀（%.0f ms）、最慢 %.0f ms 碰到", hz, left ? "左" : "右", worst, minFrames, Double(minFrames) / hz * 1000, first * 1000))
     } }
 }
 if only == "all" || only == "slip" {
@@ -221,7 +221,7 @@ if only == "all" || only == "human" {
     print("   遮擋取樣校正：身體中心 \(alpha(o, CGPoint(x: 0, y: 0.36 * S)))、空白處 \(alpha(o, CGPoint(x: 60, y: 60)))")
 }
 if only == "all" || only == "drag" {
-    let ball = min(max(S * 0.2, 8), 19); print("== 拖曳：手到毛線球中心的距離（球半徑 \(ball) pt）")
+    let ball = Brain.ballRadius(S); print("== 拖曳：手到毛線球中心的距離（球半徑 \(ball) pt）")
     for v in [80.0, 300, 700, 1500] { for a in [0.0, .pi, .pi / 4, -.pi / 2] {
         let q = Run(); q.go(0.3); let p = q.f.pointer; var worst = 0.0, sum = 0.0, n = 0.0, modes: Set<Mode> = []
         q.go(1.0, { t, f in f.left = true; f.pointer = CGPoint(x: p.x + cos(a) * v * t, y: p.y + sin(a) * v * t) }, each: { o, f in

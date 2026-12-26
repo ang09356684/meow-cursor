@@ -4,8 +4,10 @@ enum PanelPage: String, CaseIterable, Identifiable { case actions, shape, coat; 
 
 /// 控制面板的畫面。左邊是貓（針織），右邊是紙，分成動作、體型、毛色三頁；新增貓咪時右邊換成選毛色。
 struct PanelView: View {
-    static let size = CGSize(width: 960, height: 720)
-    private static let stageWidth: CGFloat = 392, bandTop: CGFloat = 532, pagePad: CGFloat = PanelGap.xl
+    /// 原本的大小，也是最小。寬度剛好讓四隻貓不用捲就看得到
+    static let size = CGSize(width: 1008, height: 720), largest = CGSize(width: 1600, height: 960)
+    /// 右邊的紙固定這麼寬，視窗拉寬時多出來的都給左邊
+    private static let pageWidth: CGFloat = 568, pagePad: CGFloat = PanelGap.xl
 
     @ObservedObject var library: CatLibrary
     let art: PanelArt
@@ -43,11 +45,14 @@ struct PanelView: View {
     }
 
     var body: some View {
-        HStack(spacing: 0) {
-            left.frame(width: Self.stageWidth).focusSection()
-            right.id(L10n.language).focusSection().zIndex(1)   // 換語言時整頁重建，裡面的字才會全部換掉
+        GeometryReader { g in
+            let room = CGSize(width: max(1, g.size.width - Self.pageWidth), height: g.size.height)
+            HStack(spacing: 0) {
+                left(room).frame(width: room.width).focusSection()
+                right.id(L10n.language).frame(width: Self.pageWidth).focusSection().zIndex(1)   // 換語言時整頁重建，裡面的字才會全部換掉
+            }
         }
-        .frame(width: Self.size.width, height: Self.size.height)
+        .frame(minWidth: Self.size.width, idealWidth: Self.size.width, maxWidth: .infinity, minHeight: Self.size.height, idealHeight: Self.size.height, maxHeight: .infinity)
         .background(Color(theme.page))
         .overlay { if dropping { landing } }
         .dropDestination(for: URL.self) { f, _ in let files = f.filter(\.isFileURL); bring(files); return !files.isEmpty } isTargeted: { dropping = $0 }
@@ -66,10 +71,12 @@ struct PanelView: View {
 
     // MARK: 左：正在當指標的貓
 
-    private var left: some View {
-        ZStack(alignment: .topLeading) {
-            if let k = art.fabric(theme, size: CGSize(width: Self.stageWidth, height: Self.size.height), bandTop: Self.bandTop) { Image(decorative: k, scale: 2) }
-            preview.frame(width: Self.stageWidth, height: Self.stageWidth).offset(y: 98)
+    /// 拉寬看到更多隻貓，拉高大貓跟著變大
+    private func left(_ room: CGSize) -> some View {
+        let bandTop = room.height - PanelKnit.bandHeight, side = max(1, min(room.width, bandTop - 140))
+        return ZStack(alignment: .topLeading) {
+            if let k = art.cloth(theme) { KnitCloth(cloth: k, size: room) }
+            preview(side).frame(width: side, height: side).offset(x: (room.width - side) / 2, y: 98 + (bandTop - 140 - side) / 2)
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .center) {
                     title
@@ -81,10 +88,10 @@ struct PanelView: View {
             }
             .foregroundStyle(Color(theme.onKnit))
             .padding(.horizontal, PanelGap.l).padding(.top, 44)
-            angles.frame(width: Self.stageWidth).offset(y: 464)
-            picker.offset(y: Self.bandTop + 86)
+            angles.frame(width: room.width).offset(y: bandTop - 68)
+            picker(room.width).offset(y: bandTop + 86)
         }
-        .frame(height: Self.size.height).clipped()
+        .frame(height: room.height).clipped()
     }
 
     /// 貓名。長的分兩行、字小一點，高度跟短的一樣，下面的東西才不會移動
@@ -96,10 +103,10 @@ struct PanelView: View {
             .frame(height: 68).accessibilityAddTraits(.isHeader)
     }
 
-    @ViewBuilder private var preview: some View {
+    @ViewBuilder private func preview(_ side: CGFloat) -> some View {
         if still {
             let im = PanelArt.shot(art.renderer, stage.shown, stage.pose, yaw: stage.yaw, center: stage.center, span: stage.span,
-                                   px: Int(Self.stageWidth * 2), ink: 0.011, border: 0.026)
+                                   px: Int(side * 2), ink: 0.011, border: 0.026)
             if let im { Image(decorative: im, scale: 2) }
         } else {
             CatStage(renderer: art.renderer, stage: stage, theme: theme, effects: settings.effects)
@@ -136,9 +143,9 @@ struct PanelView: View {
         }
     }
 
-    private var picker: some View {
+    private func picker(_ width: CGFloat) -> some View {
         // 三隻以上只放臉，放不下就捲動；「＋」固定在右邊
-        let roomy = cats.count <= 2, plus: CGFloat = 72, cell: CGFloat = 88, room = Self.stageWidth - plus - 16
+        let roomy = cats.count <= 2, plus: CGFloat = 72, cell: CGFloat = 88, room = width - plus - 16
         return HStack(spacing: 0) {
             if roomy {
                 HStack(spacing: PanelGap.xs) { ForEach(Array(cats.enumerated()), id: \.element.id) { catButton($1, $0, roomy: true) } }.fixedSize()
@@ -151,7 +158,7 @@ struct PanelView: View {
             addButton.frame(width: plus)
         }
         .padding(.leading, 12).padding(.vertical, PanelGap.xs)
-        .frame(width: Self.stageWidth, alignment: .leading)
+        .frame(width: width, alignment: .leading)
     }
     private func catButton(_ c: Coat, _ i: Int, roomy: Bool) -> some View {
         let current = c.id == cat.id, on = current && draft == nil, pick = { draft = nil; notice = nil; settings.catID = c.id }
@@ -302,7 +309,7 @@ struct PanelView: View {
         // 選單接在按鈕下面、靠右對齊，用鍵盤按的時候位置才會對
         let go = {
             let m = LanguageMenu(settings), v = NSApp.keyWindow?.contentView
-            m.popUp(positioning: nil, at: v == nil ? NSEvent.mouseLocation : CGPoint(x: Self.size.width - PanelGap.l - m.size.width, y: 18 + 44 + PanelGap.xs), in: v)
+            m.popUp(positioning: nil, at: v == nil ? NSEvent.mouseLocation : CGPoint(x: v!.bounds.width - PanelGap.l - m.size.width, y: 18 + 44 + PanelGap.xs), in: v)
         }
         return Button(action: go) { HStack(spacing: 6) { Image(systemName: "globe"); Text(L10n.language.name) } }.buttonStyle(SeamStyle()).keyOperable(go)
             .help(tr("language")).accessibilityLabel(tr("language")).accessibilityValue(L10n.language.name)

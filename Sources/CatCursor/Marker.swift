@@ -2,9 +2,11 @@ import AppKit
 
 /// 點擊點的標記：平常是小光點，拖曳時是毛線球。app 與模擬影片共用。
 enum Marker {
-    /// 畫布邊長（pt），點擊點在正中央
+    /// 畫布邊長（pt），點擊點在正中央。毛線球大的時候用 ballSide
     static let size: CGFloat = 64
     static let rippleTime: Float = 0.35
+    /// 放得下毛線球和線頭的畫布邊長
+    static func ballSide(_ scale: CGFloat) -> CGFloat { max(size, (CGFloat(Brain.ballRadius(Double(scale))) * 2.05 + 6).rounded(.up) * 2) }
 
     /// ctx 原點在點擊點，y 往上，單位 pt。scale 是貓的大小（1 單位等於幾 pt）。
     static func draw(in ctx: CGContext, frame: CatFrame, style: MarkerStyle, yarn: CGColor, scale: CGFloat) {
@@ -58,7 +60,7 @@ enum Marker {
 
     /// 毛線球：圓心就是點擊點，紋路跟著 yarnAngle 轉，光影不轉
     private static func ball(_ ctx: CGContext, _ f: CatFrame, _ color: CGColor, _ scale: CGFloat) {
-        let r = min(max(scale * 0.2, 8), 19), lw = max(0.9, r * 0.085)
+        let r = CGFloat(Brain.ballRadius(Double(scale))), lw = max(0.9, r * 0.085)
         let dark = Sticker.mix(color, 0x33292A, 0.38), light = Sticker.mix(color, 0xFFFFFF, 0.45)
 
         // 線頭：貼著地面往貓的前方延伸，隨滾動擺動

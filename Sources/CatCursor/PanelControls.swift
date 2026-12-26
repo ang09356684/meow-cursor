@@ -148,7 +148,9 @@ struct YarnSlider: View {
     @State private var hover = false
     @EnvironmentObject private var input: PanelInput
     @Environment(\.panelTheme) private var theme
-    private static let pad: CGFloat = 26, step = 2.0
+    private static let pad: CGFloat = 26
+    /// 鍵盤按一下是 2%
+    private var step: Double { home * 0.02 }
 
     private struct Line: Shape {
         let lead: CGFloat; var end: CGFloat
@@ -183,18 +185,19 @@ struct YarnSlider: View {
             .gesture(DragGesture(minimumDistance: 0).onChanged { e in
                 if PanelInput.clicks >= 2 { set(home); return }
                 let v = range.lowerBound + Double((e.location.x - Self.pad) / w) * (range.upperBound - range.lowerBound)
-                set(abs(v - home) < 1.6 ? home : v.rounded())
+                let p = v / home * 100
+                set(abs(p - 100) < 3 ? home : p.rounded() / 100 * home)   // 每次 1%，靠近 100% 會吸住
             })
         }
         .frame(height: 52)
         .onHover { hover = $0 }
         .focusable(interactions: .edit).focused($focused).focusEffectDisabled()
-        .onKeyPress(keys: [.leftArrow, .downArrow]) { _ in set(value - Self.step); return .handled }
-        .onKeyPress(keys: [.rightArrow, .upArrow]) { _ in set(value + Self.step); return .handled }
+        .onKeyPress(keys: [.leftArrow, .downArrow]) { _ in set(value - step); return .handled }
+        .onKeyPress(keys: [.rightArrow, .upArrow]) { _ in set(value + step); return .handled }
         .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color(theme.ink), lineWidth: 2).opacity(focused && input.keyboard ? 1 : 0).allowsHitTesting(false))
         .accessibilityElement()
         .accessibilityLabel(tr("size.cat")).accessibilityValue("\(Int((value / home * 100).rounded()))%")
-        .accessibilityAdjustableAction { set(value + ($0 == .increment ? Self.step * 2 : -Self.step * 2)) }
+        .accessibilityAdjustableAction { set(value + ($0 == .increment ? step * 2 : -step * 2)) }
     }
 }
 
@@ -211,7 +214,7 @@ struct MarkerIcon: View {
                 g.withCGContext { c in
                     let k: CGFloat = 1.8
                     c.translateBy(x: s.width / 2, y: s.height / 2); c.scaleBy(x: k, y: -k)
-                    Marker.draw(in: c, frame: CatFrame(), style: style, yarn: PanelKnit.cg(theme.yarn), scale: CGFloat(Settings.defaultScale))
+                    Marker.draw(in: c, frame: CatFrame(), style: style, yarn: PanelKnit.cg(theme.yarn), scale: 58)
                 }
             }
         }

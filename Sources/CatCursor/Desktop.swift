@@ -240,7 +240,7 @@ final class Desktop: NSObject {
             markerKey = key
             // 原本的游標圖可能比標記大，熱點也不一定在中間
             let reach = shape.map { max(hot.x, $0.size.width - hot.x, hot.y, $0.size.height - hot.y) } ?? 0
-            markerSide = max(Marker.size, (reach.rounded(.up) + 1) * 2)
+            markerSide = max(f.yarn ? Marker.ballSide(scale) : Marker.size, (reach.rounded(.up) + 1) * 2)
             markerLayer.contentsScale = key.backing; markerLayer.frame = CGRect(x: 0, y: 0, width: markerSide, height: markerSide)
             markerLayer.contents = markerWindow.bitmap(side: markerSide) { c in
                 if f.yarn {

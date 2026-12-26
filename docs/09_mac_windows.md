@@ -1,22 +1,185 @@
-# Mac 和 Windows 的系統差異
+# Windows 版要怎麼做
 
-**目前只有 Mac 版。Windows 版還沒動工，這份是動工前的對照。** Windows 欄依微軟官方文件整理，都還沒有實測；標「待測」的要先做原型才能確定。
+這份是給**在 Windows 電腦上接手的 Claude** 看的，只有這個 repo 也能開始做。
 
-現在的程式用的是 Mac 專用技術，不能直接在 Windows 執行。
+**現況：只有 Mac 版，Windows 版還沒動工，從第 4 節的第 1 步開始。** Windows 的部分依微軟文件整理，都沒有實測；標「待測」的要在第 1 步確認。
 
-## 哪些可以沿用
+最短的說法：貓的長相和動作照搬算法，視窗、游標和控制面板重做。先做一個只有貓、沒有面板的小程式，確認游標不會不見，才做完整版。
+
+## 1. 開始前
+
+使用者在 Windows 上 clone 之後，對 Claude 說：
+
+> 讀 docs/09_mac_windows.md，從進度表還沒完成的那一步開始做。
+
+Claude 先做這些：
+
+1. 用 `winver` 看 Windows 版本，看處理器是 x64 還是 ARM，記到第 4 節的測試紀錄。
+2. 裝 .NET 10 SDK：`winget install Microsoft.DotNet.SDK.10`，重開終端機後用 `dotnet --version` 確認。
+3. 依序讀這些，其他做到那一步再讀：
+   - [02_architecture.md](02_architecture.md)：檔案分工、座標、花紋格式
+   - [08_desktop.md](08_desktop.md)：Mac 版怎麼藏游標、讀滑鼠、省電，Windows 要做到一樣的效果
+   - `Sources/CatCursor/Contracts.swift`：滑鼠狀態進去、貓的樣子出來，兩邊共用這個介面
+
+**Windows 上跑不了 Mac 版。** `Sources/` 的 Swift 程式和 `scripts/` 都只能在 Mac 執行，在這裡是拿來讀的。長相看 `docs/images/`、README 和 `windows/golden/` 的圖。
+
+### 規則
+
+- 用繁體中文跟使用者說話；程式和 commit 訊息用英文。
+- 只改 `windows/`、這份文件，和 README 裡跟 Windows 有關的部分。不改 `Sources/`、`cats/`、`my-cats/`、`locales/`；需要改就先問。
+- 看得到的名稱每種語言都只叫 **Meow Cursor**，不翻譯。
+- app 裡不附任何貓，第一次打開引導做第一隻。`my-cats/` 是作者自己的貓，可以拿來測試，不要打包進去。
+- push、發佈新版本、改寫 git 歷史之前都要先問使用者。
+- repo 是公開的。commit 前確認沒有電腦帳號名稱、信箱、個人路徑；執行檔也要查，Mac 版就曾經把原始碼路徑包進去。
+
+### 跟 Mac 那邊怎麼配合
+
+兩邊的對話不用互通，靠 repo 就夠了。
+
+- 開始前先 `git pull`。Windows 的工作放在 `windows` 分支，做完一步再問使用者要不要併進 `main`。
+- **每完成一步就更新第 4 節的進度表和測試紀錄，跟程式一起 commit。** 換一個對話、換一台電腦，都從那裡接手。
+- 比對用的標準答案只有 Mac 能產生，已經放在 `windows/golden/`。Mac 版的動作或畫法改了，才要請 Mac 那邊用 `scripts/golden.sh` 重做。
+
+## 2. 已經決定的事
+
+| 項目 | 決定 |
+|---|---|
+| 給誰用 | 公開給別人用，放在同一個 repo 和下載頁。Mac 版不受影響 |
+| 程式語言 | C#（.NET 10，支援到 2028 年 11 月），面板用 WPF |
+| 支援的版本 | 以 Windows 11 為主。測試電腦是 Windows 10 的話也支援；它的一般支援已在 2025 年 10 月結束 |
+| 用照片做新貓 | 不做。那個工具靠 Apple 的影像辨識，在 Mac 做好再把 `.meowcat` 傳過來 |
+| 簽章 | 還沒決定。沒有也能用，但第一次打開會跳出 SmartScreen 警告。發佈前問使用者 |
+
+**為什麼用 C#**：
+
+| | C#（.NET） | Go | Swift |
+|---|---|---|---|
+| 控制面板 | WPF 現成：滑桿、預覽、檔案視窗、自訂外觀 | 沒有官方的介面套件，針織風格的面板要自己畫 | 在 Windows 上幾乎沒有選擇 |
+| 畫貓（Direct3D、DirectComposition） | 有現成套件 `Vortice.Windows` | 沒查到現成的，要自己接 | 要自己接 |
+| 骨架的向量計算 | 內建 `System.Numerics` | 要自己寫或找套件 | `simd` 只有 Apple 有 |
+| 下載檔大小 | 較大：要包進 .NET，別人的 WPF 專案約 70–80 MB | 較小，這是 Go 的優點 | 沒查 |
+
+這個程式大部分的工作是畫圖和面板，所以選 C#，代價是下載檔較大。
+
+## 3. 程式放哪裡、怎麼打包
+
+```
+windows/
+  MeowCursor/          主程式：貓、面板、系統匣
+  MeowCursor.Guard/    看守程式：主程式不見或卡死時還原游標
+  MeowCursor.Core/     動作、骨架、毛色、貓咪檔，不碰 Windows 的功能
+  MeowCursor.Tests/    跟 Mac 版比對
+  golden/              Mac 版的標準答案，已經有了
+```
+
+- 翻譯和貓咪檔直接讀 repo 裡的同一份，不要複製。
+- 編成 64 位元，跟電腦的處理器一致（x64 或 ARM64）。
+- 執行檔要包含 .NET，別人不用另外安裝。WPF 不支援縮減（trimming），只能壓縮。
+- 發佈的 zip 用 GitHub Actions 的 Windows 電腦打包，公開的 repo 免費。
+
+## 4. 步驟與進度
+
+每一步都完成才做下一步。做完把「進度」改成日期和 commit。
+
+| 步驟 | 做什麼 | 對照 Mac 版的檔案 | 怎樣算完成 | 進度 |
+|---|---|---|---|---|
+| 1. 原型 | 一隻跟著滑鼠的貓，可以只是一張圖。沒有面板和動作 | `Desktop*.swift` | 第 5 節的清單由使用者試過，4 到 8 全部通過 | 還沒開始 |
+| 2. 動作 | 搬行為、動作、骨架、體型 | `Contracts`、`Brain`、`Animations`、`Pose`、`Rig`、`Physique`，見 [04_rig.md](04_rig.md)、[07_motion.md](07_motion.md) | 同一段滑鼠輸入，結果跟 Mac 版相同（第 6 節） | 還沒開始 |
+| 3. 畫法 | 貓、花紋貼圖、點擊標記、特效。Metal 改寫成 HLSL | `Shader`、`Renderer`、`Coat`、`CoatTemplates`、`Marker`、`Effects`，見 [05_base_coats.md](05_base_coats.md) | 13 種毛色和黑糖、粉圓，跟 Mac 版的圖並排看不出差別 | 還沒開始 |
+| 4. 桌面整合 | 把 2、3 接到原型上：按鍵、滾輪、音量鍵、忙碌、多螢幕、縮放、鎖定、省電 | `Desktop*.swift`，見 [08_desktop.md](08_desktop.md) | 15 種動作在真的電腦上都觸發得到 | 還沒開始 |
+| 5. 控制面板 | 三個分頁、新增貓咪、第一次打開的引導、匯入匯出、六種語言 | `Panel*.swift`，見 [06_control_panel.md](06_control_panel.md)、[10_languages.md](10_languages.md)、[11_share_cats.md](11_share_cats.md) | `my-cats/` 的兩個檔匯入後長得跟 Mac 版一樣；Windows 匯出的檔，Mac 也讀得進去 | 還沒開始 |
+| 6. 發佈 | 打包 zip、更新三份 README | `scripts/build.sh` | 一個沒裝過的人，照 README 能自己裝好、用、結束 | 還沒開始 |
+
+**測試紀錄**（每次測試加一行，沒過的也要寫）：
+
+| 日期 | 電腦（Windows 版本、處理器、螢幕、縮放） | 測了什麼 | 結果 |
+|---|---|---|---|
+| | | | |
+
+## 5. 第 1 步：原型
+
+### 要有的功能
+
+- 透明、永遠在最上層、點擊會穿過去的視窗，貓的圖跟著滑鼠。
+- 藏住系統游標。先試 `MagShowSystemCursor(FALSE)`（要先呼叫 `MagInitialize`）；藏不住，或看守程式沒辦法幫忙還原，才改用 `SetSystemCursor` 換成空白游標。
+- 系統匣圖示，可以暫停和結束。
+
+### 保護措施：第一版就要有
+
+微軟的文件沒有寫程式當掉後游標會不會自己回來，所以當作不會，四層都做：
+
+1. **看守程式**：主程式藏游標之前先開它，確認它在跑才藏。它每秒確認主程式有回應；主程式不見了，或連續 5 秒沒回應，就結束主程式並還原游標。
+2. **緊急快速鍵** `Ctrl+Alt+Shift+M`：由看守程式接收，主程式卡死時也有用。按下就結束主程式並還原游標。
+3. **還原的動作**一律做兩件：`MagShowSystemCursor(TRUE)`，再用 `SystemParametersInfo(SPI_SETCURSORS)` 重新載入系統游標。
+4. **每次啟動先還原一次**，再開始藏。上次沒收好的，重開就會恢復。
+
+### 第一次執行的順序
+
+不要一開始就真的藏游標：
+
+1. 先不藏，只看貓跟不跟得上、點擊穿不穿得過去。
+2. 再做一個「藏 10 秒就自動還原」的版本。
+3. 執行前先告訴使用者怎麼救：游標不見時按 `Ctrl+Alt+Shift+M`；沒有用就按 `Ctrl+Alt+Del`，用鍵盤登出再登入。
+4. 10 秒版沒問題，才做一直藏著的版本，照下面的清單測。
+
+### 測試清單
+
+Claude 看不到游標，也感覺不到手感，所以**由使用者操作、回報結果**，Claude 一次請使用者試一項並記下來。沒試過的不能寫成通過。
+
+| # | 怎麼試 | 通過的樣子 |
+|---|---|---|
+| 1 | 在桌面、瀏覽器、檔案總管、文字輸入框之間移動 | 只看得到貓，看不到系統游標，也不會閃 |
+| 2 | 快速來回甩滑鼠 | 貓跟得上，不會明顯慢一拍 |
+| 3 | 點按鈕、選文字、拖視窗、按右鍵 | 跟沒開程式時一樣，點到的是貓下面的東西 |
+| 4 | 從系統匣結束 | 游標馬上回來 |
+| 5 | 用工作管理員強制結束主程式 | 2 秒內游標回來 |
+| 6 | 讓主程式故意卡住（測試版放一個按鈕） | 約 6 秒內游標回來 |
+| 7 | 先強制結束看守程式，再強制結束主程式 | 主程式發現看守程式不見就重開它。兩個都不見時，重新打開程式後游標恢復 |
+| 8 | 跳出「是否允許此應用程式變更」的畫面 | 那個畫面上有正常的游標可以按，關掉後貓回來 |
+| 9 | 鎖定再解鎖、睡眠再喚醒、切換使用者 | 鎖定畫面有游標，回來後貓還在 |
+| 10 | 兩個縮放比例不同的螢幕之間移動 | 貓的大小合理，位置不會偏 |
+| 11 | 打開工作管理員、開始功能表、右下角的通知 | 貓沒有被蓋住；被蓋住的話，至少看得到系統游標 |
+| 12 | 全螢幕影片和遊戲 | 不影響操作；貓畫不上去時，看得到系統游標 |
+
+**4 到 8 有任何一項沒過，就不往下做**，先換做法。其他項目沒過，記下來，問使用者要修還是當成已知限制。
+
+## 6. 怎麼確認跟 Mac 版一樣
+
+行為只有一個入口和一個出口：每一格的滑鼠狀態進去（`InputFrame`），貓的姿勢、位置、方向、動作和特效出來（`CatFrame`）。所以可以拿同一段滑鼠輸入，比兩邊每一格的數字。
+
+標準答案已經放在 `windows/golden/`，格式見 [那裡的說明](../windows/golden/README.md)：
+
+- 動作：一段 73 秒的假滑鼠，每一格的輸入和輸出，有三種體型。
+- 骨架：幾百組姿勢，和 `Rig` 算出來的點。
+- 畫法：每種毛色、每種動作的圖，還有 13 種基本毛色的 JSON。
+
+比對方法：
+
+- 位置和姿勢差 0.01 以內、動作名稱相同就算通過。浮點數的算法不完全一樣，動作切換差一格可以接受；差更多就要找原因，不要直接放寬標準。
+- 圖用並排看的，不要求每個像素相同。
+- 以後 Mac 版改了動作，在 Mac 用 `scripts/golden.sh` 重做標準答案，Windows 的測試沒過就知道哪裡要跟著改。
+
+容易弄錯的地方：
+
+- **上下方向相反**：Mac 的 y 往上，Windows 往下。只在讀滑鼠和放視窗這兩個地方轉換，中間的算法不要改。
+- **長度單位**：算法裡都是 pt。Windows 的像素要先除以那個螢幕的縮放倍率。
+- **眨眼的間隔**：`Brain.updateBlink` 用固定種子的亂數，乘法要讓 64 位元自然溢位（C# 的 `unchecked`、`ulong`），兩邊才會同時眨眼。
+- **矩陣和旋轉的順序**：Mac 的 `simd` 是直行優先、向量放右邊；`System.Numerics` 是橫列優先、向量放左邊。
+
+## 7. 哪些可以沿用
 
 | 內容 | Windows 能不能用 |
 |---|---|
-| 黑糖、粉圓、13 種基本毛色的花紋資料 | 直接沿用 |
-| 動作、行為、骨架、體型的邏輯（`Animations`、`Brain`、`Pose`、`Rig`、`Physique` 等，約 1,300 行） | 算法沿用。用到的 `simd` 是 Apple 的函式庫，要換掉 |
-| 貓的畫法（`Shader.swift`） | 算法沿用，從 Metal 改寫成 HLSL |
-| 花紋貼圖、點擊標記、特效 | 資料和算法沿用，用 Direct2D 重寫 |
-| 透明視窗、藏游標、讀滑鼠 | 重做，見下表 |
-| 控制面板 | 重做。Mac 用的 SwiftUI 在 Windows 沒有 |
-| 照片做新貓 | 沒有對應功能。工具靠 Apple 的影像辨識去背和找關節，先在 Mac 做好貓，再把 `.json` 拿到 Windows |
+| `.meowcat` 貓咪檔、`cats/*.json` | 直接讀，兩邊可以互傳。讀檔的檢查（大小、點數、座標範圍）也要照搬，見 [11_share_cats.md](11_share_cats.md) |
+| 13 種基本毛色 | 直接讀 `windows/golden/templates/` 的 JSON |
+| 六種語言的翻譯 | 內容直接用，要寫一個讀 `locales/*.lproj/Localizable.strings` 的程式。提到螢幕上方選單列的句子要換成 Windows 的說法 |
+| 動作、行為、骨架、體型（約 1,100 行） | 算法照搬，`simd` 換成 `System.Numerics` |
+| 貓的畫法（`Shader.swift`） | 算法照搬，從 Metal 改寫成 HLSL |
+| 花紋貼圖、點擊標記、特效 | 資料和算法照搬，用 Direct2D 重寫 |
+| 透明視窗、藏游標、讀滑鼠 | 重做，見第 8 節 |
+| 控制面板 | 重做，版面和顏色的算法照搬 |
 
-## 系統功能對照
+## 8. 系統功能對照
 
 | 項目 | Mac（現在的做法） | Windows（預計做法） | 差在哪裡 |
 |---|---|---|---|
@@ -24,8 +187,8 @@
 | 點擊穿過貓 | `ignoresMouseEvents` | `WS_EX_LAYERED` ＋ `WS_EX_TRANSPARENT` | 效果相同 |
 | 永遠在最上層 | 視窗層級設在系統游標旁，高於選單、Dock 和全螢幕 app | `WS_EX_TOPMOST` | Windows 沒有「游標層」，別的最上層視窗可能蓋住貓。待測 |
 | 藏系統游標 | 私有功能 `SetsCursorInBackground` ＋ `CGDisplayHideCursor` | `MagShowSystemCursor(FALSE)`，Windows 8 以上 | Windows 是公開功能，比較穩。備案是 `SetSystemCursor` 換成空白游標 |
-| 程式異常結束後還原游標 | 系統自動還原，已實測強制結束也會 | 待測。用備案時要自己呼叫 `SPI_SETCURSORS` 還原 | **風險最高**：沒還原的話，使用者會看不到游標 |
-| 程式卡死時還原游標 | 背景計時器發現沒回應就結束自己（`DesktopGuard.swift`） | 同樣的做法，但結束前要先確認游標會還原 | Windows 若不會自動還原，要另外開一支小程式負責 |
+| 程式異常結束後還原游標 | 系統自動還原，已實測強制結束也會 | 微軟文件沒寫會不會自動還原，待測。一律另外開一支看守程式負責還原（見第 5 節） | **風險最高**：沒還原的話，使用者會看不到游標 |
+| 程式卡死時還原游標 | 背景計時器發現沒回應就結束自己（`DesktopGuard.swift`） | 看守程式發現沒回應就結束主程式，再還原游標 | Windows 多一支看守程式 |
 | 判斷游標形狀 | 讀出圖片，跟已知的圖比對 | `GetCursorInfo` 取得代號，跟系統游標比對 | Windows 較簡單。藏起來之後還讀不讀得到，待測 |
 | 判斷系統忙碌 | 彩色轉圈沒有代號，靠顏色特徵判斷 | 忙碌 `IDC_WAIT`、背景執行 `IDC_APPSTARTING` | Windows 較準 |
 | 滑鼠位置 | `NSEvent.mouseLocation`，原點在左下、y 往上 | `GetCursorPos`，原點在左上、y 往下 | y 要反過來，否則上下顛倒 |
@@ -36,34 +199,18 @@
 | 螢幕縮放 | 倍率通常是 1 或 2 | 125%、150% 等，每個螢幕可以不同；用 Per-Monitor V2 與 `WM_DPICHANGED` | 描邊粗細和視窗大小要跟著倍率重算 |
 | 鎖定、切換使用者 | 系統通知，加上每 0.5 秒查一次 | `WTSRegisterSessionNotification` | 效果相同 |
 | 常駐圖示 | 選單列 | 右下角系統匣 | 位置不同，功能相同 |
-| 設定存在哪裡 | `UserDefaults`（`local.catcursor`） | `%APPDATA%\CatCursor` 裡的設定檔 | 兩邊不會自動同步 |
-| 自己新增的貓 | `~/Library/Application Support/CatCursor/cats` | `%APPDATA%\CatCursor\cats` | 檔案格式相同，可以直接複製；`.meowcat` 也是同一種格式，兩邊可以互傳 |
-| 安裝檔 | `.app`，本機簽章，macOS 14 以上 | `.exe` 或安裝程式 | 給別人用時，兩邊沒有正式簽章都會跳出安全警告 |
+| 設定存在哪裡 | `UserDefaults`（`local.catcursor`） | `%APPDATA%\MeowCursor` 裡的設定檔 | 兩邊不會自動同步 |
+| 自己新增的貓 | `~/Library/Application Support/CatCursor/cats` | `%APPDATA%\MeowCursor\cats` | 檔案格式相同，可以直接複製；`.meowcat` 也是同一種格式，兩邊可以互傳 |
+| 下載檔 | zip 裡是 `.app`，沒有公證，第一次要到系統設定允許 | zip 裡是 `.exe`，不用安裝 | 兩邊沒有正式簽章都會跳出安全警告，README 要寫怎麼允許 |
 
-## Windows 上做不到或受限的情況
+## 9. Windows 上做不到或受限的情況
 
 - **系統管理員權限的確認畫面**：Windows 會切到獨立的安全桌面，別的程式畫不上去。這時要讓系統自己的游標正常出現。
 - **以系統管理員身分執行的視窗**：一般權限的程式會受限，貓可能被蓋住，或收不到滑鼠動作。待測。
 - **獨佔全螢幕的遊戲**：貓可能畫不上去。待測；偵測到時應該自動暫停並還原游標。
 - **觸控或手寫筆**：系統會自己把游標收起來（`CURSOR_SUPPRESSED`），貓也要跟著收起來。
 
-## 動工時的順序
-
-1. **先做小原型**，只驗證風險最高的四件事：藏得住游標、異常結束會還原、貓跟得上滑鼠、點擊穿得過去。不行就換做法，不先做完整版。
-2. 選程式語言。兩個方向：
-   - Swift for Windows：動作和行為的程式可以大量沿用，但 `simd` 要找替代，控制面板的選擇也少。
-   - C# 或 C++：Windows 的資源多，但動作和行為要整份改寫。
-3. 移植動作與行為。用同一組滑鼠輸入分別跑兩邊，比對每一格的動作和位置，確保貓的反應一樣。
-4. 移植畫法，同一個姿勢的圖兩邊並排對照毛色。
-5. 桌面整合、控制面板、安裝檔。
-6. 在真的 Windows 電腦上驗收。手感、藏游標和多螢幕，用虛擬機測不準。
-
-## 動工前要先決定
-
-- 有沒有 Windows 電腦可以測試、是 10 還是 11。這台 Mac 沒有 Windows 環境。
-- 要不要給別人用。要的話得處理簽章，否則 SmartScreen 會跳警告。
-
-## 參考資料
+## 10. 參考資料
 
 - 視窗：[Window Features](https://learn.microsoft.com/en-us/windows/win32/winmsg/window-features)、[Windows Composition Engine 的透明視窗](https://learn.microsoft.com/en-us/archive/msdn-magazine/2014/june/windows-with-c-high-performance-window-layering-using-the-windows-composition-engine)
 - 游標：[MagShowSystemCursor](https://learn.microsoft.com/en-us/windows/win32/api/magnification/nf-magnification-magshowsystemcursor)、[SetSystemCursor](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setsystemcursor)、[SystemParametersInfo](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-systemparametersinfoa)、[CURSORINFO](https://learn.microsoft.com/en-us/windows/win32/api/winuser/ns-winuser-cursorinfo)
@@ -74,3 +221,7 @@
 - 權限：[Security Considerations for Assistive Technologies](https://learn.microsoft.com/en-us/windows/win32/winauto/uiauto-securityoverview)、[UAC 設定](https://learn.microsoft.com/en-us/windows/security/application-security/application-control/user-account-control/settings-and-configuration)
 - 安全警告：[SmartScreen reputation](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation)
 - Swift 在 Windows 沒有 `simd`：[SR-9563](https://bugs.swift.org/browse/SR-9563)（動工時要再確認現況）
+- .NET：[安裝](https://learn.microsoft.com/en-us/dotnet/core/install/windows)、[支援期限](https://learn.microsoft.com/en-us/dotnet/core/releases-and-support)、[在 Mac 上編譯 Windows 專案](https://learn.microsoft.com/en-us/dotnet/core/tools/sdk-errors/netsdk1100)
+- 畫圖：[Vortice.Windows](https://github.com/amerkoleci/Vortice.Windows)（C# 呼叫 Direct3D、Direct2D、DirectComposition 的套件）
+- 打包：[WPF 不能縮減檔案（NETSDK1168）](https://learn.microsoft.com/en-us/dotnet/core/tools/sdk-errors/)、[GitHub Actions 計費](https://docs.github.com/en/actions/concepts/billing-and-usage)（公開 repo 的標準機器免費）
+- Windows 10：[終止支援](https://www.microsoft.com/en-us/windows/end-of-support)、[延伸安全性更新](https://www.microsoft.com/en-us/windows/extended-security-updates)

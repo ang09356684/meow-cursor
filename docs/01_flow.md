@@ -17,7 +17,7 @@
 | 控制面板 | `06_control_panel.md` |
 | 動作、行為、點擊標記與特效 | `07_motion.md` |
 | 桌面整合：藏游標、透明視窗、音量、打包 | `08_desktop.md` |
-| Mac 和 Windows 的系統差異 | `09_mac_windows.md` |
+| Windows 版要怎麼做、兩個系統的差異 | `09_mac_windows.md` |
 | 多語言 | `10_languages.md` |
 | 匯出與匯入貓咪 | `11_share_cats.md` |
 

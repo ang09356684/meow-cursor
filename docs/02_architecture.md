@@ -37,6 +37,7 @@
 - `Settings.swift`：設定與存檔。`ControlPanel.swift`：控制面板視窗與選單列。
 - `PanelView.swift` 面板版面、`PanelShape.swift` 調整體型分頁與一鍵體型、`PanelStage.swift` 預覽與貓臉、`PanelMotion.swift` 動作按鈕清單、`PanelControls.swift` 滑桿與開關、`PanelCraft.swift` 毛線與針織、`PanelTheme.swift` 顏色（由貓的設定檔算出）、`PanelIcon.swift` 圖示。
 - `scripts/check.sh`：自動檢查行為與極端體型。
+- `scripts/golden.sh`：產生 `windows/golden/`，給 Windows 版比對用。改了動作、骨架、毛色或畫法之後跑一次。
 - `scripts/build.sh`：打包成 `dist/Meow Cursor.app`，不安裝也不啟動。
 - `Marker.swift`：點擊點標記與毛線球。`Effects.swift`：愛心、Zzz、喵、星星、抖動線、載入點。
 - `Preview.swift`：`--preview <資料夾>` 輸出 8 方向圖與動作表。

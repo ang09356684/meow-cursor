@@ -154,12 +154,11 @@
 "welcome.menu" = "To change it later, click the cat face in the menu bar.";
 
 /* 匯出、匯入貓咪檔 */
-"share" = "Share";
-"share.hint" = "Save a file. Anyone who imports it gets the same cat.";
+"export.hint" = "Saves coat, markings and body shape in one file. Anyone who imports it gets the same cat.";
 "export" = "Export…";
 "export.named" = "Export %@";
 "import" = "Import…";
-"import.hint" = "Got a cat file from someone? Click Import, or drag it here.";
+"import.hint" = "Got a cat file from someone? Click Import at the bottom left, or drag it here.";
 "import.drop" = "Drop to add";
 "notice.export" = "Couldn’t export %@";
 "why.unreadable" = "the file couldn’t be opened";

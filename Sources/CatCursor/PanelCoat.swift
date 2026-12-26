@@ -108,7 +108,7 @@ struct CoatPage: View {
     @ObservedObject var settings: Settings
     /// 正在拖顏色滑桿；這時候主題色和小圖先不動
     @Binding var dragging: Bool
-    let turn: (PanelFacing) -> Void, rename: (String) -> Void, remove: () -> Void, export: () -> Void
+    let turn: (PanelFacing) -> Void, rename: (String) -> Void, remove: () -> Void
     var still = false
     /// 正在改哪個顏色
     @State var picked = "main"
@@ -126,7 +126,7 @@ struct CoatPage: View {
             if !cat.groups.isEmpty { seam; parts(now) }
             if mine {
                 Spacer(minLength: 0)
-                CatOwner(name: cat.name, removable: removable, still: still, rename: rename, remove: remove, export: export).id(cat.id)
+                CatOwner(name: cat.name, removable: removable, still: still, rename: rename, remove: remove).id(cat.id)
             }
         }
         .onChange(of: cat.id) { pen.flush() }
@@ -233,40 +233,31 @@ struct ToneEditor: View {
 struct CatOwner: View {
     let name: String, removable: Bool
     var still = false
-    let rename: (String) -> Void, remove: () -> Void, export: () -> Void
+    let rename: (String) -> Void, remove: () -> Void
     @State private var draft = ""
     @State var asking = false
     @Environment(\.panelTheme) private var theme
 
     var body: some View {
         let clean = CatLibrary.clean(draft, or: name), save = { rename(clean); draft = clean }, no = { asking = false }, ask = { asking = true }
-        VStack(spacing: 2) {
-            HStack(spacing: PanelGap.s) {
-                Text(tr("share")).font(PanelType.hand(16))
-                Text(tr("share.hint")).font(PanelType.note).foregroundStyle(Color(theme.soft)).lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
-                Button(tr("export"), action: export).buttonStyle(SeamStyle()).keyOperable(export).accessibilityLabel(tr("export.named", name))
-            }
-            .frame(height: 48)
-            HStack(spacing: PanelGap.s) {
-                if asking {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(tr("delete.ask", name)).font(PanelType.label)
-                        Text(tr("delete.note")).font(PanelType.note).foregroundStyle(Color(theme.soft))
-                    }
-                    Spacer(minLength: 0)
-                    Button(tr("cancel"), action: no).buttonStyle(SeamStyle()).keyOperable(no)
-                    Button(tr("delete"), action: remove).buttonStyle(SolidStyle()).keyOperable(remove).accessibilityLabel(tr("delete.named", name))
-                } else {
-                    Text(tr("name")).font(PanelType.hand(16))
-                    NameField(text: $draft, prompt: name, width: 160, still: still, submit: save)
-                    Button(tr("name.save"), action: save).buttonStyle(SeamStyle()).keyOperable(save).disabled(clean == name)
-                    Spacer(minLength: 0)
-                    if removable { Button(tr("delete.cat"), action: ask).buttonStyle(SeamStyle()).keyOperable(ask) }
+        HStack(spacing: PanelGap.s) {
+            if asking {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(tr("delete.ask", name)).font(PanelType.label)
+                    Text(tr("delete.note")).font(PanelType.note).foregroundStyle(Color(theme.soft))
                 }
+                Spacer(minLength: 0)
+                Button(tr("cancel"), action: no).buttonStyle(SeamStyle()).keyOperable(no)
+                Button(tr("delete"), action: remove).buttonStyle(SolidStyle()).keyOperable(remove).accessibilityLabel(tr("delete.named", name))
+            } else {
+                Text(tr("name")).font(PanelType.hand(16))
+                NameField(text: $draft, prompt: name, width: 160, still: still, submit: save)
+                Button(tr("name.save"), action: save).buttonStyle(SeamStyle()).keyOperable(save).disabled(clean == name)
+                Spacer(minLength: 0)
+                if removable { Button(tr("delete.cat"), action: ask).buttonStyle(SeamStyle()).keyOperable(ask) }
             }
-            .frame(height: 48).lineLimit(1)
         }
+        .frame(height: 48).lineLimit(1)
         .onAppear { draft = name }
     }
 }

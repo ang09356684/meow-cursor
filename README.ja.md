@@ -1,6 +1,6 @@
 [繁體中文](README.md) | [English](README.en.md) | **日本語**
 
-# ねこカーソル Meow Cursor
+# Meow Cursor
 
 Mac のマウスポインタが、動くねこになります。ねこは赤いレーザーの点を追いかけ、その点がクリックする位置です。
 

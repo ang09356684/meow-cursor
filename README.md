@@ -1,6 +1,6 @@
 **繁體中文** | [English](README.en.md) | [日本語](README.ja.md)
 
-# 貓滑鼠指標 Meow Cursor
+# Meow Cursor
 
 把 Mac 的滑鼠指標換成一隻會動的貓。牠追著一個紅色雷射點跑，雷射點就是你點擊的位置。
 

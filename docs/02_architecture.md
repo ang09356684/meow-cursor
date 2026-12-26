@@ -23,8 +23,10 @@
 - `Rig.swift`：姿勢 → 骨架點（脊椎 3、頭 1、腿 4×3、尾 8、耳 2×3），腿用兩節 IK；打包成 shader 的 uniform。
 - `Physique.swift`：體型參數（頭大小、腿長、胖瘦等 11 項倍率）與滑桿的名稱、範圍，做法見 `docs/04_rig.md`。
 - `Shader.swift`：SDF 光線行進；膠囊與球平滑融合成身體，畫花紋、臉、外框、陰影。
+- `L10n.swift`＋`locales/`：六種語言的介面文字，見 `10_languages.md`。
+- `cats/`：黑糖和粉圓，作者自己的貓。開發、測試和 app 圖示用，**不會打包進 app**。
 - `Coat.swift`＋`cats/*.json`：一隻貓的長相。`shapes` 是照片描下來的輪廓，載入時畫成每個部位一張貼圖（共 9 張）給 shader 取樣。
-- `CoatTemplates.swift`：快速新增用的 13 種基本毛色。`CatLibrary.swift`：貓的清單（內建＋使用者新增）與改毛色的資料，做法見 `05_base_coats.md`。
+- `CoatTemplates.swift`：快速新增用的 13 種基本毛色。`CatLibrary.swift`：貓的清單（使用者自己的）、第一次打開時先放的那隻、改毛色的資料，做法見 `05_base_coats.md`。
 - `PhotoCoat.swift`：照片 → `cats/<id>.json` 的工具（macOS Vision 去背與抓關節點，本機執行）。
 - `Renderer.swift`：Metal 上螢幕與離屏輸出。
 - `Desktop.swift`：桌面層主體（更新節奏、滑鼠輸入、畫貓與標記）。`DesktopCursor.swift` 藏游標與判斷形狀、`DesktopWindow.swift` 透明視窗、`DesktopVolume.swift` 音量監聽、`DesktopGuard.swift` 卡死保護。

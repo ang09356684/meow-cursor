@@ -104,7 +104,7 @@ final class Throttle: ObservableObject {
 
 struct CoatPage: View {
     /// 還沒套設定的貓
-    let cat: Coat, mine: Bool
+    let cat: Coat, mine: Bool, removable: Bool
     @ObservedObject var settings: Settings
     /// 正在拖顏色滑桿；這時候主題色和小圖先不動
     @Binding var dragging: Bool
@@ -126,7 +126,7 @@ struct CoatPage: View {
             if !cat.groups.isEmpty { seam; parts(now) }
             if mine {
                 Spacer(minLength: 0)
-                CatOwner(name: cat.name, still: still, rename: rename, remove: remove).id(cat.id)
+                CatOwner(name: cat.name, removable: removable, still: still, rename: rename, remove: remove).id(cat.id)
             }
         }
         .onChange(of: cat.id) { pen.flush() }
@@ -231,7 +231,7 @@ struct ToneEditor: View {
 
 /// 自己新增的貓：改名、刪除。刪除前先在原地問一次。
 struct CatOwner: View {
-    let name: String
+    let name: String, removable: Bool
     var still = false
     let rename: (String) -> Void, remove: () -> Void
     @State private var draft = ""
@@ -254,7 +254,7 @@ struct CatOwner: View {
                 NameField(text: $draft, prompt: name, width: 160, still: still, submit: save)
                 Button(tr("name.save"), action: save).buttonStyle(SeamStyle()).keyOperable(save).disabled(clean == name)
                 Spacer(minLength: 0)
-                Button(tr("delete.cat"), action: ask).buttonStyle(SeamStyle()).keyOperable(ask)
+                if removable { Button(tr("delete.cat"), action: ask).buttonStyle(SeamStyle()).keyOperable(ask) }
             }
         }
         .frame(height: 48).lineLimit(1)

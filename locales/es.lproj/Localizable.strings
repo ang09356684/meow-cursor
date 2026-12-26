@@ -147,6 +147,12 @@
 "on" = "Sí";
 "off" = "No";
 
+/* 第一次打開的引導 */
+"welcome" = "Crea tu primer gato";
+"welcome.hint" = "Elige el pelaje más parecido y ponle nombre. Será tu puntero.";
+"welcome.start" = "Empezar";
+"welcome.menu" = "Para cambiarlo después, haz clic en la cara del gato en la barra de menús.";
+
 /* 新增、改名、刪除 */
 "new.hint" = "Elige el pelaje más parecido. Podrás cambiar colores y marcas después.";
 "new.add" = "Añadir";

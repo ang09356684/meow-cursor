@@ -147,6 +147,12 @@
 "on" = "On";
 "off" = "Off";
 
+/* 第一次打開的引導 */
+"welcome" = "Make your first cat";
+"welcome.hint" = "Pick the closest coat and give it a name. It becomes your pointer.";
+"welcome.start" = "Start";
+"welcome.menu" = "To change it later, click the cat face in the menu bar.";
+
 /* 新增、改名、刪除 */
 "new.hint" = "Pick the closest coat. You can change colors and markings later.";
 "new.add" = "Add";

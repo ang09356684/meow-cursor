@@ -53,7 +53,7 @@ struct PanelView: View {
         .onChange(of: settings.catID) { draft = nil; drag.wrappedValue = false; stage.coat = shown; stage.play(.meow) }
         .onChange(of: settings.physiques) { stage.coat = shown }
         .onChange(of: settings.coatEdits) { stage.coat = shown }
-        .onChange(of: draft?.template) { stage.coat = shown; if draft == nil { art.renderer.forgetCoats() } }
+        .onChange(of: draft?.template) { stage.coat = shown; if draft == nil { library.endWelcome(); art.renderer.forgetCoats() } }
         .onChange(of: cats.map(\.id)) { art.keep(Set(cats.map(\.id))) }
         .onChange(of: settings.paused) { stage.asleep = settings.paused }
     }
@@ -186,7 +186,7 @@ struct PanelView: View {
                 case .actions: actions
                 case .shape: ShapePage(cat: cat, art: art, settings: settings, dragging: drag).padding(.top, PanelGap.s)
                 case .coat:
-                    CoatPage(cat: cat, mine: library.isMine(cat.id), settings: settings, dragging: drag, turn: stage.turn(to:), rename: rename, remove: remove, still: still)
+                    CoatPage(cat: cat, mine: library.isMine(cat.id), removable: library.canRemove(cat.id), settings: settings, dragging: drag, turn: stage.turn(to:), rename: rename, remove: remove, still: still)
                         .padding(.top, PanelGap.xs)
                 }
             }
@@ -205,23 +205,24 @@ struct PanelView: View {
     // MARK: 新增、改名、刪除
 
     private var adding: some View {
-        let cancel = { draft = nil; notice = nil }
+        let cancel = { draft = nil; notice = nil }, first = library.starter != nil
         return VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text(tr("cat.add")).font(PanelType.title).frame(height: 44).accessibilityAddTraits(.isHeader)
+                Text(tr(first ? "welcome" : "cat.add")).font(PanelType.title).frame(height: 44).accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 0)
-                Button(tr("cancel"), action: cancel).buttonStyle(SeamStyle()).keyOperable(cancel)
+                if first { languageButton } else { Button(tr("cancel"), action: cancel).buttonStyle(SeamStyle()).keyOperable(cancel) }
             }
-            Text(tr("new.hint")).font(PanelType.note).foregroundStyle(Color(theme.soft)).padding(.top, 2)
-            NewCatPage(draft: Binding { draft ?? CatDraft() } set: { if draft != nil { draft = $0 } }, art: art, still: still, add: add).padding(.top, PanelGap.s)
+            Text(tr(first ? "welcome.hint" : "new.hint")).font(PanelType.note).foregroundStyle(Color(theme.soft)).padding(.top, 2)
+            NewCatPage(draft: Binding { draft ?? CatDraft() } set: { if draft != nil { draft = $0 } }, art: art, still: still, first: first, add: add).padding(.top, PanelGap.s)
         }
         .onExitCommand(perform: cancel)
     }
     private func add() {
         guard let d = draft else { return }
         do {
-            let c = try library.add(d.coat, name: d.name)
-            notice = nil; draft = nil; page = .coat; settings.catID = c.id
+            // 第一隻做好先去玩動作；之後新增的多半要接著調毛色
+            let first = library.starter != nil, c = try first ? library.adopt(d.coat, name: d.name) : library.add(d.coat, name: d.name)
+            notice = nil; draft = nil; page = first ? .actions : .coat; settings.catID = c.id
         } catch { notice = PanelNotice.text(tr("notice.add", d.title), error) }
     }
     private func rename(_ name: String) {

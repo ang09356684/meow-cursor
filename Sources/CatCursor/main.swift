@@ -9,8 +9,9 @@ if let id = arg("--new-cat") {
     exit(PhotoCoat.run(id: id, name: arg("--name") ?? id, photos: arg("--photos") ?? ".", outDir: arg("--out") ?? "cats"))
 }
 if let l = arg("--lang") { L10n.choice = Language(rawValue: l) }   // 截圖用，不寫就跟系統
-let cats = Coat.loadAll()
-guard !cats.isEmpty else { print("找不到 cats/*.json"); exit(1) }
+guard L10n.folder != nil else { print("找不到翻譯檔 locales/"); exit(1) }
+// 發佈的 app 不附貓，這裡是空的；下面的出圖工具沒指定貓時用三花
+let given = Coat.loadAll(), cats = given.isEmpty ? [CatLibrary.firstPick] : given
 let renderer: Renderer
 do { renderer = try Renderer() } catch { print("Metal 初始化失敗：\(error)"); exit(1) }
 if let dir = arg("--preview") {
@@ -46,6 +47,6 @@ if let path = arg("--panel-shot") {
 }
 let app = NSApplication.shared
 app.setActivationPolicy(.accessory)
-let controller = AppController(cats: cats, renderer: renderer)
+let controller = AppController(cats: given, renderer: renderer)
 app.delegate = controller
 app.run()

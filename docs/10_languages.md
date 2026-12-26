@@ -1,5 +1,7 @@
 # 多語言
 
+![英文介面](images/panel-english.png)
+
 介面支援六種語言：繁體中文、English、日本語、ไทย、한국어、Español。預設跟著系統，使用者可以隨時換，不用重開。
 
 ## 翻譯放在哪裡
@@ -51,7 +53,7 @@ locales/<語言>.lproj/InfoPlist.strings     Finder 與系統設定裡的 app �
 scripts/check/panel.sh language
 ```
 
-會查：六個檔案的鍵和 `%@` 數量一致、程式用到的鍵都有、沒有用不到的鍵、介面程式沒有寫死的中文、每種語言每一頁都沒有漏翻或把版面擠歪、選單和視窗跟著換、設定記得住。「喵！」對話框會不會超出畫布在 `scripts/check.sh` 的 `react`。
+會查：六個檔案的鍵和 `%@` 數量一致、程式用到的鍵都有、沒有用不到的鍵、介面程式沒有寫死的中文、每種語言每一頁都沒有漏翻或把版面擠歪、選單和視窗跟著換、設定記得住。「喵！」對話框會不會超出畫布在 `scripts/check.sh` 的 `react`。打包好的 app 會跟著系統語言，用 `-AppleLanguages "(ja-JP)"` 逐一試過六種，法文會退回英文。
 
 看畫面：`.build/release/CatCursor --cats cats --lang es --panel-shot preview/es/p.png`。
 

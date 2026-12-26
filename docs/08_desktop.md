@@ -87,7 +87,7 @@
 ## 2. 從啟動到結束
 
 1. `main.swift`：讀貓的設定檔、建立 Metal，設成 `.accessory`，交給 `AppController`。
-2. `AppController.apply()`：把設定交給桌面層和 `Brain`。沒有暫停就呼叫 `desktop.start()`。之後設定一變就再跑一次。第一次啟動會打開面板。
+2. `AppController.apply()`：把設定交給桌面層和 `Brain`。沒有暫停就呼叫 `desktop.start()`。之後設定一變就再跑一次。第一次啟動或還沒有貓時會打開面板。
 3. `start()`：建兩個視窗、掛音量與滾輪監聽、訂閱系統通知、開每 0.5 秒的檢查。
 4. `resume()`：**先把貓畫到定位，再藏游標**，中間不會兩個都看不到。
 5. `step()`，每次更新：讀游標形狀 → 讀輸入 → `brain.update` → 移動並重畫貓 → 移動標記 → 決定要不要換節奏。
@@ -115,15 +115,15 @@
 
 設定存在 `UserDefaults`，打包版的檔案是 `~/Library/Preferences/local.catcursor.plist`。讀到壞值就用預設。
 
-- `catID` 哪隻貓（`heitang`）、`scale` 大小（58，範圍 36–110，1 單位幾 pt）、`marker` 標記（`laser`；另有 `paw`、`none`）。
+- `catID` 哪隻貓（空的就是第一隻）、`language` 介面語言（沒有就是跟系統）、`scale` 大小（58，範圍 36–110，1 單位幾 pt）、`marker` 標記（`laser`；另有 `paw`、`none`）。
 - `effects` 特效（開）、`rest` 休息動作（開）、`paused` 暫停（關）、`launchedOnce` 是否啟動過（寫在 `App.swift`）。
 - `physiques`、`coatEdits`：每隻貓調過的體型、毛色，存成 JSON。
-- 使用者新增的貓另存在 `~/Library/Application Support/CatCursor/cats/`。
+- 使用者的貓都存在 `~/Library/Application Support/CatCursor/cats/`。
 
-`scripts/build.sh` 產生 `dist/CatCursor.app`：編譯 → 組裝（執行檔、`cats/*.json`、Info.plist）→ 產生圖示 → 簽章 → 確認讀得到自己的貓。全部成功才換掉舊的。
+`scripts/build.sh` 產生 `dist/CatCursor.app`：編譯 → 組裝（執行檔、`locales/*.lproj`、Info.plist）→ 產生圖示 → 簽章 → 離開專案資料夾跑一次，確認畫得出引導頁。`cats/` 不會放進去，作者自己的貓不隨 app 發佈。全部成功才換掉舊的。
 
 - 識別碼 `local.catcursor`，最低 macOS 14.0，只有這台電腦的架構（arm64）。沒有「開機自動啟動」。
-- 簽章是 ad-hoc，沒有公證。拿到別台 Mac 預期會被擋，沒試過。
+- 簽章是 ad-hoc，沒有公證。拿到別台 Mac 預期會被擋，沒試過。**要公開給別人用之前得先解決**：加入 Apple Developer Program 做簽章和公證，並決定要不要支援 Intel Mac。
 - **重新打包不會更新正在跑的那一份**，要從選單列結束再打開。
 
 ## 5. 怎麼檢查

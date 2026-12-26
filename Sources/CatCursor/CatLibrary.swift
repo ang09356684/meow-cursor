@@ -38,12 +38,17 @@ extension Coat {
     var look: Look { Look(colors: colors, hidden: (hidden ?? []).sorted()) }
 }
 
-/// 所有的貓：內建的（跟著 app，不能刪）加上使用者新增的（存在使用者資料夾，重新打包不會不見）。
+/// 所有的貓：使用者自己的（存在使用者資料夾，重新打包不會不見），加上用 --cats 指定的（開發用，不能改名和刪除）。
+/// 發佈的 app 不附任何貓，第一次打開時先放一隻，讓使用者馬上有指標貓可以用，再引導他做自己的。
 final class CatLibrary: ObservableObject {
     static let userFolder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?.appendingPathComponent("CatCursor/cats")
     static let nameLimit = 16
 
+    /// 永遠至少有一隻
     @Published private(set) var cats: [Coat]
+    /// 這次打開時先放的那隻的 id；使用者挑好第一隻或離開引導之後是 nil
+    private(set) var starter: String?
+    static var firstPick: Coat { CoatTemplates.all.first { $0.id == "calico" }! }
     private let builtIn: Set<String>, folder: URL?
 
     /// folder 是 nil 時只放在記憶體（截圖與測試用）
@@ -51,24 +56,38 @@ final class CatLibrary: ObservableObject {
         self.builtIn = Set(builtIn.map(\.id)); self.folder = folder
         let mine = (folder.map(Coat.load(from:)) ?? []).filter { c in !builtIn.contains { $0.id == c.id } }
         cats = builtIn + mine
+        guard cats.isEmpty else { return }
+        let c = made(CatLibrary.firstPick, name: "")
+        cats = [c]; starter = c.id; try? save(c)   // 存不進去也照樣能用，下次再放一隻
     }
     func isMine(_ id: String) -> Bool { !builtIn.contains(id) }
     subscript(id: String) -> Coat? { cats.first { $0.id == id } }
 
     /// 用基本毛色新增一隻，回傳新的貓。沒取名字就用毛色的名稱
     func add(_ template: Coat, name: String) throws -> Coat {
+        let c = made(template, name: name); try save(c); cats.append(c); return c
+    }
+    private func made(_ template: Coat, name: String) -> Coat {
         var c = template
         c.id = "my-" + UUID().uuidString.prefix(8).lowercased(); c.name = CatLibrary.clean(name, or: template.kind)
-        c.order = (cats.compactMap(\.order).max() ?? 0) + 1
-        try save(c); cats.append(c); return c
+        c.order = (cats.compactMap(\.order).max() ?? 0) + 1; return c
     }
+    /// 引導裡挑好第一隻：直接換掉先放的那隻，不會多出一隻
+    func adopt(_ template: Coat, name: String) throws -> Coat {
+        guard let i = cats.firstIndex(where: { $0.id == starter }) else { return try add(template, name: name) }
+        var c = made(template, name: name); c.id = cats[i].id; c.order = cats[i].order
+        try save(c); cats[i] = c; starter = nil; return c
+    }
+    func endWelcome() { starter = nil }
     func rename(_ id: String, to name: String) throws {
         guard isMine(id), let i = cats.firstIndex(where: { $0.id == id }) else { return }
         var c = cats[i]; c.name = CatLibrary.clean(name, or: c.name); try save(c); cats[i] = c
     }
+    /// 只剩一隻就不能刪，指標不能沒有貓
+    func canRemove(_ id: String) -> Bool { isMine(id) && cats.count > 1 }
     /// 設定檔移到垃圾桶，還救得回來
     func remove(_ id: String) throws {
-        guard isMine(id), let i = cats.firstIndex(where: { $0.id == id }) else { return }
+        guard canRemove(id), let i = cats.firstIndex(where: { $0.id == id }) else { return }
         if let f = file(id), FileManager.default.fileExists(atPath: f.path) { try FileManager.default.trashItem(at: f, resultingItemURL: nil) }
         cats.remove(at: i)
     }

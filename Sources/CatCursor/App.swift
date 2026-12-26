@@ -16,7 +16,7 @@ final class AppController: NSObject, NSApplicationDelegate {
         // 用 DispatchQueue：RunLoop.main 在開選單、拖曳控制項時會延後
         library.objectWillChange.receive(on: DispatchQueue.main).sink { [weak self] in self?.apply() }.store(in: &bag)
         settings.objectWillChange.receive(on: DispatchQueue.main).sink { [weak self] in self?.apply() }.store(in: &bag)
-        if !UserDefaults.standard.bool(forKey: "launchedOnce") {
+        if library.starter != nil || !UserDefaults.standard.bool(forKey: "launchedOnce") {
             UserDefaults.standard.set(true, forKey: "launchedOnce"); panel.show()
         }
     }

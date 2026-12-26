@@ -61,9 +61,11 @@ final class ControlPanel: NSObject, NSWindowDelegate, NSMenuDelegate {
 
     func show() {
         if window == nil {
-            let stage = PanelStage(coat: settings.dressed(cat)), input = PanelInput()
+            // 第一次打開直接進引導，先幫他選好一種
+            let first = library.starter.map { _ in CatDraft(template: CatLibrary.firstPick.id) }
+            let stage = PanelStage(coat: first?.coat.borrowed("panel-draft") ?? settings.dressed(cat)), input = PanelInput()
             stage.asleep = settings.paused
-            let view = PanelView(library: library, art: PanelArt(renderer: renderer), settings: settings, stage: stage, play: play).environmentObject(input)
+            let view = PanelView(library: library, art: PanelArt(renderer: renderer), settings: settings, stage: stage, play: play, draft: first).environmentObject(input)
             let w = NSWindow(contentRect: CGRect(origin: .zero, size: PanelView.size), styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView],
                              backing: .buffered, defer: false)
             w.title = tr("app.name"); w.titleVisibility = .hidden; w.titlebarAppearsTransparent = true
@@ -136,7 +138,7 @@ final class ControlPanel: NSObject, NSWindowDelegate, NSMenuDelegate {
 
     /// 把面板畫成 PNG，不開視窗。path 是 a/b.png 時輸出：
     /// a/b-<貓>.png 與 -dark（動作頁）、第一隻的 -shape 與第二隻的 -shape-dark（體型頁）、第一隻的 -coat 與 -coat-dark（毛色頁）、
-    /// a/b-new.png 與 -dark（選毛色）、a/b-calico-coat.png 與 -dark（新增的三花，改過顏色並關掉一塊）。
+    /// a/b-new.png 與 -dark（選毛色）、a/b-welcome.png 與 -dark（第一次打開的引導）、a/b-calico-coat.png 與 -dark（新增的三花，改過顏色並關掉一塊）。
     /// path 以 .iconset 結尾時改成輸出 app 圖示（scripts/build.sh 用）。
     static func snapshot(cats: [Coat], renderer: Renderer, to path: String) {
         _ = NSApplication.shared
@@ -157,7 +159,12 @@ final class ControlPanel: NSObject, NSWindowDelegate, NSMenuDelegate {
             save(second, .shape, "\(second.id)-shape", dark: true) { $0.reshape(second, PanelPreset.all[1].physique(on: second.homePhysique)) }
             for dark in [false, true] { save(first, .coat, "\(first.id)-coat", dark: dark) }
             for dark in [false, true] { save(first, .actions, "new", dark: dark, draft: CatDraft(template: "calico")) }
-            guard let t = CoatTemplates.all.first(where: { $0.id == "calico" }), let calico = try? library.add(t, name: "麻糬") else { return }
+            let new = CatLibrary(builtIn: [], folder: nil), s = Settings(store: nil), pick = CatDraft(template: CatLibrary.firstPick.id)
+            for dark in [false, true] {
+                let out = "\(stem)-welcome\(dark ? "-dark" : "").png"
+                if let im = image(library: new, art: art, settings: s, stage: PanelStage(coat: pick.coat.borrowed("panel-draft")), dark: dark, draft: pick) { Preview.write(im, out); print(out) }
+            }
+            guard let calico = try? library.add(CatLibrary.firstPick, name: "麻糬") else { return }
             for dark in [false, true] {
                 save(calico, .coat, "calico-coat", dark: dark) { $0.paint(calico, "orange", "#B4682B"); $0.flip(calico, calico.groups[0]) }
             }

@@ -14,9 +14,9 @@ BIN="$(swift build -c release --package-path "$ROOT" --show-bin-path)/CatCursor"
 
 echo "2/5 組裝"
 NEW="$WORK/CatCursor.app"
-mkdir -p "$NEW/Contents/MacOS" "$NEW/Contents/Resources/cats"
+mkdir -p "$NEW/Contents/MacOS" "$NEW/Contents/Resources"
 cp "$BIN" "$NEW/Contents/MacOS/CatCursor"
-cp "$ROOT"/cats/*.json "$NEW/Contents/Resources/cats/"
+# 不附任何貓：cats/ 裡的是作者自己的貓，使用者第一次打開會做自己的
 cp -R "$ROOT"/locales/*.lproj "$NEW/Contents/Resources/"
 cat > "$NEW/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -53,12 +53,10 @@ xattr -cr "$NEW"
 codesign --force --sign - "$NEW"
 codesign --verify --strict "$NEW"
 
-echo "5/5 檢查 bundle 讀得到自己的貓"
+echo "5/5 檢查 bundle 不靠專案資料夾也能用"
 (cd / && "$NEW/Contents/MacOS/CatCursor" --panel-shot "$WORK/check/panel.png" >/dev/null)
-for f in "$ROOT"/cats/*.json; do
-	id="$(plutil -extract id raw -o - "$f")"
-	[ -s "$WORK/check/panel-$id.png" ] || { echo "bundle 裡找不到 $id" >&2; exit 1; }
-done
+[ -s "$WORK/check/panel-welcome.png" ] || { echo "bundle 畫不出引導頁" >&2; exit 1; }
+[ ! -e "$NEW/Contents/Resources/cats" ] || { echo "bundle 裡不該有貓" >&2; exit 1; }
 
 # 全部成功才換掉舊的
 mkdir -p "$ROOT/dist"

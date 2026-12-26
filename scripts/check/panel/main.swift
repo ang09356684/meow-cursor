@@ -21,6 +21,7 @@ MainActor.assumeIsolated {
     case "fit": framing()
     case "play": playback()
     case "language": languages()
+    case "welcome": firstCat()
     default: ok(false, "沒有這個項目：\(CommandLine.arguments[3])")
     }
 }

@@ -301,7 +301,8 @@ final class PanelStage: ObservableObject {
 
 /// 即時預覽：球在後、貓在中間、特效在前。看不到時完全停下來。
 final class CatStageView: NSView {
-    private let renderer: Renderer, stage: PanelStage
+    private let renderer: Renderer
+    let stage: PanelStage
     private let ballLayer = CALayer(), catLayer = CAMetalLayer(), fxLayer = PanelFXLayer()
     private var link: CADisplayLink?, last: CFTimeInterval = 0, watching: [NSObjectProtocol] = [], lastDrag: TimeInterval = 0
     var effectsOn = true

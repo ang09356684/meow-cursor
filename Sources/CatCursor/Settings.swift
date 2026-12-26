@@ -12,7 +12,8 @@ final class Settings: ObservableObject {
     /// nil 表示不存檔（截圖與測試用）
     private let store: UserDefaults?
 
-    @Published var catID = "heitang" { didSet { store?.set(catID, forKey: Key.catID) } }
+    /// 選中的貓；空的或找不到就用第一隻
+    @Published var catID = "" { didSet { store?.set(catID, forKey: Key.catID) } }
     /// 1 單位等於幾 pt
     @Published var scale: Double = Settings.defaultScale {
         didSet {

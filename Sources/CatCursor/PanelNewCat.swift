@@ -14,6 +14,8 @@ struct NewCatPage: View {
     @Binding var draft: CatDraft
     let art: PanelArt
     var still = false
+    /// 第一次打開的引導
+    var first = false
     let add: () -> Void
     /// 縮圖一張一張畫，畫好一張就更新一次
     @State private var drawn = 0
@@ -39,7 +41,12 @@ struct NewCatPage: View {
                 Text(tr("name")).font(PanelType.hand(16))
                 NameField(text: $draft.name, prompt: draft.coat.kind, still: still, submit: add)
                 Spacer(minLength: 0)
-                Button(action: add) { Text(tr("new.add")) }.buttonStyle(SolidStyle()).keyOperable(add).accessibilityLabel(tr("new.add.named", draft.title))
+                Button(action: add) { Text(tr(first ? "welcome.start" : "new.add")) }.buttonStyle(SolidStyle()).keyOperable(add).accessibilityLabel(tr("new.add.named", draft.title))
+            }
+            if first {
+                // 這個 app 沒有 Dock 圖示，一開始就要講清楚之後從哪裡回來
+                HStack(spacing: 6) { Image(systemName: "menubar.arrow.up.rectangle"); Text(tr("welcome.menu")) }
+                    .font(PanelType.note).foregroundStyle(Color(theme.soft)).padding(.top, PanelGap.m)
             }
         }
         .task {

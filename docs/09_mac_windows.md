@@ -2,7 +2,7 @@
 
 這份是給**在 Windows 電腦上接手的 Claude** 看的，只有這個 repo 也能開始做。
 
-**現況：只有 Mac 版，Windows 版還沒動工，從第 4 節的第 1 步開始。** Windows 的部分依微軟文件整理，都沒有實測；標「待測」的要在第 1 步確認。
+**現況：看第 4 節的進度表。** 執行方法在第 5 節。Windows 的部分依微軟文件整理，實測過的寫在第 4 節的測試紀錄；標「待測」的還沒確認。
 
 最短的說法：貓的長相和動作照搬算法，視窗、游標和控制面板重做。先做一個只有貓、沒有面板的小程式，確認游標不會不見，才做完整版。
 
@@ -68,7 +68,8 @@ windows/
   MeowCursor/          主程式：貓、面板、系統匣
   MeowCursor.Guard/    看守程式：主程式不見或卡死時還原游標
   MeowCursor.Core/     動作、骨架、毛色、貓咪檔，不碰 Windows 的功能
-  MeowCursor.Tests/    跟 Mac 版比對
+  MeowCursor.Tests/    單元測試；第 2 步起也跟 Mac 版比對
+  check-guard.ps1      用真的程式檢查看守程式
   golden/              Mac 版的標準答案，已經有了
 ```
 
@@ -83,7 +84,7 @@ windows/
 
 | 步驟 | 做什麼 | 對照 Mac 版的檔案 | 怎樣算完成 | 進度 |
 |---|---|---|---|---|
-| 1. 原型 | 一隻跟著滑鼠的貓，可以只是一張圖。沒有面板和動作 | `Desktop*.swift` | 第 5 節的清單由使用者試過，4 到 8 全部通過 | 還沒開始 |
+| 1. 原型 | 一隻跟著滑鼠的貓，可以只是一張圖。沒有面板和動作 | `Desktop*.swift` | 第 5 節的清單由使用者試過，4 到 8 全部通過 | 2026-12-26 完成。使用者委託 Claude 自己驗證：4 到 8 和 11 在真的藏住游標時自動測過。真的 UAC 和鎖定畫面還沒人試，見測試紀錄 |
 | 2. 動作 | 搬行為、動作、骨架、體型 | `Contracts`、`Brain`、`Animations`、`Pose`、`Rig`、`Physique`，見 [04_rig.md](04_rig.md)、[07_motion.md](07_motion.md) | 同一段滑鼠輸入，結果跟 Mac 版相同（第 6 節） | 還沒開始 |
 | 3. 畫法 | 貓、花紋貼圖、點擊標記、特效。Metal 改寫成 HLSL | `Shader`、`Renderer`、`Coat`、`CoatTemplates`、`Marker`、`Effects`，見 [05_base_coats.md](05_base_coats.md) | 13 種毛色和黑糖、粉圓，跟 Mac 版的圖並排看不出差別 | 還沒開始 |
 | 4. 桌面整合 | 把 2、3 接到原型上：按鍵、滾輪、音量鍵、忙碌、多螢幕、縮放、鎖定、省電 | `Desktop*.swift`，見 [08_desktop.md](08_desktop.md) | 15 種動作在真的電腦上都觸發得到 | 還沒開始 |
@@ -94,7 +95,15 @@ windows/
 
 | 日期 | 電腦（Windows 版本、處理器、螢幕、縮放） | 測了什麼 | 結果 |
 |---|---|---|---|
-| | | | |
+| 2026-12-26 | A：Windows 11 家用版 26H2（26300）、x64、兩個 2560×1440 144Hz、都是 125% | Claude 用腳本測，**沒有藏游標**：視窗不搶焦點、`WindowFromPoint` 穿過貓、貓和紅點的位置 | 通過 |
+| 2026-12-26 | A | `windows/check-guard.ps1`，**沒有藏游標**，只確認看守程式有執行還原：主程式被強制結束、主程式卡死、看守程式被強制結束、快速鍵（直接送訊息，沒有真的按鍵盤）、重複打開、正常結束 | 全部通過。強制結束後 0.05 秒還原，卡死約 5 秒後還原，看守程式 0.1 秒內重開 |
+| 2026-12-26 | A | 使用者移動滑鼠時，Claude 用腳本量 20 秒紅點和滑鼠的距離，**沒有藏游標** | 95% 以上的時間是 0 像素，最多 38 像素。手感和清單第 2 項還沒由使用者確認 |
+| 2026-12-26 | A | **真的藏住游標**，用桌面複製（Desktop Duplication）讀「Windows 有沒有在畫游標」：清單 4、5、6、7 | 通過。正常結束 0.1 秒、強制結束 0.03 秒、卡死 5.1 秒後游標回來；看守程式被結束時游標先回來，0.1 秒後換新的看守程式再藏 |
+| 2026-12-26 | A | 同上：兩支程式同時被強制結束，沒有任何程式幫忙 | **Windows 自己把游標還原了**。所以看守程式主要是防卡死 |
+| 2026-12-26 | A | 同上：清單 8。用 `SwitchDesktop` 切到另一個桌面代替 UAC（機制相同，但不是真的 UAC） | 那個桌面上 0.05 秒內有游標，切回來後再藏起來 |
+| 2026-12-26 | A | 同上：清單 11，只試開始功能表 | 貓會被蓋住，這時系統游標會出現；離開後再藏起來 |
+| 2026-12-26 | A | 同上：7 種游標形狀（箭頭、文字、左右、上下、手指、十字、忙碌） | 藏起來後 `GetCursorInfo` 仍讀得到形狀。文字、縮放、十字只畫原本的形狀，不畫紅點 |
+| 2026-12-26 | A | 閒置用量（發佈版） | 主程式單核約 0.4%、79 MB；看守程式約 0.1%、24 MB |
 
 ## 5. 第 1 步：原型
 
@@ -104,9 +113,24 @@ windows/
 - 藏住系統游標。先試 `MagShowSystemCursor(FALSE)`（要先呼叫 `MagInitialize`）；藏不住，或看守程式沒辦法幫忙還原，才改用 `SetSystemCursor` 換成空白游標。
 - 系統匣圖示，可以暫停和結束。
 
+### 怎麼執行
+
+```
+cd windows
+dotnet test --project MeowCursor.Tests -p:Platform=x64
+dotnet build MeowCursor -c Release -p:Platform=x64
+powershell -ExecutionPolicy Bypass -File check-guard.ps1 -Configuration Release
+MeowCursor\bin\x64\Release\net10.0-windows\MeowCursor.exe
+```
+
+- 打開後**不會藏游標**，只有貓和紅點跟著滑鼠。藏游標、卡住的測試都在「Meow Cursor 測試」視窗裡，關掉後可以從系統匣圖示再打開。
+- 游標不見又沒有程式在跑時，執行同一個資料夾的 `MeowCursor.Guard.exe --restore`。
+- `check-guard.ps1` 約 8 秒，不會藏游標。改了 `Safety/`、`Desktop/` 或看守程式就要重跑，跑之前先結束 Meow Cursor。
+- 紀錄在執行檔旁邊的 `logs/`：貓和游標每次切換的原因、`CURSORINFO` 的數值、看守程式做了什麼。
+
 ### 保護措施：第一版就要有
 
-微軟的文件沒有寫程式當掉後游標會不會自己回來，所以當作不會，四層都做：
+微軟的文件沒有寫程式當掉後游標會不會自己回來。實測 Windows 11 會，但不能依賴沒寫的行為，所以四層都做：
 
 1. **看守程式**：主程式藏游標之前先開它，確認它在跑才藏。它每秒確認主程式有回應；主程式不見了，或連續 5 秒沒回應，就結束主程式並還原游標。
 2. **緊急快速鍵** `Ctrl+Alt+Shift+M`：由看守程式接收，主程式卡死時也有用。按下就結束主程式並還原游標。
@@ -185,11 +209,11 @@ Claude 看不到游標，也感覺不到手感，所以**由使用者操作、�
 |---|---|---|---|
 | 透明視窗 | 無邊框 `NSPanel` ＋ Metal 圖層 | Win32 視窗 ＋ DirectComposition，畫布用 `CreateSwapChainForComposition` | 兩邊都能做半透明邊緣 |
 | 點擊穿過貓 | `ignoresMouseEvents` | `WS_EX_LAYERED` ＋ `WS_EX_TRANSPARENT` | 效果相同 |
-| 永遠在最上層 | 視窗層級設在系統游標旁，高於選單、Dock 和全螢幕 app | `WS_EX_TOPMOST` | Windows 沒有「游標層」，別的最上層視窗可能蓋住貓。待測 |
+| 永遠在最上層 | 視窗層級設在系統游標旁，高於選單、Dock 和全螢幕 app | `WS_EX_TOPMOST` | Windows 沒有「游標層」。選單和提示用重新置頂解決；開始功能表、通知中心在更高的一層（`GetWindowBand`），蓋住時改顯示系統游標 |
 | 藏系統游標 | 私有功能 `SetsCursorInBackground` ＋ `CGDisplayHideCursor` | `MagShowSystemCursor(FALSE)`，Windows 8 以上 | Windows 是公開功能，比較穩。備案是 `SetSystemCursor` 換成空白游標 |
-| 程式異常結束後還原游標 | 系統自動還原，已實測強制結束也會 | 微軟文件沒寫會不會自動還原，待測。一律另外開一支看守程式負責還原（見第 5 節） | **風險最高**：沒還原的話，使用者會看不到游標 |
+| 程式異常結束後還原游標 | 系統自動還原，已實測強制結束也會 | 實測 Windows 11 會自動還原，微軟文件沒寫，所以還是另外開一支看守程式負責還原（見第 5 節） | 效果相同。Windows 10 還沒測 |
 | 程式卡死時還原游標 | 背景計時器發現沒回應就結束自己（`DesktopGuard.swift`） | 看守程式發現沒回應就結束主程式，再還原游標 | Windows 多一支看守程式 |
-| 判斷游標形狀 | 讀出圖片，跟已知的圖比對 | `GetCursorInfo` 取得代號，跟系統游標比對 | Windows 較簡單。藏起來之後還讀不讀得到，待測 |
+| 判斷游標形狀 | 讀出圖片，跟已知的圖比對 | `GetCursorInfo` 取得代號，跟系統游標比對 | Windows 較簡單。實測藏起來之後仍讀得到 |
 | 判斷系統忙碌 | 彩色轉圈沒有代號，靠顏色特徵判斷 | 忙碌 `IDC_WAIT`、背景執行 `IDC_APPSTARTING` | Windows 較準 |
 | 滑鼠位置 | `NSEvent.mouseLocation`，原點在左下、y 往上 | `GetCursorPos`，原點在左上、y 往下 | y 要反過來，否則上下顛倒 |
 | 滑鼠按鍵 | 輪詢，加上系統的按鍵計數補漏 | Raw Input（`RIDEV_INPUTSINK`，在背景也收得到） | 不用 `WH_MOUSE_LL`：處理太慢會被系統悄悄移除，程式不會知道 |

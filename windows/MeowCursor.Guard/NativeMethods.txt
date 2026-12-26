@@ -1,0 +1,15 @@
+MagInitialize
+MagShowSystemCursor
+SystemParametersInfo
+OpenProcess
+TerminateProcess
+WaitForSingleObject
+RegisterHotKey
+UnregisterHotKey
+MsgWaitForMultipleObjects
+PeekMessage
+SendMessageTimeout
+PostMessage
+GetWindowThreadProcessId
+WM_HOTKEY
+WAIT_EVENT

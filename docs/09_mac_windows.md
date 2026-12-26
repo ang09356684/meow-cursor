@@ -87,7 +87,7 @@ windows/
 | 2. 動作 | 搬行為、動作、骨架、體型 | `Contracts`、`Brain`、`Animations`、`Pose`、`Rig`、`Physique`，見 [04_rig.md](04_rig.md)、[07_motion.md](07_motion.md) | 同一段滑鼠輸入，結果跟 Mac 版相同（第 6 節） | 還沒開始 |
 | 3. 畫法 | 貓、花紋貼圖、點擊標記、特效。Metal 改寫成 HLSL | `Shader`、`Renderer`、`Coat`、`CoatTemplates`、`Marker`、`Effects`，見 [05_base_coats.md](05_base_coats.md) | 13 種毛色和黑糖、粉圓，跟 Mac 版的圖並排看不出差別 | 還沒開始 |
 | 4. 桌面整合 | 把 2、3 接到原型上：按鍵、滾輪、音量鍵、忙碌、多螢幕、縮放、鎖定、省電 | `Desktop*.swift`，見 [08_desktop.md](08_desktop.md) | 15 種動作在真的電腦上都觸發得到 | 還沒開始 |
-| 5. 控制面板 | 三個分頁、新增貓咪、第一次打開的引導、匯入匯出、六種語言 | `Panel*.swift`，見 [06_control_panel.md](06_control_panel.md)、[10_languages.md](10_languages.md)、[11_share_cats.md](11_share_cats.md) | `my-cats/` 的兩個檔匯入後長得跟 Mac 版一樣；Windows 匯出的檔，Mac 也讀得進去 | 還沒開始 |
+| 5. 控制面板 | 三個分頁、新增貓咪、第一次打開的引導、匯入匯出、六種語言 | `Panel*.swift`，見 [06_control_panel.md](06_control_panel.md)、[10_languages.md](10_languages.md)、[11_share_cats.md](11_share_cats.md) | `my-cats/` 的四個檔匯入後長得跟 Mac 版一樣；Windows 匯出的檔，Mac 也讀得進去 | 還沒開始 |
 | 6. 發佈 | 打包 zip、更新三份 README | `scripts/build.sh` | 一個沒裝過的人，照 README 能自己裝好、用、結束 | 還沒開始 |
 
 **測試紀錄**（每次測試加一行，沒過的也要寫）：

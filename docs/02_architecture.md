@@ -27,7 +27,7 @@
 - `CatFile.swift`：匯出、匯入貓咪檔，見 `11_share_cats.md`。
 - `ReadmeArt.swift`＋`scripts/readme.sh`：README 的動畫和截圖。改了貓、動作或面板之後跑一次。
 - `cats/`：墨墨和橘子，開發和測試用的範例貓，**不會打包進 app**。
-- `my-cats/`：作者自己的貓黑糖和粉圓，截圖和圖示裡的就是牠們。**不會打包進 app**，連按兩下檔案才會加進去。
+- `my-cats/`：作者自己的四隻貓：黑糖、粉圓、芝麻、湯圓。截圖和圖示用的是黑糖和粉圓。**不會打包進 app**，連按兩下檔案才會加進去。
 - `assets/AppIcon.icns`：app 圖示。
 - `Coat.swift`＋`cats/*.json`：一隻貓的長相。`shapes` 是照片描下來的輪廓，載入時畫成每個部位一張貼圖（共 9 張）給 shader 取樣。
 - `CoatTemplates.swift`：快速新增用的 13 種基本毛色。`CatLibrary.swift`：貓的清單（使用者自己的）、第一次打開時先放的那隻、改毛色的資料，做法見 `05_base_coats.md`。

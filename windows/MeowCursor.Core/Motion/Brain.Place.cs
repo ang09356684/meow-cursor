@@ -102,11 +102,14 @@ public sealed partial class Brain
         if (MathF.Abs(WrapPi(target - yawTarget)) > 0.2f) yawTarget = target;
     }
 
+    /// <summary>So many seconds after a stop the cat turns back and shows its face.</summary>
+    private const double LookAway = 3;
+
     private void TurnForMode()
     {
         float? degrees = mode switch
         {
-            Mode.Move when idle < 1.1 => null,
+            Mode.Move when idle < LookAway => null,
             Mode.PawL or Mode.PawR or Mode.Meow => null,
             Mode.Drag => MathF.Sin(yawTarget) > 0.52f ? facingRight ? 30 : 150 : null,
             Mode.Both => facingRight ? -72 : -108,   // towards the viewer, or one paw would be hidden

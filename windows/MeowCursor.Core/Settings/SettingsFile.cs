@@ -47,10 +47,19 @@ public static class SettingsFile
             Paused = Read<bool?>(file, "paused") ?? defaults.Paused,
             Language = Languages.FromCode(Read<string>(file, "language")),
             Physiques = ReadEach<Physique>(file, "physiques"),
-            CoatEdits = ReadEach<CoatEdit>(file, "coatEdits"),
+            CoatEdits = ReadEach<CoatEdit>(file, "coatEdits").ToDictionary(e => e.Key, e => OnlyDrawable(e.Value)),
             PanelSize = Read<double[]>(file, "panelSize") is [var width and > 0 and < 10_000, var height and > 0 and < 10_000] ? (width, height) : null,
             LaunchedOnce = Read<bool?>(file, "launchedOnce") ?? defaults.LaunchedOnce,
         };
+    }
+
+    /// <summary>A broken shape would fail every time the cat is drawn, so it is left out here.</summary>
+    private static CoatEdit OnlyDrawable(CoatEdit edit)
+    {
+        if (edit.Painted is null) return edit;
+        var good = edit.Painted.Where(s => s is { Pts.Length: > 2, Line: null } && Coat.PartIndex(s.Part) >= 0 && CoatBrush.Colors.Contains(s.Color)
+            && s.Pts.All(p => p is [var a, var b] && float.IsFinite(a) && float.IsFinite(b))).ToList();
+        return edit with { Painted = good.Count == 0 ? null : good };
     }
 
     private static IReadOnlyDictionary<string, T> ReadEach<T>(JsonObject file, string key) where T : class

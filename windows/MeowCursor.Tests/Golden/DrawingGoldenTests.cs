@@ -20,7 +20,7 @@ public sealed class DrawingGoldenTests(ITestOutputHelper output) : IDisposable
     public void Dispose() => graphics.Dispose();
 
     public static TheoryData<string> Cats =>
-        ["white", "black", "grey", "tuxedo", "greywhite", "cow", "orange", "orangewhite", "tabby", "silver", "calico", "tortie", "siamese", "heitang", "fenyuan"];
+        ["white", "black", "grey", "tuxedo", "greywhite", "cow", "orange", "orangewhite", "tabby", "silver", "calico", "tortie", "siamese", "heitang", "fenyuan", "sample"];
 
     [Theory]
     [MemberData(nameof(Cats))]
@@ -63,6 +63,7 @@ public sealed class DrawingGoldenTests(ITestOutputHelper output) : IDisposable
     [InlineData("calico")]
     [InlineData("heitang")]
     [InlineData("fenyuan")]
+    [InlineData("sample")]
     public void Every_body_part_is_painted_like_on_the_Mac(string id)
     {
         var expected = PixelPicture.Load(Path.Combine(GoldenFiles.Folder, "textures", $"{id}.png"));
@@ -102,7 +103,7 @@ public sealed class DrawingGoldenTests(ITestOutputHelper output) : IDisposable
 
 internal static class GoldenCoats
 {
-    /// <summary>One of the 13 templates, or one of the two cats of the author the Mac version drew for comparison.</summary>
+    /// <summary>One of the 13 templates, the painted "sample", or one of the two cats of the author the Mac version drew for comparison.</summary>
     public static Coat Load(string id) => id switch
     {
         "heitang" => CoatFile.Load(Path.Combine(GoldenFiles.Repository, "my-cats", "黑糖.meowcat")) with { Id = id },

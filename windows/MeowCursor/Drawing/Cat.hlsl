@@ -27,6 +27,7 @@ SamplerState Smooth : register(s0);
 #define U_EAR 46
 #define U_BODY 52
 #define U_BODY2 53
+#define U_EYER 54
 #define TAILN 8
 
 static const float DEGREES = 180.0 / 3.14159265358979;
@@ -125,8 +126,9 @@ float mapD(float3 p) {
 
 // ---- The coat: one picture for each body part, drawn by CoatPainter ----
 float3 coat(int part, float2 uv, float lod) {
-    float4 r = part == 0 ? float4(-0.1, 1.6, -180, 360) : part == 1 ? float4(-180, 360, -90, 180)
-             : part >= 7 ? float4(0, 1, -1, 2) : float4(0, 1, -180, 360);
+    // The same numbers as Coat.Canvas.
+    float4 r = part == 0 ? float4(-0.1, 1.72, -180, 360) : part == 1 ? float4(-180, 360, -90, 180)
+             : part >= 7 ? float4(0, 1, -1, 2) : part == 6 ? float4(0, 1, -180, 360) : float4(-0.1, 1.2, -180, 360);
     float2 t = float2((uv.x - r.x) / r.y, (uv.y - r.z) / r.w);
     if (part != 1) t.x = clamp(t.x, 0.01, 0.99);
     if (part == 1 || part >= 7) t.y = clamp(t.y, 0.01, 0.99);
@@ -149,7 +151,7 @@ float3 eye(float3 c, float2 f, int s, float3 ink, float3 lid, float ae) {
     float2 er = float2(0.054, 0.062 * open);
     float d = (length(e / er) - 1.0) * min(er.x, er.y);
     c = lerp(c, ink, cover(ae, d - 0.010));
-    c = lerp(c, dizzy > 0.5 ? float3(1, 1, 1) : u[U_EYE].rgb, cover(ae, d));
+    c = lerp(c, dizzy > 0.5 ? float3(1, 1, 1) : u[s > 0 ? U_EYE : U_EYER].rgb, cover(ae, d));   // the positive side is the left eye of the cat
     float2 l = e - u[U_FACE].xy;
     if (dizzy > 0.5) {
         float a = atan2(l.y, l.x), r = length(l);
@@ -203,9 +205,16 @@ float3 earColour(float3 p, int s, float lod) {
     return lerp(ec, u[U_EARIN].rgb, inner);
 }
 
+// How far a point on a round end is from the start of the bone: 0 is the rim, 1 the very end.
+float capAt(float3 p, float3 a, float3 b) { return saturate(dot(normalize(a - p), normalize(b - a))); }
+
 float3 material(float3 p, float px) {
     float lod = max(0.0, log2(px * 800.0) - 0.6);
     float us, dT = dSpine(p, us);
+    // On the round ends of rump and chest us would be the same everywhere. The margins of the texture (Coat.Margins) tell
+    // their top, bottom and sides apart, so the brush can paint there.
+    if (us <= 0.0) us = -0.015 - 0.07 * capAt(p, u[U_SPINE].xyz, u[U_SPINE + 1].xyz);
+    else if (us == 1.0) us = 1.605 - 0.09 * (0.5 + 0.5 * dot(normalize(p - u[U_SPINE + 2].xyz), normalize(u[U_HEAD].xyz - u[U_SPINE + 2].xyz)));
     // Torso: u runs along the spine (0 rump, 1 shoulders, 1.4 back of the head), v around the body (0 back, +90 left, 180 belly).
     float3 a = us < 0.5 ? u[U_SPINE].xyz : (us < 1.0 ? u[U_SPINE + 1].xyz : u[U_SPINE + 2].xyz);
     float3 b = us < 0.5 ? u[U_SPINE + 1].xyz : (us < 1.0 ? u[U_SPINE + 2].xyz : u[U_HEAD].xyz);
@@ -226,6 +235,10 @@ float3 material(float3 p, float px) {
         float3 s = u[o + lower].xyz, k = u[o + lower + 1].xyz, d = normalize(k - s), q = p - s;
         q -= d * dot(q, d);
         float side = (bi & 1) == 0 ? 1.0 : -1.0;
+        // The same for the tops of the legs and the paws.
+        if (bu <= 0.0) bu = -0.015 - 0.07 * capAt(p, u[o].xyz, u[o + 1].xyz);
+        else if (bu >= 1.0) bu = 1.015 + 0.07 * (0.5 + 0.5 * dot(normalize(p - u[o + 2].xyz - float3(0.022, 0, -0.002) * u[U_BODY].w), d));
+        else bu = clamp(bu, 0.01, 0.99);
         float3 lc = coat(2 + bi, float2(bu, atan2(q.x, q.y * side) * DEGREES), lod);
         c = lerp(c, lc, smoothstep(-0.006, 0.006, dT - bl));
     }

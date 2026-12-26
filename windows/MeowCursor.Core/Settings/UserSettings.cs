@@ -48,7 +48,25 @@ public sealed record UserSettings
         this with { Physiques = Physiques.With(cat.Id, wanted.LooksLike(cat.Home()) ? null : wanted) };
 
     /// <summary>Changes one colour, null brings back the original. The cat has to be the original one.</summary>
-    public UserSettings Paint(Coat cat, string id, string? hex) => Edit(cat, e => e with { Colors = e.Colors.With(id, hex) });
+    /// <param name="cat">The original cat.</param>
+    /// <param name="id">A swatch; "eye" means both eyes, "eyeL" and "eyeR" only one of them.</param>
+    /// <param name="hex">The new colour.</param>
+    public UserSettings Paint(Coat cat, string id, string? hex) => Edit(cat, e => e with
+    {
+        Colors = id switch
+        {
+            "eye" => e.Colors.With("eye", hex).With("eyeR", cat.EyeR is null ? null : hex),
+            // The right eye keeps the colour it has now, also when it only followed the left one so far.
+            "eyeL" => e.Colors.With("eyeR", e.Colors.GetValueOrDefault("eyeR") ?? cat.EyeR ?? e.Colors.GetValueOrDefault("eye") ?? cat.Eye).With("eye", hex),
+            "eyeR" => e.Colors.With("eyeR", hex ?? cat.ColorOf("eyeR")),
+            _ => e.Colors.With(id, hex),
+        },
+    });
+
+    /// <summary>Replaces everything that was painted with the brush. The cat has to be the original one.</summary>
+    public UserSettings Draw(Coat cat, IReadOnlyList<CoatShape> painted) => Edit(cat, e => e with { Painted = painted });
+
+    public IReadOnlyList<CoatShape> PaintedOn(Coat cat) => CoatEdits.GetValueOrDefault(cat.Id)?.Painted ?? [];
 
     /// <summary>Switches a patch on or off. The cat has to be the original one.</summary>
     public UserSettings Flip(Coat cat, string group) => Edit(cat, e =>
@@ -66,7 +84,10 @@ public sealed record UserSettings
     private UserSettings Edit(Coat cat, Func<CoatEdit, CoatEdit> change)
     {
         var edit = change(CoatEdits.GetValueOrDefault(cat.Id) ?? new CoatEdit());
-        edit = edit with { Colors = edit.Colors.Where(c => !string.Equals(c.Value, cat.ColorOf(c.Key), StringComparison.OrdinalIgnoreCase)).ToDictionary() };
+        // A right eye without a colour of its own follows the left one, so it is compared with the new left one.
+        var right = cat.EyeR ?? edit.Colors.GetValueOrDefault("eye") ?? cat.Eye;
+        edit = edit with { Colors = edit.Colors.Where(c => !string.Equals(c.Value, c.Key == "eyeR" ? right : cat.ColorOf(c.Key), StringComparison.OrdinalIgnoreCase)).ToDictionary() };
+        if (edit.Painted is { Count: 0 }) edit = edit with { Painted = null };
         if (edit.Hidden is { } hidden && hidden.ToHashSet().SetEquals(cat.Hidden ?? [])) edit = edit with { Hidden = null };
         return this with { CoatEdits = CoatEdits.With(cat.Id, edit.IsEmpty ? null : edit) };
     }

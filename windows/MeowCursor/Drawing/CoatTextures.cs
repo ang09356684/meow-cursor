@@ -6,6 +6,7 @@ using Vortice.Direct3D11;
 using Vortice.DXGI;
 using Vortice.Mathematics;
 using FillMode = Vortice.Direct2D1.FillMode;
+using RawRect = Vortice.RawRect;
 using RawRectF = Vortice.RawRectF;
 
 namespace MeowCursor.Drawing;
@@ -22,23 +23,24 @@ internal sealed class CoatTextures(GraphicsDevice graphics) : IDisposable
 
     private readonly List<(string Id, CoatLook Look, ID3D11Texture2D Texture, ID3D11ShaderResourceView View)> known = [];
 
-    /// <summary>Drawn again only when a colour or a switch changed. Eyes, nose and inner ears go straight to the shader.</summary>
+    /// <summary>Only the parts whose look changed are drawn again. Eyes, nose and inner ears go straight to the shader.</summary>
     public ID3D11ShaderResourceView For(Coat coat)
     {
         var look = CoatLook.Of(coat);
         var i = known.FindIndex(k => k.Id == coat.Id);
-        if (i >= 0 && known[i].Look == look)
+        if (i >= 0)
         {
             var hit = known[i];
+            Paint(coat, look.PartsSince(hit.Look), hit.Texture);
             known.RemoveAt(i);
-            known.Add(hit);
+            known.Add(hit with { Look = look });
             return hit.View;
         }
-        if (i >= 0) Drop(i);
         while (known.Count >= Kept) Drop(0);
-        var texture = Paint(coat);
+        var texture = Create();
         var view = graphics.Device.CreateShaderResourceView(texture);
         known.Add((coat.Id, look, texture, view));
+        Paint(coat, Enumerable.Range(0, Coat.Parts.Count).ToList(), texture);
         return view;
     }
 
@@ -54,20 +56,22 @@ internal sealed class CoatTextures(GraphicsDevice graphics) : IDisposable
         known.RemoveAt(i);
     }
 
-    private ID3D11Texture2D Paint(Coat coat)
+    private ID3D11Texture2D Create() => graphics.Device.CreateTexture2D(new Texture2DDescription
     {
+        Width = CoatOutline.TextureSize,
+        Height = CoatOutline.TextureSize,
+        ArraySize = (uint)Coat.Parts.Count,
+        MipLevels = MipLevels,
+        Format = Pixels,
+        SampleDescription = new SampleDescription(1, 0),
+        BindFlags = BindFlags.ShaderResource | BindFlags.RenderTarget,
+        MiscFlags = ResourceOptionFlags.GenerateMips,
+    });
+
+    private void Paint(Coat coat, IReadOnlyList<int> parts, ID3D11Texture2D all)
+    {
+        if (parts.Count == 0) return;
         const int size = CoatOutline.TextureSize;
-        var all = graphics.Device.CreateTexture2D(new Texture2DDescription
-        {
-            Width = size,
-            Height = size,
-            ArraySize = (uint)Coat.Parts.Count,
-            MipLevels = MipLevels,
-            Format = Pixels,
-            SampleDescription = new SampleDescription(1, 0),
-            BindFlags = BindFlags.ShaderResource | BindFlags.RenderTarget,
-            MiscFlags = ResourceOptionFlags.GenerateMips,
-        });
         // Direct2D cannot draw into one layer of a stack, so every part goes through a single picture.
         using var page = graphics.Device.CreateTexture2D(new Texture2DDescription
         {
@@ -81,22 +85,28 @@ internal sealed class CoatTextures(GraphicsDevice graphics) : IDisposable
         });
         using var target = graphics.OpenForDrawing(page, Pixels);
         using var painter = new CoatPainter(graphics);
-        for (var part = 0; part < Coat.Parts.Count; part++)
+        foreach (var part in parts)
         {
             painter.Paint(coat, part, target);
             graphics.Context.CopySubresourceRegion(all, (uint)(part * MipLevels), 0, 0, 0, page, 0);
         }
+        // For all of them: Direct3D does not reliably do it for a single layer.
         using var view = graphics.Device.CreateShaderResourceView(all);
         graphics.Context.GenerateMips(view);
-        return all;
     }
 }
 
 /// <summary>Draws the patches and stripes of one body part, later ones on top.</summary>
 internal sealed class CoatPainter : IDisposable
 {
+    private const int Size = CoatOutline.TextureSize, Columns = 4;
+
+    /// <summary>The coordinates of a coat go up, the ones of Direct2D go down.</summary>
+    private static readonly Matrix3x2 Upright = Matrix3x2.CreateScale(1, -1) * Matrix3x2.CreateTranslation(0, Size);
+
     private readonly GraphicsDevice graphics;
     private readonly ID2D1StrokeStyle round;
+    private ID2D1Bitmap1? strip;
 
     public CoatPainter(GraphicsDevice graphics)
     {
@@ -104,34 +114,84 @@ internal sealed class CoatPainter : IDisposable
         round = graphics.Flat.CreateStrokeStyle(new StrokeStyleProperties { StartCap = CapStyle.Round, EndCap = CapStyle.Round, LineJoin = LineJoin.Round, MiterLimit = 10 });
     }
 
+    /// <summary>The traced patches first, then the round ends get the colours next to them, and what was painted with the brush comes last.</summary>
     public void Paint(Coat coat, int part, ID2D1Bitmap1 target)
     {
-        const int size = CoatOutline.TextureSize;
+        var shapes = coat.Shapes.Where(s => s.Part == Coat.Parts[part] && !coat.IsHidden(s.Group)).ToList();
+        // One painted shape ends the traced ones, as on the Mac.
+        var traced = shapes.FindIndex(s => s.Brush == true) is >= 0 and var first ? first : shapes.Count;
+        var mains = new List<IReadOnlyList<D2>>();
+        Draw(target, canvas =>
+        {
+            canvas.Clear(Colour(coat, "base", 1));
+            PaintShapes(coat, part, shapes.Take(traced), canvas, mains);
+        });
+        foreach (var margin in Coat.Margins(part)) Spread(target, part, margin);
+        if (traced < shapes.Count) Draw(target, canvas => PaintShapes(coat, part, shapes.Skip(traced), canvas, mains));
+    }
+
+    public void Dispose()
+    {
+        strip?.Dispose();
+        round.Dispose();
+    }
+
+    private void Draw(ID2D1Bitmap1 target, Action<ID2D1DeviceContext> draw)
+    {
         var canvas = graphics.Canvas;
         canvas.Target = target;
         canvas.BeginDraw();
         try
         {
-            // The coordinates of a coat go up, the ones of Direct2D go down.
-            canvas.Transform = Matrix3x2.CreateScale(1, -1) * Matrix3x2.CreateTranslation(0, size);
-            canvas.Clear(Colour(coat, "base", 1));
-            PaintShapes(coat, part, canvas);
+            canvas.Transform = Upright;
+            draw(canvas);
         }
         finally
         {
+            canvas.Transform = Matrix3x2.Identity;
             var result = canvas.EndDraw();
             canvas.Target = null;
             result.CheckError();
         }
     }
 
-    public void Dispose() => round.Dispose();
-
-    private void PaintShapes(Coat coat, int part, ID2D1DeviceContext canvas)
+    /// <summary>Traced patches are drawn as large as ever and then squeezed, so shape and ragged edge stay exactly the same.</summary>
+    private static Matrix3x2 Squeeze(int part)
     {
-        var mains = new List<IReadOnlyList<D2>>();
-        foreach (var shape in coat.Shapes.Where(s => s.Part == Coat.Parts[part] && !coat.IsHidden(s.Group)))
+        CoatRange narrow = Coat.Range(part), wide = Coat.Canvas(part);
+        var width = wide.ToA - wide.FromA;
+        return Matrix3x2.CreateScale((narrow.ToA - narrow.FromA) / width, 1) * Matrix3x2.CreateTranslation((narrow.FromA - wide.FromA) / width * Size, 0);
+    }
+
+    /// <summary>Fills a margin with one line of the picture. The line is the average of a few columns, as if it had been looked up in the texture.</summary>
+    private void Spread(ID2D1Bitmap1 target, int part, CoatMargin margin)
+    {
+        var wide = Coat.Canvas(part);
+        int At(float a) => (int)MathF.Round((a - wide.FromA) * Size / (wide.ToA - wide.FromA), MidpointRounding.AwayFromZero);
+        int line = At(margin.Line) - Columns / 2, from = Math.Max(0, At(margin.From)), to = Math.Min(Size, At(margin.To));
+        strip ??= graphics.Canvas.CreateBitmap(new SizeI(Columns, Size), 0, 0, new BitmapProperties1(target.PixelFormat, 96, 96, BitmapOptions.None));
+        strip.CopyFromBitmap(new System.Drawing.Point(0, 0), target, new RawRect(line, 0, line + Columns, Size));
+        Draw(target, canvas =>
         {
+            canvas.Transform = Matrix3x2.Identity;
+            // All of the first, half of the second, a third of the third, ...: in the end every column counts the same.
+            for (var i = 0; i < Columns; i++)
+                canvas.DrawBitmap(strip, new RawRectF(from, 0, to, Size), 1f / (i + 1), Vortice.Direct2D1.InterpolationMode.NearestNeighbor, new RawRectF(i, 0, i + 1, Size), null);
+        });
+    }
+
+    /// <param name="coat">For its colours.</param>
+    /// <param name="part">The body part.</param>
+    /// <param name="shapes">In the order they lie on top of each other.</param>
+    /// <param name="canvas">Where to draw.</param>
+    /// <param name="mains">The patches in the main colour so far; stripes that are clipped stay inside them.</param>
+    private void PaintShapes(Coat coat, int part, IEnumerable<CoatShape> shapes, ID2D1DeviceContext canvas, List<IReadOnlyList<D2>> mains)
+    {
+        var squeeze = Squeeze(part);
+        foreach (var shape in shapes)
+        {
+            var painted = shape.Brush == true;
+            canvas.Transform = painted ? Upright : squeeze * Upright;
             using var brush = canvas.CreateSolidColorBrush(Colour(coat, shape.Color, shape.Alpha ?? 1));
             using var clip = shape.Clip == true ? Outline(mains, closed: true) : null;
             if (clip is not null) PushClip(canvas, clip);
@@ -139,7 +199,7 @@ internal sealed class CoatPainter : IDisposable
             {
                 using var path = Outline([patch], closed: true);
                 canvas.FillGeometry(path, brush);
-                if (shape.Color == "main") mains.Add(patch);
+                if (shape.Color == "main" && !painted) mains.Add(patch);
             }
             else if (CoatOutline.Stripe(shape, part) is { Count: > 0 } stripe)
             {

@@ -9,7 +9,10 @@ public sealed record CoatEdit
     /// <summary>The groups that are switched off; null keeps the switches of the original.</summary>
     public IReadOnlyList<string>? Hidden { get; init; }
 
-    public bool IsEmpty => Colors.Count == 0 && Hidden is null;
+    /// <summary>Painted with the brush. Lies on top of the original patches.</summary>
+    public IReadOnlyList<CoatShape>? Painted { get; init; }
+
+    public bool IsEmpty => Colors.Count == 0 && Hidden is null && Painted is null;
 }
 
 /// <summary>The parts of a coat the user can change. Port of the extensions in CatLibrary.swift and PanelCoat.swift.</summary>
@@ -25,16 +28,25 @@ public static class CoatParts
         return [.. Fur.Where(used.Contains), .. Details];
     }
 
+    /// <summary>The colours the brush can have. A main colour that is the same as the base could not be seen, so it is left out.</summary>
+    public static IReadOnlyList<string> Inks(this Coat coat)
+    {
+        var used = coat.Shapes.Select(s => s.Color).ToHashSet();
+        var mainIsBase = !used.Contains("main") && coat.ColorOf("main") == coat.ColorOf("base");
+        return CoatBrush.Colors.Where(c => c switch { "smudge" => used.Contains(c), "main" => !mainIsBase, _ => true }).ToList();
+    }
+
     /// <summary>The patches that can be switched on and off, in the order they appear in the coat.</summary>
     public static IReadOnlyList<string> Groups(this Coat coat) => coat.Shapes.Select(s => s.Group).OfType<string>().Distinct().ToList();
 
     public static string ColorOf(this Coat coat, string id) => id switch
     {
-        "eye" => coat.Eye,
+        "eye" or "eyeL" => coat.Eye,
+        "eyeR" => coat.EyeR ?? coat.Eye,
         "nose" => coat.Nose,
         "earInner" => coat.EarInner,
         "yarn" => coat.Yarn,
-        _ => coat.Colors.GetValueOrDefault(id, Coat.UnknownColor),
+        _ => coat.Colors.GetValueOrDefault(id) ?? CoatBrush.Spare.GetValueOrDefault(id, Coat.UnknownColor),
     };
 
     /// <summary>The colour a group is drawn with.</summary>
@@ -43,12 +55,17 @@ public static class CoatParts
     public static Coat Applying(this Coat coat, CoatEdit edit)
     {
         var colors = new Dictionary<string, string>(coat.Colors);
-        var result = coat;
+        var painted = edit.Painted ?? [];
+        // The brush can use colours the cat did not have.
+        foreach (var (id, spare) in CoatBrush.Spare)
+            if (edit.Colors.ContainsKey(id) || painted.Any(s => s.Color == id)) colors.TryAdd(id, spare);
+        var result = coat with { Shapes = painted.Count == 0 ? coat.Shapes : [.. coat.Shapes, .. painted] };
         foreach (var (id, value) in edit.Colors.Where(c => IsHex(c.Value)))
         {
             switch (id)
             {
                 case "eye": result = result with { Eye = value }; break;
+                case "eyeR": result = result with { EyeR = value }; break;
                 case "nose": result = result with { Nose = value }; break;
                 case "earInner": result = result with { EarInner = value }; break;
                 case "yarn": result = result with { Yarn = value }; break;
@@ -57,6 +74,7 @@ public static class CoatParts
                     break;
             }
         }
+        if (string.Equals(result.EyeR, result.Eye, StringComparison.OrdinalIgnoreCase)) result = result with { EyeR = null };
         return result with { Colors = colors, Hidden = edit.Hidden ?? coat.Hidden };
     }
 

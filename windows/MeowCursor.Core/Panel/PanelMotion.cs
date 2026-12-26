@@ -32,6 +32,10 @@ public static class PanelMotion
 
     public static PanelAction For(Mode mode) => Rows.SelectMany(r => r.Actions).FirstOrDefault(a => a.Mode == mode) ?? Idle;
 
+    /// <summary>Stands still to be painted. Seen from behind, the tail goes to the side, or it would hide the back.</summary>
+    public static Pose Posing(float yaw) =>
+        Anim.Stand(new AnimContext()) with { TailPitch = 0.55f, TailCurl = 0.06f, TailYawCurl = 0, TailYaw = 1.25f * Maths.Smooth(0.2f, 0.9f, MathF.Sin(yaw)) };
+
     /// <summary>The pose of a motion after t seconds.</summary>
     public static Pose PoseOf(Mode mode, float t, float time, float blink = 0)
     {

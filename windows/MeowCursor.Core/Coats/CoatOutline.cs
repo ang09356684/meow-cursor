@@ -25,7 +25,8 @@ public static class CoatOutline
 
     private static D2[] OnTexture(CoatShape shape, float[][] points, int part)
     {
-        var range = Coat.Range(part);
+        // Painted shapes use the whole texture. CoatPainter squeezes the traced ones into their part of it.
+        var range = shape.Brush == true ? Coat.Canvas(part) : Coat.Range(part);
         return Array.ConvertAll(points, q => shape.Place(q, range) * TextureSize);
     }
 

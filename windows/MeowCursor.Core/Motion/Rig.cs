@@ -60,6 +60,9 @@ public sealed class Rig
         return rig;
     }
 
+    /// <summary>A joint on the screen, in units from the feet, y up.</summary>
+    public Vector2 OnScreen(int uniform) => Project(InWorld(uniform));
+
     /// <summary>A joint in the world: x right, y away, z up.</summary>
     public Vector3 InWorld(int uniform)
     {
@@ -238,6 +241,7 @@ public sealed class Rig
     {
         u[42] = new Vector4(Coat.Rgb(coat.Eye), 1);
         u[43] = new Vector4(Coat.Rgb(coat.Nose), 1);
+        u[54] = new Vector4(Coat.Rgb(coat.EyeR ?? coat.Eye), 1);
         u[44] = new Vector4(Coat.Rgb(coat.EarInner), 1);
         u[45] = new Vector4(0.20f, 0.16f, 0.16f, 1);
     }

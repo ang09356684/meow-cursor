@@ -10,7 +10,7 @@ namespace MeowCursor.Core.Motion;
 public sealed partial class Brain
 {
     // How it feels
-    private const double SitAt = 2.2, GroomAt = 7, LieAt = 14, SleepAt = 23;
+    private const double SitAt = 4, GroomAt = 9, LieAt = 16, SleepAt = 25;   // sits down after LookAway: it turns around while it still stands
     private const double DragStart = 5;      // points moved with the button down before it counts as dragging
     private const double StillRadius = 3;    // trembling within this many points is not a move
     private const float BallZ = 0.17f;       // height of the middle of the ball of yarn, in units
@@ -94,7 +94,7 @@ public sealed partial class Brain
             clickAge += raw;
             if (clickAge > 10) clickAge = -1;
         }
-        var calm = mode is Mode.Sleep or Mode.Lie || (mode == Mode.Move && idle > 4);
+        var calm = mode is Mode.Sleep or Mode.Lie || (mode == Mode.Move && idle > SitAt + 2);
         return new CatFrame
         {
             Pose = pose,

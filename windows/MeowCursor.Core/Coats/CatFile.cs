@@ -97,7 +97,7 @@ public static class CatFile
     private static bool IsSound(Coat c)
     {
         IEnumerable<string> words = [c.Name, .. c.Colors.Keys, .. c.Hidden ?? [], .. c.Shapes.Select(s => s.Group).OfType<string>()];
-        IEnumerable<string> colors = [.. c.Colors.Values, c.Eye, c.Nose, c.EarInner, c.Yarn];
+        IEnumerable<string> colors = [.. c.Colors.Values, c.Eye, c.EyeR ?? c.Eye, c.Nose, c.EarInner, c.Yarn];
         if (!c.Colors.ContainsKey("base") || !c.Colors.ContainsKey("main") || c.Colors.Count > MaxColors || !colors.All(CoatParts.IsHex)) return false;
         if (c.Shapes.Count > MaxShapes || c.Shapes.Any(s => s is null) || c.Groups().Count > MaxGroups) return false;
         if (words.Any(w => w is null || Encoding.UTF8.GetByteCount(w) > MaxWordBytes)) return false;

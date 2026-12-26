@@ -13,7 +13,7 @@ import Combine
     ok(b.field == nil, "游標沒有自己跑進名字框"); b.straight("新增頁")
     let miss = CoatTemplates.all.filter { t in b.tap(t.name); return !wait { st.coat.look == t.look } }
     ok(miss.isEmpty, "\(CoatTemplates.all.count) 種基本毛色都點得到 \(miss.map(\.name))"); b.tap(calico.name)
-    b.tap("名字"); ok(b.type("一二三四五六七八九十甲乙丙丁") && b.says("只留前 12 字") && b.has("新增一二三四五六七八九十甲乙"), "名字最多 12 個字，超過會說明"); b.straight("新增頁長名字"); b.type("麻糬")
+    b.tap("名字"); ok(b.type("一二三四五六七八九十甲乙丙丁戊己庚辛") && b.says("只留前 16 字") && b.has("新增一二三四五六七八九十甲乙丙丁戊己"), "名字最多 16 個字，超過會說明"); b.straight("新增頁長名字"); b.type("麻糬")
     locked(true); b.tap("新增麻糬"); ok(b.says("麻糬沒有新增成功") && b.has("知道了"), "存不進去會說明原因")
     ok(library.cats.count == cats.count && s.catID == "heitang" && st.coat.id == "panel-draft", "沒有多一隻貓，留在原頁"); b.straight("新增失敗")
     b.tap("知道了"); ok(!b.has("知道了"), "訊息關得掉"); locked(false); b.tap("新增麻糬")

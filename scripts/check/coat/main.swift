@@ -1,6 +1,7 @@
 // 新增貓與改毛色的檢查，由 scripts/check.sh 編譯執行：--cats <內建貓資料夾> <空的暫存資料夾>
 // 重點是「一定還原得回來」：改色、關部位之後還原，畫面要逐點相同。
 import Foundation
+L10n.choice = .zh   // 下面比對的是中文名稱，不管系統是什麼語言
 func ok(_ b: Bool, _ s: String) { print(b ? "OK" : "NG", s) }
 let dir = URL(fileURLWithPath: CommandLine.arguments[3]), base = Coat.loadAll(), lib = CatLibrary(builtIn: base, folder: dir), s = Settings(store: nil), r = try! Renderer()
 func shot(_ c: Coat) -> Data { let g = Rig(pose: Anim.stand(AnimContext()), yaw: -0.9, coat: c, pixels: V2(200, 200), unitsPerPixel: 2.5 / 200, ink: 0.013, border: 0.026, time: 0); return r.image(g, coat: c, size: 200)!.dataProvider!.data! as Data }

@@ -7,7 +7,7 @@ final class Settings: ObservableObject {
     static let defaultScale: Double = 58
 
     private enum Key {
-        static let catID = "catID", scale = "scale", marker = "marker", effects = "effects", rest = "rest", paused = "paused", physiques = "physiques", coats = "coatEdits"
+        static let catID = "catID", scale = "scale", marker = "marker", effects = "effects", rest = "rest", paused = "paused", physiques = "physiques", coats = "coatEdits", language = "language"
     }
     /// nil 表示不存檔（截圖與測試用）
     private let store: UserDefaults?
@@ -31,6 +31,8 @@ final class Settings: ObservableObject {
     @Published var coatEdits: [String: CoatEdit] = [:] {
         didSet { if coatEdits != oldValue { store?.set(try? JSONEncoder().encode(coatEdits), forKey: Key.coats) } }
     }
+    /// 介面語言；nil 是跟著系統。不存檔的那種（截圖與測試）不影響其他地方
+    @Published var language: Language? { didSet { L10n.choice = language; store?.set(language?.rawValue, forKey: Key.language) } }
     @Published var paused = false { didSet { store?.set(paused, forKey: Key.paused) } }
 
     init(store: UserDefaults? = .standard) {
@@ -44,6 +46,7 @@ final class Settings: ObservableObject {
         if let v = Settings.bool(s.object(forKey: Key.rest)) { _rest = Published(initialValue: v) }
         if let d = s.data(forKey: Key.physiques), let v = try? JSONDecoder().decode([String: Physique].self, from: d) { _physiques = Published(initialValue: v) }
         if let d = s.data(forKey: Key.coats), let v = try? JSONDecoder().decode([String: CoatEdit].self, from: d) { _coatEdits = Published(initialValue: v) }
+        if let v = (s.object(forKey: Key.language) as? String).flatMap(Language.init) { _language = Published(initialValue: v); L10n.choice = v }
         if let v = Settings.bool(s.object(forKey: Key.paused)) { _paused = Published(initialValue: v) }
     }
 

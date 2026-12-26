@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum PanelPage: String, CaseIterable, Identifiable { case actions = "試試動作", shape = "調整體型", coat = "調整毛色"; var id: String { rawValue } }
+enum PanelPage: String, CaseIterable, Identifiable { case actions, shape, coat; var id: String { rawValue }; var title: String { tr("tab.\(rawValue)") } }
 
 /// 控制面板的畫面。左邊是貓（針織），右邊是紙，分成動作、體型、毛色三頁；新增貓咪時右邊換成選毛色。
 struct PanelView: View {
@@ -42,11 +42,13 @@ struct PanelView: View {
     var body: some View {
         HStack(spacing: 0) {
             left.frame(width: Self.stageWidth).focusSection()
-            right.focusSection().zIndex(1)
+            right.id(L10n.language).focusSection().zIndex(1)   // 換語言時整頁重建，裡面的字才會全部換掉
         }
         .frame(width: Self.size.width, height: Self.size.height)
         .background(Color(theme.page))
         .environment(\.panelTheme, theme)
+        .environment(\.locale, Locale(identifier: L10n.language.rawValue))
+        .typesettingLanguage(Locale.Language(identifier: L10n.language.rawValue))   // 日文漢字才會用日文的字形
         .ignoresSafeArea()
         .onChange(of: settings.catID) { draft = nil; drag.wrappedValue = false; stage.coat = shown; stage.play(.meow) }
         .onChange(of: settings.physiques) { stage.coat = shown }
@@ -68,7 +70,7 @@ struct PanelView: View {
                     Spacer(minLength: PanelGap.m)
                     pauseButton
                 }
-                Text(draft != nil ? "還沒新增，先看看樣子" : settings.paused ? "休息中，指標已換回原本的" : "正在當你的滑鼠指標").font(PanelType.label)
+                Text(tr(draft != nil ? "stage.draft" : settings.paused ? "stage.resting" : "stage.working")).font(PanelType.label)
                 Spacer()
             }
             .foregroundStyle(Color(theme.onKnit))
@@ -80,14 +82,12 @@ struct PanelView: View {
     }
 
     /// 貓名。長的分兩行、字小一點，高度跟短的一樣，下面的東西才不會移動
-    @ViewBuilder private var title: some View {
+    private var title: some View {
         let name = draft?.title ?? cat.name
-        if name.count <= 4 { Text(name).font(PanelType.name).lineLimit(1).minimumScaleFactor(0.5).accessibilityAddTraits(.isHeader) } else {
-            Text("貓").font(PanelType.name).hidden().accessibilityHidden(true).frame(maxWidth: .infinity, alignment: .leading)
-                .overlay(alignment: .leading) {
-                    Text(name).font(PanelType.hand(name.count > 8 ? 23 : 28)).lineLimit(2).minimumScaleFactor(0.5).accessibilityAddTraits(.isHeader)
-                }
-        }
+        func fits(_ size: CGFloat, _ room: CGFloat) -> Bool { PanelType.width(name, PanelType.handFont(size, name)) <= room }
+        let big = fits(48, 200)
+        return Text(name).font(PanelType.hand(big ? 48 : fits(28, 230) ? 28 : 23, name)).lineLimit(big ? 1 : 2).minimumScaleFactor(0.5)
+            .frame(height: 68).accessibilityAddTraits(.isHeader)
     }
 
     @ViewBuilder private var preview: some View {
@@ -97,7 +97,7 @@ struct PanelView: View {
             if let im { Image(decorative: im, scale: 2) }
         } else {
             CatStage(renderer: art.renderer, stage: stage, theme: theme, effects: settings.effects)
-                .help("拖曳可以轉方向")
+                .help(tr("stage.drag"))
         }
     }
 
@@ -106,25 +106,26 @@ struct PanelView: View {
         return Button(action: flip) {
             HStack(spacing: PanelGap.s) {
                 Image(systemName: settings.paused ? "play.fill" : "pause.fill")
-                Text(settings.paused ? "繼續" : "暫停")
+                Text(tr(settings.paused ? "resume" : "pause"))
             }
         }
         .buttonStyle(SolidStyle()).keyOperable(flip)
-        .accessibilityHint(settings.paused ? "讓\(cat.name)回來當指標" : "換回原本的滑鼠指標")
+        .accessibilityHint(settings.paused ? tr("resume.hint", cat.name) : tr("pause.hint"))
     }
 
     private var angles: some View {
-        HStack(spacing: PanelGap.xs) {
+        let room = PanelType.room(PanelFacing.allCases.map(\.title), 56...74) + 16
+        return HStack(spacing: PanelGap.xs) {
             ForEach(PanelFacing.allCases) { f in
                 let on = stage.facing == f, go = { stage.turn(to: f) }
                 Button(action: go) {
-                    Text(f.rawValue).font(PanelType.label).foregroundStyle(Color(theme.onKnit))
-                        .frame(width: 72, height: 44)
+                    Text(f.title).font(PanelType.label).foregroundStyle(Color(theme.onKnit))
+                        .lineLimit(1).minimumScaleFactor(0.8).frame(width: room, height: 44)
                         .background(Capsule().fill(theme.patch(on)))
                         .overlay(Capsule(style: .circular).stroke(Color(theme.onKnit, on ? 1 : 0), lineWidth: 2))
                 }
                 .buttonStyle(StickerStyle()).keyOperable(go)
-                .accessibilityLabel("看\(f.rawValue)").accessibilityAddTraits(on ? .isSelected : [])
+                .accessibilityLabel(tr("facing.see", f.title)).accessibilityAddTraits(on ? .isSelected : [])
             }
         }
     }
@@ -151,13 +152,13 @@ struct PanelView: View {
         return Button(action: pick) {
             HStack(spacing: PanelGap.s) {
                 if let f = art.face(settings.dressed(c), fresh: !dragging, current: current) { StickerImage(image: f, size: CGSize(width: 72, height: 72), tilt: -6) }
-                if roomy { Text(c.name).font(PanelType.hand(16)).foregroundStyle(Color(theme.onBand)) }
+                if roomy { Text(c.name).font(PanelType.hand(16, c.name)).foregroundStyle(Color(theme.onBand)) }
             }
             .padding(.leading, roomy ? 12 : 8).padding(.trailing, roomy ? PanelGap.m : 8).frame(height: 84)
             .overlay(YarnLoop(shown: on).padding(roomy ? 0 : 2))
         }
         .buttonStyle(StickerStyle()).keyOperable(pick, onFocus: { focusedCat = i }).help(c.name)
-        .accessibilityLabel("選\(c.name)").accessibilityAddTraits(on ? .isSelected : [])
+        .accessibilityLabel(tr("cat.pick", c.name)).accessibilityAddTraits(on ? .isSelected : [])
     }
     private var addButton: some View {
         let go = { if draft == nil { notice = nil; draft = CatDraft() } }
@@ -167,7 +168,7 @@ struct PanelView: View {
                 .overlay(Circle().inset(by: 1).stroke(Color(theme.onBand, 0.8), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [5, 4])))
                 .padding(8).overlay(YarnLoop(shown: draft != nil)).frame(height: 84)
         }
-        .buttonStyle(StickerStyle()).keyOperable(go).help("新增貓咪").accessibilityLabel("新增貓咪").accessibilityAddTraits(draft != nil ? .isSelected : [])
+        .buttonStyle(StickerStyle()).keyOperable(go).help(tr("cat.add")).accessibilityLabel(tr("cat.add")).accessibilityAddTraits(draft != nil ? .isSelected : [])
     }
 
     // MARK: 右：分頁
@@ -198,14 +199,7 @@ struct PanelView: View {
     }
 
     private var hint: String {
-        switch (page, settings.paused) {
-        case (.actions, false): return "點一下，左邊和桌面上的\(cat.name)會一起做。"
-        case (.actions, true): return "暫停中，只有左邊的\(cat.name)會動。"
-        case (.shape, false): return "桌面上的\(cat.name)會跟著變。每隻貓各記各的，雙擊鈕扣回到標準。"
-        case (.shape, true): return "暫停中，繼續後\(cat.name)就是這個體型。雙擊鈕扣回到標準。"
-        case (.coat, false): return "先點要改的地方，再挑顏色。桌面上的\(cat.name)會跟著變。"
-        case (.coat, true): return "先點要改的地方，再挑顏色。暫停中，繼續後\(cat.name)就是這個毛色。"
-        }
+        tr("hint.\(page.rawValue)\(settings.paused ? ".paused" : "")", cat.name)
     }
 
     // MARK: 新增、改名、刪除
@@ -214,11 +208,11 @@ struct PanelView: View {
         let cancel = { draft = nil; notice = nil }
         return VStack(alignment: .leading, spacing: 0) {
             HStack {
-                Text("新增貓咪").font(PanelType.title).frame(height: 44).accessibilityAddTraits(.isHeader)
+                Text(tr("cat.add")).font(PanelType.title).frame(height: 44).accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 0)
-                Button("取消", action: cancel).buttonStyle(SeamStyle()).keyOperable(cancel)
+                Button(tr("cancel"), action: cancel).buttonStyle(SeamStyle()).keyOperable(cancel)
             }
-            Text("選最像的毛色。新增之後，顏色和花色都還能改。").font(PanelType.note).foregroundStyle(Color(theme.soft)).padding(.top, 2)
+            Text(tr("new.hint")).font(PanelType.note).foregroundStyle(Color(theme.soft)).padding(.top, 2)
             NewCatPage(draft: Binding { draft ?? CatDraft() } set: { if draft != nil { draft = $0 } }, art: art, still: still, add: add).padding(.top, PanelGap.s)
         }
         .onExitCommand(perform: cancel)
@@ -228,17 +222,17 @@ struct PanelView: View {
         do {
             let c = try library.add(d.coat, name: d.name)
             notice = nil; draft = nil; page = .coat; settings.catID = c.id
-        } catch { notice = PanelNotice.text("\(d.title)沒有新增成功", error) }
+        } catch { notice = PanelNotice.text(tr("notice.add", d.title), error) }
     }
     private func rename(_ name: String) {
-        do { try library.rename(cat.id, to: name); notice = nil } catch { notice = PanelNotice.text("名字沒有改成功", error) }
+        do { try library.rename(cat.id, to: name); notice = nil } catch { notice = PanelNotice.text(tr("notice.rename"), error) }
     }
     private func remove() {
         let gone = cat
         do {
             try library.remove(gone.id)
             notice = nil; settings.forget(gone.id); page = .actions; settings.catID = cats[0].id
-        } catch { notice = PanelNotice.text("\(gone.name)沒有刪掉", error) }
+        } catch { notice = PanelNotice.text(tr("notice.remove", gone.name), error) }
     }
     private func failed(_ text: String) -> some View {
         let close = { notice = nil }
@@ -246,7 +240,7 @@ struct PanelView: View {
             Image(systemName: "exclamationmark.triangle.fill")
             Text(text).font(PanelType.label).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
-            Button(action: close) { Text("知道了").font(PanelType.label).underline().frame(height: 44).contentShape(Rectangle()) }.buttonStyle(.plain).keyOperable(close)
+            Button(action: close) { Text(tr("notice.close")).font(PanelType.label).underline().frame(height: 44).contentShape(Rectangle()) }.buttonStyle(.plain).keyOperable(close)
         }
         .foregroundStyle(Color(theme.page)).padding(.horizontal, PanelGap.m).padding(.vertical, PanelGap.xs)
         .background(Color(theme.ink), in: RoundedRectangle(cornerRadius: 14))
@@ -257,35 +251,46 @@ struct PanelView: View {
     private func tab(_ p: PanelPage) -> some View {
         let on = page == p, go = { page = p }
         return Button(action: go) {
-            Text(p.rawValue).font(PanelType.title).foregroundStyle(Color(on ? theme.ink : theme.soft)).frame(height: 44)
+            Text(p.title).font(PanelType.title).foregroundStyle(Color(on ? theme.ink : theme.soft)).frame(height: 44)
                 .overlay(alignment: .bottom) {
                     YarnThread(shape: WaveShape(progress: on ? 1 : 0), width: 3).frame(height: 8).opacity(on ? 1 : 0)
                         .animation(.easeOut(duration: 0.25), value: on)
                 }
         }
         .buttonStyle(StickerStyle()).keyOperable(go)
-        .accessibilityHint("分頁").accessibilityAddTraits(on ? [.isSelected, .isHeader] : [])
+        .accessibilityHint(tr("tab")).accessibilityAddTraits(on ? [.isSelected, .isHeader] : [])
     }
 
-    /// 右上角：這一頁的「恢復」
+    private var languageButton: some View {
+        // 選單接在按鈕下面、靠右對齊，用鍵盤按的時候位置才會對
+        let go = {
+            let m = LanguageMenu(settings), v = NSApp.keyWindow?.contentView
+            m.popUp(positioning: nil, at: v == nil ? NSEvent.mouseLocation : CGPoint(x: Self.size.width - PanelGap.l - m.size.width, y: 18 + 44 + PanelGap.xs), in: v)
+        }
+        return Button(action: go) { HStack(spacing: 6) { Image(systemName: "globe"); Text(L10n.language.name) } }.buttonStyle(SeamStyle()).keyOperable(go)
+            .help(tr("language")).accessibilityLabel(tr("language")).accessibilityValue(L10n.language.name)
+    }
+
+    /// 右上角：動作頁是語言，其他兩頁是「恢復」
     @ViewBuilder private var restore: some View {
         switch page {
-        case .actions: EmptyView()
+        case .actions: languageButton
         case .shape:
             let go = { settings.reshape(cat, cat.homePhysique) }
-            Button("恢復標準體型", action: go).buttonStyle(SeamStyle()).keyOperable(go).disabled(settings.physiques[cat.id] == nil)
+            Button(tr("shape.reset"), action: go).buttonStyle(SeamStyle()).keyOperable(go).disabled(settings.physiques[cat.id] == nil)
         case .coat:
             let go = { settings.coatEdits[cat.id] = nil }
-            Button("恢復原本毛色", action: go).buttonStyle(SeamStyle()).keyOperable(go).disabled(settings.coatEdits[cat.id] == nil)
+            Button(tr("coat.reset"), action: go).buttonStyle(SeamStyle()).keyOperable(go).disabled(settings.coatEdits[cat.id] == nil)
         }
     }
 
     private var actions: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        let side = PanelType.room(PanelMotion.rows.map(\.title), hand: 16, 68...80)
+        return VStack(alignment: .leading, spacing: 0) {
             VStack(spacing: 6) {
                 ForEach(PanelMotion.rows) { r in
                     HStack(spacing: 0) {
-                        Text(r.title).font(PanelType.hand(16)).frame(width: 68, alignment: .leading)
+                        Text(r.title).font(PanelType.hand(16)).lineLimit(1).fixedSize().frame(width: side, alignment: .leading)
                         ForEach(r.actions) { sticker($0, tall: r.actions.count < 5).frame(maxWidth: .infinity) }
                     }
                 }
@@ -313,28 +318,28 @@ struct PanelView: View {
                 Text(a.title).font(PanelType.label)
                 Text(a.trigger).font(PanelType.note).foregroundStyle(Color(theme.soft))
             }
-            .lineLimit(1).fixedSize().padding(.vertical, PanelGap.xs)
+            .lineLimit(1).minimumScaleFactor(0.75).fixedSize(horizontal: false, vertical: true).padding(.vertical, PanelGap.xs)
             .overlay(YarnLoop(shown: stage.playing == a.mode).padding(.horizontal, -2))
         }
         .buttonStyle(StickerStyle()).keyOperable(go)
-        .accessibilityLabel("\(a.title)，\(a.trigger)").accessibilityHint("播放這個動作")
+        .accessibilityLabel(tr("pair", a.title, a.trigger)).accessibilityHint(tr("action.play"))
     }
 
     private var tuning: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline, spacing: PanelGap.s) {
-                Text("大小").font(PanelType.label)
+                Text(tr("size")).font(PanelType.label)
                 Text("\(Int((settings.scale / Settings.defaultScale * 100).rounded()))%").font(PanelType.note.monospacedDigit()).foregroundStyle(Color(theme.soft))
             }
             YarnSlider(value: $settings.scale, range: Settings.scaleRange, home: Settings.defaultScale, lead: Self.pagePad)
             HStack(alignment: .top, spacing: PanelGap.xl) {
                 VStack(alignment: .leading, spacing: PanelGap.xs) {
-                    Text("點擊位置的記號").font(PanelType.label)
+                    Text(tr("marker")).font(PanelType.label)
                     HStack(spacing: PanelGap.xs) { ForEach(MarkerStyle.allCases, id: \.self, content: markerButton) }
                 }
                 VStack(spacing: PanelGap.xs) {
-                    toggle("特效", "愛心、Zzz、星星", $settings.effects)
-                    toggle("休息", "不動時坐下、理毛、睡著", $settings.rest)
+                    toggle(tr("effects"), tr("effects.note"), $settings.effects)
+                    toggle(tr("rest"), tr("rest.note"), $settings.rest)
                 }
             }
             .padding(.top, PanelGap.s)
@@ -348,7 +353,7 @@ struct PanelView: View {
                 .frame(width: 76, height: 72).overlay(YarnLoop(shown: on).padding(2))
         }
         .buttonStyle(StickerStyle()).keyOperable(pick)
-        .accessibilityLabel("點擊記號：\(m.title)").accessibilityAddTraits(on ? .isSelected : [])
+        .accessibilityLabel(tr("marker.named", m.title)).accessibilityAddTraits(on ? .isSelected : [])
     }
 
     private func toggle(_ title: String, _ note: String, _ on: Binding<Bool>) -> some View {

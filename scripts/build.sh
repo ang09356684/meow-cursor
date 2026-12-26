@@ -17,6 +17,7 @@ NEW="$WORK/CatCursor.app"
 mkdir -p "$NEW/Contents/MacOS" "$NEW/Contents/Resources/cats"
 cp "$BIN" "$NEW/Contents/MacOS/CatCursor"
 cp "$ROOT"/cats/*.json "$NEW/Contents/Resources/cats/"
+cp -R "$ROOT"/locales/*.lproj "$NEW/Contents/Resources/"
 cat > "$NEW/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -32,6 +33,7 @@ cat > "$NEW/Contents/Info.plist" <<PLIST
 	<key>CFBundlePackageType</key><string>APPL</string>
 	<key>CFBundleShortVersionString</key><string>$VERSION</string>
 	<key>CFBundleVersion</key><string>$VERSION</string>
+	<key>LSHasLocalizedDisplayName</key><true/>
 	<key>LSApplicationCategoryType</key><string>public.app-category.entertainment</string>
 	<key>LSMinimumSystemVersion</key><string>14.0</string>
 	<key>LSUIElement</key><true/>

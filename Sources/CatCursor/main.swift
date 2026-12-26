@@ -8,6 +8,7 @@ func arg(_ name: String) -> String? {
 if let id = arg("--new-cat") {
     exit(PhotoCoat.run(id: id, name: arg("--name") ?? id, photos: arg("--photos") ?? ".", outDir: arg("--out") ?? "cats"))
 }
+if let l = arg("--lang") { L10n.choice = Language(rawValue: l) }   // 截圖用，不寫就跟系統
 let cats = Coat.loadAll()
 guard !cats.isEmpty else { print("找不到 cats/*.json"); exit(1) }
 let renderer: Renderer

@@ -1,0 +1,92 @@
+import AppKit
+
+/// 只放在記憶體的 UserDefaults
+private final class Memo: UserDefaults {
+    var kept: [String: Any] = [:]
+    override func set(_ v: Any?, forKey k: String) { kept[k] = v }
+    override func object(forKey k: String) -> Any? { kept[k] }
+    override func data(forKey k: String) -> Data? { kept[k] as? Data }
+}
+
+/// 翻譯檔有沒有漏、換語言後整個面板和選單有沒有跟著換、長的字有沒有把版面擠歪
+@MainActor func languages() {
+    let zh = L10n.tables[.zh]!
+    func holes(_ s: String) -> [String] { s.matches(of: #/%(\d\$)?@/#).map { String($0.0) }.sorted() }
+
+    // 翻譯檔
+    for l in Language.allCases {
+        let t = L10n.tables[l]!, gap = Set(zh.keys).symmetricDifference(t.keys).sorted(), wrong = zh.keys.filter { holes(zh[$0]!) != holes(t[$0] ?? "") || (t[$0] ?? "").isEmpty }.sorted()
+        ok(!t.isEmpty && gap.isEmpty && wrong.isEmpty, "\(l.name) \(t.count) 條翻譯，沒有漏，%@ 的數量也對 \(gap + wrong)")
+        let plist = NSDictionary(contentsOf: L10n.folder!.appendingPathComponent("\(l.rawValue).lproj/InfoPlist.strings"))
+        ok(plist?["CFBundleDisplayName"] as? String == t["app.name"], "\(l.name) app 名稱兩個檔案一致")
+    }
+
+    // 程式用到的鍵。固定的從原始碼找，會變的照資料列出來
+    var used = Set<String>(), left: [String] = []
+    for f in try! FileManager.default.contentsOfDirectory(atPath: "Sources/CatCursor") where f.hasSuffix(".swift") {
+        for (n, line) in try! String(contentsOfFile: "Sources/CatCursor/\(f)", encoding: .utf8).components(separatedBy: "\n").enumerated() {
+            let code = line.replacing(#/(^|[^:])\/\/.*$/#, with: "")
+            for m in code.matches(of: #/tr\(([^)]*)/#) { for k in String(m.1).matches(of: #/"([a-z][A-Za-z.]*)"/#) { used.insert(String(k.1)) } }
+            if ["App.swift", "CatLibrary.swift", "ControlPanel.swift", "Desktop.swift", "Marker.swift", "Physique.swift", "Settings.swift"].contains(f) || f.hasPrefix("Panel"),
+               code.contains(#/"[^"]*\p{Han}[^"]*"/#), !code.contains("麻糬") { left.append("\(f):\(n + 1)") }
+        }
+    }
+    ok(left.isEmpty, "介面程式裡沒有寫死的中文 \(left)")
+    for a in actions { used.formUnion(["action.\(a.mode.rawValue)", "trigger.\(a.mode.rawValue)"]) }
+    func use(_ head: String, _ ids: [String]) { used.formUnion(ids.map { "\(head).\($0)" }) }
+    use("row", PanelMotion.rows.map(\.id)); use("preset", PanelPreset.all.map(\.id)); use("shape", Physique.fields.map(\.id)); use("shape.group", Physique.groups.map(\.id))
+    use("facing", PanelFacing.allCases.map(\.rawValue)); use("marker", MarkerStyle.allCases.map { "\($0)" }); use("tone", ["hue", "saturation", "brightness"])
+    use("edit", ["undo", "cut", "copy", "paste", "selectAll"])
+    let pages = PanelPage.allCases.map(\.rawValue); use("tab", pages); use("hint", pages); use("hint", pages.map { $0 + ".paused" })
+    use("coat", CoatTemplates.all.map(\.id)); use("marking", CoatTemplates.all.flatMap(\.groups)); use("swatch", (CoatTemplates.all + cats).flatMap(\.swatches).map(\.id))
+    for tones in [CatPalette.fur, CatPalette.eye, CatPalette.skin, CatPalette.yarn] { use("color", tones.map(\.name)) }
+    used.insert("meow")
+    ok(used.subtracting(zh.keys).isEmpty, "\(used.count) 個用到的鍵都有翻譯 \(used.subtracting(zh.keys).sorted())")
+    ok(Set(zh.keys).subtracting(used).isEmpty, "沒有用不到的翻譯 \(Set(zh.keys).subtracting(used).sorted())")
+
+    // 跟著系統
+    let cases: [([String], Language)] = [(["zh-Hant-TW"], .zh), (["zh-Hans-CN"], .zh), (["en-GB"], .en), (["ja-JP"], .ja), (["th-TH"], .th), (["ko-KR"], .ko), (["es-MX"], .es), (["fr-FR", "es-ES"], .es), (["fr-FR"], .en), ([], .en)]
+    let off = cases.filter { Language.match($0.0) != $0.1 }; ok(off.isEmpty, "\(cases.count) 種系統語言都對到該用的 \(off)")
+
+    // 面板：從語言按鈕換，每一頁都看過
+    let folder = temp.appendingPathComponent("cats"), library = CatLibrary(builtIn: cats, folder: folder), c = try! library.add(calico, name: "麻糬")
+    let b = Bench(library), s = b.settings, han = #/[\u{4E00}-\u{9FFF}]/#; s.language = .zh; pump(0.1)
+    func look(_ l: Language, _ page: String) {
+        b.straight("\(l.rawValue)-\(page)")
+        let all = b.parts.filter { !$0.label.isEmpty }, names = library.cats.map(\.name)
+        let edge = all.filter { $0.frame.minX < -1 || $0.frame.maxX > PanelView.size.width + 1 || $0.frame.maxY > PanelView.size.height + 1 }.map(\.label)
+        ok(edge.isEmpty, "\(l.name) \(page)：都在面板裡面 \(edge)")
+        // 貓名是使用者取的，拿掉再看有沒有漏翻的中文
+        guard l != .zh, l != .ja else { return }
+        let missed = all.map { p in names.reduce(p.label) { $0.replacingOccurrences(of: $1, with: "") } }.filter { $0.contains(han) }
+        ok(missed.isEmpty, "\(l.name) \(page)：沒有漏翻的字 \(missed)")
+    }
+    for l in Language.allCases.filter({ $0 != .zh }) + [.zh] {
+        NSMenu.popped = nil; b.tap(tr("language"))
+        guard let m = NSMenu.popped, let i = m.items.firstIndex(where: { $0.title == l.name }) else { ok(false, "語言選單沒有\(l.name)"); continue }
+        ok(m.items.filter { $0.state == .on }.map(\.title) == [L10n.language.name], "語言選單勾在現在的語言")
+        m.performActionForItem(at: i); ok(s.language == l && L10n.language == l && b.has(tr("tab.actions")) && b.has(tr("pause")), "換成\(l.name)，面板馬上跟著換")
+        s.catID = "heitang"; b.tap(tr("tab.actions")); look(l, tr("tab.actions"))
+        b.tap(tr("tab.shape")); look(l, tr("tab.shape"))
+        s.catID = c.id; pump(0.1); b.tap(tr("tab.coat")); look(l, tr("tab.coat"))
+        b.tap(tr("delete.cat")); ok(b.has(tr("delete.named", c.name)), "\(l.name) 刪除會先問"); look(l, tr("delete")); b.tap(tr("cancel"))
+        b.tap(tr("cat.add")); pump(0.1); look(l, tr("cat.add")); b.tap(tr("cancel")); b.tap(tr("tab.actions"))
+    }
+    NSMenu.popped = nil; b.tap(tr("language")); NSMenu.popped?.performActionForItem(at: 0); ok(s.language == nil && L10n.language == .system, "選跟隨系統"); b.close()
+
+    // 選單列
+    let t = Settings(store: nil), panel = ControlPanel(library: library, renderer: renderer, settings: t) { _ in }; t.language = .en; pump(0.1)
+    let menu = FakeItem.last!.menu!; menu.delegate?.menuNeedsUpdate?(menu)
+    ok(menu.items.suffix(5).map(\.title) == ["Pause and Use the Normal Pointer", "Open Control Panel…", "Language", "", "Quit"], "選單列選單換成英文 \(menu.items.suffix(5).map(\.title))")
+    ok(FakeItem.last!.fake.toolTip == "黑糖 is your pointer", "圖示說明換成英文，貓名不翻譯"); panel.show(); pump(0.2)
+    let mine = { app.windows.filter(\.isVisible).map(\.title) }; ok(mine().contains("Meow Cursor"), "視窗名稱換成英文")
+    let sub = menu.items[menu.items.count - 3].submenu!; sub.performActionForItem(at: sub.items.firstIndex { $0.title == "日本語" }!); pump(0.1)
+    ok(t.language == .ja && mine().contains("ねこカーソル"), "從選單列換成日文，開著的視窗也換"); app.windows.forEach { if $0.title == "ねこカーソル" { $0.performClose(nil) } }
+    let d = try! library.add(CoatTemplates.all[0], name: ""); ok(d.name == "白猫", "沒取名字的貓，用現在語言的毛色名稱：\(d.name)")
+
+    // 存檔，用只放在記憶體的假設定
+    let store = Memo()
+    let e = Settings(store: store); e.language = .ko; ok(Settings(store: store).language == .ko && L10n.language == .ko, "選的語言會記住")
+    e.language = nil; ok(Settings(store: store).language == nil && store.object(forKey: "language") == nil, "選跟隨系統就把紀錄拿掉")
+    store.set("xx", forKey: "language"); ok(Settings(store: store).language == nil, "壞的語言紀錄當作跟隨系統")
+}

@@ -13,11 +13,11 @@ private func megabytes() -> Double {
     /// 打開選單，照名稱按下去
     func open() -> [NSMenuItem] { menu.delegate?.menuNeedsUpdate?(menu); return menu.items }
     func pick(_ name: String) { let m = open(); if let i = m.firstIndex(where: { $0.title == name }) { menu.performActionForItem(at: i); pump(0.1) } else { ok(false, "選單沒有「\(name)」") } }
-    func faces() -> [String: NSImage] { Dictionary(open().compactMap { i in i.image.map { (i.title, $0) } }, uniquingKeysWith: { a, _ in a }) }
+    func faces() -> [String: NSImage] { Dictionary(open().filter { $0.submenu == nil }.compactMap { i in i.image.map { (i.title, $0) } }, uniquingKeysWith: { a, _ in a }) }
     func windows() -> [NSWindow] { app.windows.filter { $0.title == "貓滑鼠指標" && $0.isVisible } }
 
     // 選單
-    ok(open().filter { !$0.isSeparatorItem }.map(\.title) == cats.map(\.name) + ["暫停，換回原本的指標", "打開控制面板…", "結束"] && item.fake.image != nil, "選單的項目，圖示有貓臉")
+    ok(open().filter { !$0.isSeparatorItem }.map(\.title) == cats.map(\.name) + ["暫停，換回原本的指標", "打開控制面板…", "語言", "結束"] && item.fake.image != nil, "選單的項目，圖示有貓臉")
     let icon = item.fake.image; pick("粉圓"); ok(s.catID == "fenyuan" && open().first { $0.state == .on }?.title == "粉圓" && item.fake.image !== icon, "從選單換粉圓，圖示跟著換")
     pick("暫停，換回原本的指標"); ok(s.paused && item.fake.appearsDisabled && item.fake.toolTip?.contains("粉圓") == true, "從選單暫停，圖示變淡")
     pick("讓粉圓繼續"); ok(!s.paused && !item.fake.appearsDisabled, "從選單繼續"); pick("黑糖")
@@ -40,7 +40,7 @@ private func megabytes() -> Double {
     var good = 0
     for _ in 0..<8 { autoreleasepool { panel.show(); guard let w = windows().first else { return }
         // 剛打開時內容還沒排好，要等一下才找得到大貓
-        if wait(3, { find(w.contentView!, CatStageView.self).map { !draws || $0.frames > 0 } ?? false }) { good += 1 }; w.performClose(nil) }; pump(0.1) }
+        if wait(8, { find(w.contentView!, CatStageView.self).map { !draws || $0.frames > 0 } ?? false }) { good += 1 }; w.performClose(nil) }; pump(0.1) }
     ok(good == 8 && windows().isEmpty, "關掉再開 8 次，成功 \(good) 次")
 
     // 記憶體

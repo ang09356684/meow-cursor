@@ -69,17 +69,17 @@ struct HSB: Equatable {
     var color: Color { let c = rgb; return Color(.sRGB, red: c[0], green: c[1], blue: c[2]) }
 }
 
-/// 常見的貓毛色
+/// 常見的貓毛色。名稱是翻譯檔裡「color.」後面的部分
 enum CatPalette {
     typealias Tone = (name: String, hex: String)
-    static let fur: [Tone] = [("雪白", "#FBF8F4"), ("奶油", "#F1E2CB"), ("銀灰", "#BFC1C5"), ("藍灰", "#8A919C"), ("深灰", "#55575F"), ("黑", "#29262B"),
-                              ("淺橘", "#EDBE88"), ("橘", "#DE9A56"), ("深橘", "#B4682B"), ("沙棕", "#A98D6C"), ("巧克力", "#54423A")]
-    static let eye: [Tone] = [("琥珀", "#C48E3E"), ("金黃", "#E2B53C"), ("銅色", "#A8622C"), ("榛果", "#9C7A45"), ("黃綠", "#B9B04A"), ("草綠", "#8FB26A"),
-                              ("翠綠", "#4F9B78"), ("藍綠", "#5AA6A6"), ("水藍", "#6FA6D2"), ("寶藍", "#4C78B8"), ("灰藍", "#8FA3B5")]
-    static let skin: [Tone] = [("淺粉", "#F2C4BE"), ("粉紅", "#E99A9C"), ("珊瑚", "#E58C88"), ("膚色", "#DDA79C"), ("磚紅", "#C0695E"), ("玫瑰棕", "#A67E78"),
-                               ("灰粉", "#8C7078"), ("咖啡", "#6B5049"), ("深棕", "#4B3A36"), ("深灰", "#4A464C"), ("黑", "#2E2A2D")]
-    static let yarn: [Tone] = [("桃粉", "#F08DB3"), ("紅", "#E2574C"), ("橘", "#F2A65A"), ("黃", "#F3C64B"), ("草綠", "#7CC47F"), ("薄荷", "#7FC8A9"),
-                               ("水藍", "#8CC8EE"), ("藍", "#5B8DD6"), ("紫", "#B79BE0"), ("米色", "#E9D9C0"), ("灰", "#9BA0A8")]
+    static let fur: [Tone] = [("snow", "#FBF8F4"), ("cream", "#F1E2CB"), ("silver", "#BFC1C5"), ("bluegray", "#8A919C"), ("charcoal", "#55575F"), ("black", "#29262B"),
+                              ("apricot", "#EDBE88"), ("orange", "#DE9A56"), ("rust", "#B4682B"), ("sand", "#A98D6C"), ("chocolate", "#54423A")]
+    static let eye: [Tone] = [("amber", "#C48E3E"), ("gold", "#E2B53C"), ("copper", "#A8622C"), ("hazel", "#9C7A45"), ("chartreuse", "#B9B04A"), ("grass", "#8FB26A"),
+                              ("emerald", "#4F9B78"), ("teal", "#5AA6A6"), ("sky", "#6FA6D2"), ("sapphire", "#4C78B8"), ("slate", "#8FA3B5")]
+    static let skin: [Tone] = [("palepink", "#F2C4BE"), ("pink", "#E99A9C"), ("coral", "#E58C88"), ("peach", "#DDA79C"), ("brick", "#C0695E"), ("rosebrown", "#A67E78"),
+                               ("mauve", "#8C7078"), ("coffee", "#6B5049"), ("darkbrown", "#4B3A36"), ("charcoal", "#4A464C"), ("black", "#2E2A2D")]
+    static let yarn: [Tone] = [("hotpink", "#F08DB3"), ("red", "#E2574C"), ("orange", "#F2A65A"), ("yellow", "#F3C64B"), ("grass", "#7CC47F"), ("mint", "#7FC8A9"),
+                               ("sky", "#8CC8EE"), ("blue", "#5B8DD6"), ("purple", "#B79BE0"), ("beige", "#E9D9C0"), ("gray", "#9BA0A8")]
     static func tones(_ id: String) -> [Tone] {
         switch id { case "eye": return eye; case "nose", "earInner": return skin; case "yarn": return yarn; default: return fur }
     }
@@ -148,19 +148,19 @@ struct CoatPage: View {
                     .overlay(alignment: .topTrailing) { if changed { Circle().fill(Color(theme.ink)).stroke(Color(theme.page), lineWidth: 1.5).frame(width: 8, height: 8).padding(3) } }
                 Text(s.title).font(PanelType.note.weight(on ? .semibold : .regular)).lineLimit(1).minimumScaleFactor(0.75)
             }
-            .padding(.vertical, 7).padding(.horizontal, 5).frame(minWidth: 54)
+            .padding(.vertical, 7).padding(.horizontal, 8)
             .overlay(YarnLoop(shown: on))
         }
         .buttonStyle(StickerStyle()).keyOperable(go)
-        .accessibilityLabel("\(s.title)的顏色").accessibilityValue(changed ? "已改過" : "原本的").accessibilityAddTraits(on ? .isSelected : [])
+        .accessibilityLabel(tr("swatch.named", s.title)).accessibilityValue(tr(changed ? "swatch.changed" : "swatch.original")).accessibilityAddTraits(on ? .isSelected : [])
     }
 
     // MARK: 開關花色
 
     @ViewBuilder private func parts(_ now: Coat) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: PanelGap.s) {
-            Text("花色").font(PanelType.hand(16))
-            Text("點一下打開或拿掉，大貓會轉到看得到的那一面。").font(PanelType.note).foregroundStyle(Color(theme.soft))
+            Text(tr("markings")).font(PanelType.hand(16))
+            Text(tr("markings.hint")).font(PanelType.note).foregroundStyle(Color(theme.soft))
         }
         FlowRow(gap: 6) { ForEach(cat.groups, id: \.self) { chip($0, now: now) } }.padding(.top, 6)
     }
@@ -169,14 +169,14 @@ struct CoatPage: View {
         return Button(action: go) {
             HStack(spacing: 5) {
                 Circle().fill(Color(Coat.rgb(now.hex(of: g)), on ? 1 : 0)).overlay(Circle().stroke(Color(theme.ink, on ? 0.7 : 0.5), lineWidth: 1)).frame(width: 12, height: 12)
-                Text(g).font(PanelType.label).foregroundStyle(Color(on ? theme.ink : theme.soft))
+                Text(Coat.marking(g)).font(PanelType.label).foregroundStyle(Color(on ? theme.ink : theme.soft))
             }
             .padding(.horizontal, 10).frame(height: 34)
             .background(Color(theme.ink, on ? 0.10 : 0), in: Capsule())
             .overlay(Capsule(style: .circular).inset(by: 0.75).stroke(Color(on ? theme.ink : theme.soft), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: on ? [] : [4, 4])))
         }
         .buttonStyle(StickerStyle()).keyOperable(go)
-        .accessibilityLabel(g).accessibilityValue(on ? "開" : "關").accessibilityAddTraits(on ? .isSelected : [])
+        .accessibilityLabel(Coat.marking(g)).accessibilityValue(tr(on ? "on" : "off")).accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 
@@ -204,27 +204,27 @@ struct ToneEditor: View {
             HStack(spacing: PanelGap.s) {
                 Text(part.title).font(PanelType.hand(16))
                 // 貓會蓋住指標旁邊，所以顏色名稱寫在這裡
-                Text(hovered ?? (same && !dragging ? "原本的顏色" : nil) ?? tones.first { $0.hex == live.hex }?.name ?? "自訂顏色").font(PanelType.note).foregroundStyle(Color(theme.soft))
+                Text(hovered ?? (same && !dragging ? tr("tone.original") : nil) ?? tones.first { $0.hex == live.hex }.map { tr("color.\($0.name)") } ?? tr("tone.custom")).font(PanelType.note).foregroundStyle(Color(theme.soft))
                 Spacer(minLength: 0)
                 HexField(value: live.hex, still: still) { pen.flush(); paint($0) }
-                Button("還原這個顏色", action: back).buttonStyle(SeamStyle()).keyOperable(back).disabled(same)
+                Button(tr("tone.reset"), action: back).buttonStyle(SeamStyle()).keyOperable(back).disabled(same)
             }
             HStack(spacing: 0) {
                 ForEach(tones, id: \.hex) { t in
-                    let go = { pen.flush(); paint(t.hex) }
+                    let name = tr("color.\(t.name)"), go = { pen.flush(); paint(t.hex) }
                     Button(action: go) {
                         SewingButton(fill: Coat.rgb(t.hex)).frame(width: 34, height: 34).padding(3)
                             .overlay(Circle().stroke(Color(theme.ink), lineWidth: 2.5).opacity(live.hex == t.hex ? 1 : 0))
                             .frame(maxWidth: .infinity).frame(height: 46)
                     }
-                    .buttonStyle(StickerStyle()).keyOperable(go).onHover { hovered = $0 ? t.name : hovered == t.name ? nil : hovered }
-                    .accessibilityLabel(t.name).accessibilityAddTraits(live.hex == t.hex ? .isSelected : [])
+                    .buttonStyle(StickerStyle()).keyOperable(go).onHover { hovered = $0 ? name : hovered == name ? nil : hovered }
+                    .accessibilityLabel(name).accessibilityAddTraits(live.hex == t.hex ? .isSelected : [])
                 }
             }
             .padding(.vertical, 2)
-            ToneSlider(title: "色調", value: live.h, track: (0...6).map { HSB(Double($0) / 6, 0.75, 0.9).color }, knob: Coat.rgb(live.hex), set: { set(HSB($0, live.s, live.b)) }, editing: edit)
-            ToneSlider(title: "濃淡", value: live.s, track: [HSB(live.h, 0, live.b).color, HSB(live.h, 1, live.b).color], knob: Coat.rgb(live.hex), set: { set(HSB(live.h, $0, live.b)) }, editing: edit)
-            ToneSlider(title: "明暗", value: live.b, track: [HSB(live.h, live.s, 0).color, HSB(live.h, live.s, 1).color], knob: Coat.rgb(live.hex), set: { set(HSB(live.h, live.s, $0)) }, editing: edit)
+            ToneSlider(title: tr("tone.hue"), value: live.h, track: (0...6).map { HSB(Double($0) / 6, 0.75, 0.9).color }, knob: Coat.rgb(live.hex), set: { set(HSB($0, live.s, live.b)) }, editing: edit)
+            ToneSlider(title: tr("tone.saturation"), value: live.s, track: [HSB(live.h, 0, live.b).color, HSB(live.h, 1, live.b).color], knob: Coat.rgb(live.hex), set: { set(HSB(live.h, $0, live.b)) }, editing: edit)
+            ToneSlider(title: tr("tone.brightness"), value: live.b, track: [HSB(live.h, live.s, 0).color, HSB(live.h, live.s, 1).color], knob: Coat.rgb(live.hex), set: { set(HSB(live.h, live.s, $0)) }, editing: edit)
         }
     }
 }
@@ -243,18 +243,18 @@ struct CatOwner: View {
         HStack(spacing: PanelGap.s) {
             if asking {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("要刪除\(name)嗎？").font(PanelType.label)
-                    Text("設定檔會移到垃圾桶，調過的體型和毛色會清掉。").font(PanelType.note).foregroundStyle(Color(theme.soft))
+                    Text(tr("delete.ask", name)).font(PanelType.label)
+                    Text(tr("delete.note")).font(PanelType.note).foregroundStyle(Color(theme.soft))
                 }
                 Spacer(minLength: 0)
-                Button("取消", action: no).buttonStyle(SeamStyle()).keyOperable(no)
-                Button("刪除", action: remove).buttonStyle(SolidStyle()).keyOperable(remove).accessibilityLabel("確定刪除\(name)")
+                Button(tr("cancel"), action: no).buttonStyle(SeamStyle()).keyOperable(no)
+                Button(tr("delete"), action: remove).buttonStyle(SolidStyle()).keyOperable(remove).accessibilityLabel(tr("delete.named", name))
             } else {
-                Text("名字").font(PanelType.hand(16))
-                NameField(text: $draft, prompt: name, still: still, submit: save)
-                Button("改名", action: save).buttonStyle(SeamStyle()).keyOperable(save).disabled(clean == name)
+                Text(tr("name")).font(PanelType.hand(16))
+                NameField(text: $draft, prompt: name, width: 160, still: still, submit: save)
+                Button(tr("name.save"), action: save).buttonStyle(SeamStyle()).keyOperable(save).disabled(clean == name)
                 Spacer(minLength: 0)
-                Button("刪除這隻貓", action: ask).buttonStyle(SeamStyle()).keyOperable(ask)
+                Button(tr("delete.cat"), action: ask).buttonStyle(SeamStyle()).keyOperable(ask)
             }
         }
         .frame(height: 48).lineLimit(1)
@@ -286,10 +286,11 @@ struct ToneSlider: View {
     @EnvironmentObject private var input: PanelInput
     @Environment(\.panelTheme) private var theme
     private static let pad: CGFloat = 14, size: CGFloat = 26
+    private static var side: CGFloat { PanelType.room(["hue", "saturation", "brightness"].map { tr("tone.\($0)") }, 44...90) }
 
     var body: some View {
         HStack(spacing: 0) {
-            Text(title).font(PanelType.label).frame(width: 44, alignment: .leading)
+            Text(title).font(PanelType.label).lineLimit(1).minimumScaleFactor(0.7).frame(width: Self.side, alignment: .leading)
             GeometryReader { g in
                 let w = g.size.width - Self.pad * 2, x = Self.pad + w * value
                 ZStack(alignment: .leading) {
@@ -347,17 +348,18 @@ struct StitchField: View {
 struct NameField: View {
     @Binding var text: String
     let prompt: String
+    var width: CGFloat = 180
     var still = false
     let submit: () -> Void
     @Environment(\.panelTheme) private var theme
     var body: some View {
         let n = text.count, over = n > CatLibrary.nameLimit
         HStack(spacing: PanelGap.s) {
-            StitchField(text: $text, prompt: prompt, width: 180, still: still, submit: submit)
-            Text(over ? "只留前 \(CatLibrary.nameLimit) 字" : "\(n)/\(CatLibrary.nameLimit)").font(PanelType.note.weight(over ? .semibold : .regular).monospacedDigit())
+            StitchField(text: $text, prompt: prompt, width: width, still: still, submit: submit)
+            Text(over ? tr("name.over", "\(CatLibrary.nameLimit)") : "\(n)/\(CatLibrary.nameLimit)").font(PanelType.note.weight(over ? .semibold : .regular).monospacedDigit())
                 .foregroundStyle(Color(over ? theme.ink : theme.soft))
         }
-        .fixedSize().accessibilityElement(children: .contain).accessibilityLabel("名字")
+        .fixedSize().accessibilityElement(children: .contain).accessibilityLabel(tr("name"))
     }
 }
 
@@ -374,7 +376,7 @@ struct HexField: View {
     private func commit() { if let h = HexField.parse(text) { if h != value { set(h) }; text = h } else { text = value } }
     var body: some View {
         StitchField(text: still ? .constant(value) : $text, prompt: "#RRGGBB", width: 104, still: still, submit: commit, leave: commit)
-        .monospacedDigit().accessibilityLabel("色碼")
+        .monospacedDigit().accessibilityLabel(tr("tone.code"))
         .onAppear { text = value }.onChange(of: value) { text = value }
     }
 }

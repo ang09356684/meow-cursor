@@ -157,8 +157,9 @@ struct Framing: Equatable {
 
 /// 四個固定角度。左右是貓自己的左右。
 enum PanelFacing: String, CaseIterable, Identifiable {
-    case front = "正面", left = "左側", back = "背面", right = "右側"
+    case front, left, back, right
     var id: String { rawValue }
+    var title: String { tr("facing.\(rawValue)") }
     var yaw: Float {
         switch self { case .front: return -.pi / 2; case .left: return .pi; case .back: return .pi / 2; case .right: return 0 }
     }

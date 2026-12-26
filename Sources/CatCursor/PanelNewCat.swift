@@ -7,7 +7,7 @@ import SwiftUI
 struct CatDraft: Equatable {
     var template = CoatTemplates.all[0].id, name = ""
     var coat: Coat { CoatTemplates.all.first { $0.id == template } ?? CoatTemplates.all[0] }
-    var title: String { CatLibrary.clean(name, or: coat.name) }
+    var title: String { CatLibrary.clean(name, or: coat.kind) }
 }
 
 struct NewCatPage: View {
@@ -36,10 +36,10 @@ struct NewCatPage: View {
             SeamShape().stroke(Color(theme.soft, 0.7), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [6, 6]))
                 .frame(height: 2).padding(.vertical, PanelGap.m).accessibilityHidden(true)
             HStack(spacing: PanelGap.s) {
-                Text("名字").font(PanelType.hand(16))
-                NameField(text: $draft.name, prompt: draft.coat.name, still: still, submit: add)
+                Text(tr("name")).font(PanelType.hand(16))
+                NameField(text: $draft.name, prompt: draft.coat.kind, still: still, submit: add)
                 Spacer(minLength: 0)
-                Button(action: add) { Text("新增") }.buttonStyle(SolidStyle()).keyOperable(add).accessibilityLabel("新增\(draft.title)")
+                Button(action: add) { Text(tr("new.add")) }.buttonStyle(SolidStyle()).keyOperable(add).accessibilityLabel(tr("new.add.named", draft.title))
             }
         }
         .task {
@@ -61,13 +61,13 @@ struct NewCatPage: View {
                     if let s = art.template(t, size: Self.fit, draw: still) { StickerImage(image: s.image, size: s.size) }
                 }
                 .frame(width: Self.fit.width, height: Self.fit.height)
-                Text(t.name).font(PanelType.label).lineLimit(1).minimumScaleFactor(0.7)
+                Text(t.kind).font(PanelType.label).lineLimit(1).minimumScaleFactor(0.7)
             }
             .padding(.top, 10).padding(.bottom, 8).padding(.horizontal, PanelGap.xs)
             .overlay(YarnLoop(shown: on))
         }
         .buttonStyle(StickerStyle()).keyOperable(go)
-        .accessibilityLabel(t.name).accessibilityAddTraits(on ? .isSelected : [])
+        .accessibilityLabel(t.kind).accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 
@@ -78,12 +78,12 @@ enum PanelNotice {
         let posix = [e, inner].compactMap { $0 }.first { $0.domain == NSPOSIXErrorDomain }?.code
         let why: String
         switch (e.domain, e.code, posix.map(Int32.init)) {
-        case (_, _, ENOSPC?), (NSCocoaErrorDomain, NSFileWriteOutOfSpaceError, _): why = "磁碟空間不夠了"
-        case (_, _, EROFS?), (NSCocoaErrorDomain, NSFileWriteVolumeReadOnlyError, _): why = "磁碟是唯讀的"
-        case (_, _, EACCES?), (_, _, EPERM?), (NSCocoaErrorDomain, NSFileWriteNoPermissionError, _): why = "沒有寫入資料夾的權限"
-        default: why = "檔案寫不進去（\(e.domain) \(e.code)）"
+        case (_, _, ENOSPC?), (NSCocoaErrorDomain, NSFileWriteOutOfSpaceError, _): why = tr("why.full")
+        case (_, _, EROFS?), (NSCocoaErrorDomain, NSFileWriteVolumeReadOnlyError, _): why = tr("why.readonly")
+        case (_, _, EACCES?), (_, _, EPERM?), (NSCocoaErrorDomain, NSFileWriteNoPermissionError, _): why = tr("why.denied")
+        default: why = tr("why.other", "\(e.domain) \(e.code)")
         }
-        return "\(what)，\(why)。"
+        return tr("notice", what, why)
     }
 }
 
@@ -112,10 +112,10 @@ struct CatStrip<Content: View>: View {
     var body: some View {
         if CGFloat(count) * cell <= width { row().frame(width: width, alignment: .leading) } else {
             HStack(spacing: 0) {
-                arrow("chevron.left", "往前捲", offset > 0.5) { moved = clamp(offset - cell * 2) }
+                arrow("chevron.left", tr("strip.back"), offset > 0.5) { moved = clamp(offset - cell * 2) }
                 row().offset(x: -offset).frame(width: view, alignment: .leading).clipped().contentShape(Rectangle())
                     .background { if !still { WheelCatcher { moved = clamp(offset - $0) } } }
-                arrow("chevron.right", "往後捲", offset < most - 0.5) { moved = clamp(offset + cell * 2) }
+                arrow("chevron.right", tr("strip.forward"), offset < most - 0.5) { moved = clamp(offset + cell * 2) }
             }
             .animation(calm ? nil : .easeOut(duration: 0.2), value: moved)
             .onChange(of: selected) { if let i = selected { moved = reveal(i, from: offset) } }

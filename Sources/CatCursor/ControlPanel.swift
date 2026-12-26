@@ -9,6 +9,22 @@ final class PanelHost<V: View>: NSHostingView<V> {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }
 
+/// 語言選單，選單列和面板共用
+final class LanguageMenu: NSMenu {
+    private let settings: Settings
+    init(_ settings: Settings) {
+        self.settings = settings; super.init(title: tr("language"))
+        add(tr("language.system", Language.system.name), nil); addItem(.separator())
+        for l in Language.allCases { add(l.name, l) }
+    }
+    required init(coder: NSCoder) { fatalError() }
+    private func add(_ title: String, _ l: Language?) {
+        let i = addItem(withTitle: title, action: #selector(pick(_:)), keyEquivalent: "")
+        i.target = self; i.representedObject = l?.rawValue; i.state = settings.language == l ? .on : .off
+    }
+    @objc private func pick(_ i: NSMenuItem) { settings.language = (i.representedObject as? String).flatMap(Language.init) }
+}
+
 /// 控制面板視窗與選單列圖示。視窗關掉就整個釋放，不留任何計時器。
 final class ControlPanel: NSObject, NSWindowDelegate, NSMenuDelegate {
     private let library: CatLibrary, renderer: Renderer, settings: Settings, play: (Mode) -> Void
@@ -21,6 +37,10 @@ final class ControlPanel: NSObject, NSWindowDelegate, NSMenuDelegate {
         super.init()
         let menu = NSMenu(); menu.delegate = self; item.menu = menu
         if NSApp.mainMenu == nil { NSApp.mainMenu = shortcuts() }
+        settings.$language.dropFirst().removeDuplicates().receive(on: DispatchQueue.main).sink { [weak self] _ in
+            guard let self else { return }
+            NSApp.mainMenu = shortcuts(); window?.title = tr("app.name")
+        }.store(in: &bag)
         // 等值寫進去之後再讀
         settings.objectWillChange.receive(on: DispatchQueue.main).sink { [weak self] in self?.refreshItem() }.store(in: &bag)
         // 拖滑桿時，選單列的貓臉等停下來再重畫
@@ -46,7 +66,7 @@ final class ControlPanel: NSObject, NSWindowDelegate, NSMenuDelegate {
             let view = PanelView(library: library, art: PanelArt(renderer: renderer), settings: settings, stage: stage, play: play).environmentObject(input)
             let w = NSWindow(contentRect: CGRect(origin: .zero, size: PanelView.size), styleMask: [.titled, .closable, .miniaturizable, .fullSizeContentView],
                              backing: .buffered, defer: false)
-            w.title = "貓滑鼠指標"; w.titleVisibility = .hidden; w.titlebarAppearsTransparent = true
+            w.title = tr("app.name"); w.titleVisibility = .hidden; w.titlebarAppearsTransparent = true
             w.isReleasedWhenClosed = false; w.delegate = self
             w.contentView = PanelHost(rootView: view)
             w.setContentSize(PanelView.size); w.center()
@@ -74,8 +94,8 @@ final class ControlPanel: NSObject, NSWindowDelegate, NSMenuDelegate {
     private func refreshItem(fresh: Bool = false) {
         guard let b = item.button else { return }
         b.image = face(cat, fresh: fresh); b.appearsDisabled = settings.paused
-        let s = settings.paused ? "\(cat.name)休息中" : "\(cat.name)正在當滑鼠指標"
-        b.toolTip = s; b.setAccessibilityLabel("貓滑鼠指標，\(s)")
+        let s = tr(settings.paused ? "status.resting" : "status.working", cat.name)
+        b.toolTip = s; b.setAccessibilityLabel(tr("pair", tr("app.name"), s))
     }
     func menuNeedsUpdate(_ menu: NSMenu) { menu.removeAllItems(); menuItems().forEach(menu.addItem) }
     func menuItems() -> [NSMenuItem] {
@@ -85,8 +105,11 @@ final class ControlPanel: NSObject, NSWindowDelegate, NSMenuDelegate {
         let list = cats.map { c -> NSMenuItem in
             let i = make(c.name, #selector(pick(_:))); i.representedObject = c.id; i.state = c.id == cat.id ? .on : .off; i.image = face(c); return i
         }
-        return list + [.separator(), make(settings.paused ? "讓\(cat.name)繼續" : "暫停，換回原本的指標", #selector(togglePause)),
-                       make("打開控制面板…", #selector(open), key: ","), .separator(), make("結束", #selector(quit), key: "q")]
+        // 地球圖示：看不懂現在的語言也找得到
+        let lang = NSMenuItem(title: tr("language"), action: nil, keyEquivalent: "")
+        lang.submenu = LanguageMenu(settings); lang.image = NSImage(systemSymbolName: "globe", accessibilityDescription: nil)
+        return list + [.separator(), make(settings.paused ? tr("menu.resume", cat.name) : tr("menu.pause"), #selector(togglePause)),
+                       make(tr("menu.panel"), #selector(open), key: ","), lang, .separator(), make(tr("menu.quit"), #selector(quit), key: "q")]
     }
     @objc private func pick(_ i: NSMenuItem) { if let id = i.representedObject as? String { settings.catID = id } }
     @objc private func togglePause() { settings.paused.toggle() }
@@ -96,15 +119,15 @@ final class ControlPanel: NSObject, NSWindowDelegate, NSMenuDelegate {
     /// 沒有 Dock 圖示的 app 不顯示主選單，但快速鍵要靠它
     private func shortcuts() -> NSMenu {
         let main = NSMenu(), sub = NSMenu(), top = NSMenuItem()
-        sub.addItem(withTitle: "關閉視窗", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
-        sub.addItem(withTitle: "縮到最小", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
-        sub.addItem(withTitle: "結束", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        sub.addItem(withTitle: tr("menu.close"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
+        sub.addItem(withTitle: tr("menu.minimize"), action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
+        sub.addItem(withTitle: tr("menu.quit"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         top.submenu = sub; main.addItem(top)
         // 輸入框要有「編輯」選單，⌘C、⌘V 才有作用
         let edit = NSMenu(), editTop = NSMenuItem()
-        for (title, action, key) in [("還原", Selector(("undo:")), "z"), ("剪下", #selector(NSText.cut(_:)), "x"), ("拷貝", #selector(NSText.copy(_:)), "c"),
-                                     ("貼上", #selector(NSText.paste(_:)), "v"), ("全選", #selector(NSText.selectAll(_:)), "a")] {
-            edit.addItem(withTitle: title, action: action, keyEquivalent: key)
+        for (name, action, key) in [("undo", Selector(("undo:")), "z"), ("cut", #selector(NSText.cut(_:)), "x"), ("copy", #selector(NSText.copy(_:)), "c"),
+                                     ("paste", #selector(NSText.paste(_:)), "v"), ("selectAll", #selector(NSText.selectAll(_:)), "a")] {
+            edit.addItem(withTitle: tr("edit.\(name)"), action: action, keyEquivalent: key)
         }
         editTop.submenu = edit; main.addItem(editTop); return main
     }

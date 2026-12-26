@@ -8,14 +8,14 @@ struct CoatEdit: Codable, Equatable {
 }
 
 extension Coat {
-    struct Swatch: Identifiable, Equatable { let id: String, title: String }
-    private static let titles = [("base", "底色"), ("main", "主色"), ("orange", "橘色"), ("dark", "深色花紋"), ("light", "淺色花紋"), ("smudge", "鼻子旁的斑")]
-    private static let details = [("eye", "眼睛"), ("nose", "鼻子"), ("earInner", "耳朵內側"), ("yarn", "毛線球")]
+    struct Swatch: Identifiable, Equatable { let id: String; var title: String { tr("swatch.\(id)") } }
+    private static let fur = ["base", "main", "orange", "dark", "light", "smudge"]
+    private static let details = ["eye", "nose", "earInner", "yarn"]
 
     /// 這隻貓可以調的顏色，只列真的有用到的
     var swatches: [Swatch] {
         let used = Set(shapes.map(\.color)).union(["base"])
-        return (Coat.titles.filter { used.contains($0.0) } + Coat.details).map { Swatch(id: $0.0, title: $0.1) }
+        return (Coat.fur.filter(used.contains) + Coat.details).map(Swatch.init)
     }
     /// 可以開關的部位，照花紋裡出現的順序
     var groups: [String] { shapes.compactMap(\.group).reduce(into: []) { if !$0.contains($1) { $0.append($1) } } }
@@ -41,7 +41,7 @@ extension Coat {
 /// 所有的貓：內建的（跟著 app，不能刪）加上使用者新增的（存在使用者資料夾，重新打包不會不見）。
 final class CatLibrary: ObservableObject {
     static let userFolder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?.appendingPathComponent("CatCursor/cats")
-    static let nameLimit = 12
+    static let nameLimit = 16
 
     @Published private(set) var cats: [Coat]
     private let builtIn: Set<String>, folder: URL?
@@ -55,10 +55,10 @@ final class CatLibrary: ObservableObject {
     func isMine(_ id: String) -> Bool { !builtIn.contains(id) }
     subscript(id: String) -> Coat? { cats.first { $0.id == id } }
 
-    /// 用基本毛色新增一隻，回傳新的貓
+    /// 用基本毛色新增一隻，回傳新的貓。沒取名字就用毛色的名稱
     func add(_ template: Coat, name: String) throws -> Coat {
         var c = template
-        c.id = "my-" + UUID().uuidString.prefix(8).lowercased(); c.name = CatLibrary.clean(name, or: template.name)
+        c.id = "my-" + UUID().uuidString.prefix(8).lowercased(); c.name = CatLibrary.clean(name, or: template.kind)
         c.order = (cats.compactMap(\.order).max() ?? 0) + 1
         try save(c); cats.append(c); return c
     }

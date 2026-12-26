@@ -78,13 +78,37 @@ extension Color {
 
 /// 字只有四級，間距是 4 的倍數。
 enum PanelType {
-    /// 貓名與小標用手寫體，其他用系統字；沒裝手札體就退回圓體
-    static func hand(_ size: CGFloat) -> Font {
-        for n in ["HannotateTC-W7", "STYuanti-TC-Bold"] where NSFont(name: n, size: size) != nil { return .custom(n, fixedSize: size) }
-        return .system(size: size, weight: .bold, design: .rounded)
+    /// 每種語言的手寫字型與字級倍率，粗細都挑接近的。前面的沒裝就用後面的，都沒有就用系統圓體
+    private static let hands: [Language: [(name: String, scale: CGFloat)]] = {
+        let latin: [(String, CGFloat)] = [("ChalkboardSE-Bold", 0.92), ("Noteworthy-Bold", 0.95)]
+        return [.zh: [("HannotateTC-W7", 1), ("STYuanti-TC-Bold", 1)], .ja: [("TsukuBRdGothic-Bold", 1), ("HiraMaruProN-W4", 1)],
+                .ko: [("BMJUAOTF", 1.05), ("AppleSDGothicNeo-Bold", 1)], .th: [("SukhumvitSet-Bold", 1), ("Thonburi-Bold", 0.95)], .en: latin, .es: latin]
+    }()
+    /// 貓名和小標用手寫體，其他用系統字。貓名是使用者取的，可能跟介面不同語言，所以傳進來挑一個每個字都有的字型
+    static func handFont(_ size: CGFloat, _ name: String? = nil) -> NSFont {
+        let now = L10n.language, order = [now] + (name == nil ? [] : Language.allCases.filter { $0 != now })
+        for l in order { for h in hands[l]! {
+            guard let f = NSFont(name: h.name, size: size * h.scale) else { continue }
+            if let name, !covers(f, name) { continue }
+            return f
+        } }
+        let f = NSFont.systemFont(ofSize: size, weight: .bold)
+        return f.fontDescriptor.withDesign(.rounded).flatMap { NSFont(descriptor: $0, size: size) } ?? f
     }
-    static let name = hand(48), title = hand(22)
+    private static func covers(_ f: NSFont, _ s: String) -> Bool {
+        let u = Array(s.utf16); var g = [CGGlyph](repeating: 0, count: u.count)
+        return CTFontGetGlyphsForCharacters(f, u, &g, u.count)
+    }
+    static func hand(_ size: CGFloat, _ name: String? = nil) -> Font { Font(handFont(size, name)) }
+    static var title: Font { hand(22) }
     static let label = Font.system(size: 14, weight: .semibold), note = Font.system(size: 12, weight: .regular)
+
+    static func width(_ s: String, _ f: NSFont) -> CGFloat { ceil(NSAttributedString(string: s, attributes: [.font: f]).size().width) }
+    /// 一欄名稱要留多寬：照這個語言最長的那個，介於 least 和 most 之間。hand 是手寫體的字級，不寫就是 label
+    static func room(_ texts: [String], hand: CGFloat? = nil, gap: CGFloat = 4, _ limits: ClosedRange<CGFloat>) -> CGFloat {
+        let f = hand.map { handFont($0) } ?? .systemFont(ofSize: 14, weight: .semibold)
+        return min(limits.upperBound, max(limits.lowerBound, (texts.map { width($0, f) }.max() ?? 0) + gap))
+    }
 }
 enum PanelGap { static let xs: CGFloat = 4, s: CGFloat = 8, m: CGFloat = 16, l: CGFloat = 24, xl: CGFloat = 32 }
 

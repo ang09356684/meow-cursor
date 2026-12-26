@@ -7,6 +7,7 @@ alarm(120)   // 卡住就自己結束，panel.sh 會算成沒過
 quiet()
 RunLoop.main.add(watcher, forMode: .common)
 
+L10n.choice = .zh   // 測試照中文名稱找按鈕，不管系統是什麼語言
 let cats = Coat.loadAll(), renderer = try! Renderer()
 MainActor.assumeIsolated {
     switch CommandLine.arguments[3] {
@@ -19,6 +20,7 @@ MainActor.assumeIsolated {
     case "colors": colours()
     case "fit": framing()
     case "play": playback()
+    case "language": languages()
     default: ok(false, "沒有這個項目：\(CommandLine.arguments[3])")
     }
 }

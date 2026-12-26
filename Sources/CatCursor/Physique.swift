@@ -8,25 +8,26 @@ struct Physique: Codable, Equatable {
     var tail: Float = 1, tailThick: Float = 1
 
     struct Field: Identifiable {
-        let id: String, title: String, path: WritableKeyPath<Physique, Float>, range: ClosedRange<Float>
+        let id: String, path: WritableKeyPath<Physique, Float>, range: ClosedRange<Float>
+        var title: String { tr("shape.\(id)") }
     }
-    struct Group: Identifiable { let id: String, fields: [Field] }
+    struct Group: Identifiable { let id: String, fields: [Field]; var title: String { tr("shape.group.\(id)") } }
     /// 控制面板照這個順序排滑桿；存檔與 cats/<id>.json 的 "physique" 用 id 當欄位名
     static let groups = [
-        Group(id: "頭", fields: [
-            Field(id: "head", title: "頭大小", path: \.head, range: 0.8...1.3),
-            Field(id: "eye", title: "眼睛大小", path: \.eye, range: 0.75...1.2),
-            Field(id: "ear", title: "耳朵大小", path: \.ear, range: 0.6...1.4),
-            Field(id: "earSpread", title: "耳朵開合", path: \.earSpread, range: 0.6...1.2)]),
-        Group(id: "身體", fields: [
-            Field(id: "neck", title: "脖子長度", path: \.neck, range: 0.85...1.35),
-            Field(id: "length", title: "身體長度", path: \.length, range: 0.8...1.3),
-            Field(id: "girth", title: "胖瘦", path: \.girth, range: 0.8...1.5)]),
-        Group(id: "腿和尾巴", fields: [
-            Field(id: "leg", title: "腿長", path: \.leg, range: 0.7...1.3),
-            Field(id: "legThick", title: "腿粗細", path: \.legThick, range: 0.75...1.4),
-            Field(id: "tail", title: "尾巴長度", path: \.tail, range: 0.4...1.3),
-            Field(id: "tailThick", title: "尾巴粗細", path: \.tailThick, range: 0.7...1.6)]),
+        Group(id: "head", fields: [
+            Field(id: "head", path: \.head, range: 0.8...1.3),
+            Field(id: "eye", path: \.eye, range: 0.75...1.2),
+            Field(id: "ear", path: \.ear, range: 0.6...1.4),
+            Field(id: "earSpread", path: \.earSpread, range: 0.6...1.2)]),
+        Group(id: "body", fields: [
+            Field(id: "neck", path: \.neck, range: 0.85...1.35),
+            Field(id: "length", path: \.length, range: 0.8...1.3),
+            Field(id: "girth", path: \.girth, range: 0.8...1.5)]),
+        Group(id: "limbs", fields: [
+            Field(id: "leg", path: \.leg, range: 0.7...1.3),
+            Field(id: "legThick", path: \.legThick, range: 0.75...1.4),
+            Field(id: "tail", path: \.tail, range: 0.4...1.3),
+            Field(id: "tailThick", path: \.tailThick, range: 0.7...1.6)]),
     ]
     static let fields = groups.flatMap(\.fields)
 

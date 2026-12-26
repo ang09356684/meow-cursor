@@ -45,14 +45,14 @@ private struct Edges {
             let st = PanelStage(coat: c); st.turn(to: f); for _ in 0..<90 { st.step(1 / 60) }; st.play(a.mode); var i = 0, after = 0
             // 剛開始和剛結束變化最快，量密一點
             while after < 24, i < 900 { st.step(1 / 60); i += 1; if st.playing == nil { after += 1 }
-                if after > 0 ? after % 4 == 1 : i < 24 ? i % 3 == 0 : i % 15 == 0 { e.add(st.shown, st.pose, st.yaw, st.frame, st.time, "\(a.title) \(f.rawValue) \(i)") } }
+                if after > 0 ? after % 4 == 1 : i < 24 ? i % 3 == 0 : i % 15 == 0 { e.add(st.shown, st.pose, st.yaw, st.frame, st.time, "\(a.title) \(f.title) \(i)") } }
         } }
         e.judge("\(name)體型播放全部動作")
     }
     var e = Edges()
     for f in PanelFacing.allCases {
         let st = PanelStage(coat: cats[1]); st.turn(to: f); for _ in 0..<90 { st.step(1 / 60) }; st.coat.physique = largest
-        for i in 0..<40 { st.step(1 / 60); e.add(st.shown, st.pose, st.yaw, st.frame, st.time, "\(f.rawValue) \(i)") }
+        for i in 0..<40 { st.step(1 / 60); e.add(st.shown, st.pose, st.yaw, st.frame, st.time, "\(f.title) \(i)") }
     }
     e.judge("從標準一次變成全部最大")
     let st = PanelStage(coat: cats[1]); for _ in 0..<30 { st.step(1 / 60) }; let f = st.frame; var moved = false

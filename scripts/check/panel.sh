@@ -5,15 +5,15 @@
 set -e
 cd "$(dirname "$0")/../.."
 out=.build/check; mkdir -p "$out"
-all=(actions keys shape coat strip window colors fit play)
+all=(actions keys shape coat strip window colors fit play language)
 title() { case $1 in
   actions) echo 動作頁;; keys) echo 鍵盤;; shape) echo 體型頁;; coat) echo 新增與毛色;; strip) echo 很多貓;;
-  window) echo 選單與視窗;; colors) echo 顏色;; fit) echo 取景;; play) echo 播放;; *) echo "$1";; esac; }
+  window) echo 選單與視窗;; colors) echo 顏色;; fit) echo 取景;; play) echo 播放;; language) echo 語言;; *) echo "$1";; esac; }
 
 src=(); for f in Sources/CatCursor/*.swift; do
   case $(basename "$f") in main.swift|App.swift|Sim.swift|Desktop*|PhotoCoat*) ;; *) src+=("$f");; esac
 done
-nice -n 10 swiftc -O "${src[@]}" scripts/check/panel/*.swift -o "$out/panel"
+nice -n 10 swiftc -O -j 6 "${src[@]}" scripts/check/panel/*.swift -o "$out/panel"
 
 tmp="$(cd "$(mktemp -d)" && pwd -P)"; trap 'chmod -R u+w "$tmp"; rm -rf "$tmp"' EXIT
 items=("$@"); [ $# -eq 0 ] && items=("${all[@]}")

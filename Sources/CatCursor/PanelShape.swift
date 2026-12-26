@@ -4,13 +4,13 @@ import SwiftUI
 
 /// 一鍵體型。values 的鍵是 Physique.Field 的 id，沒寫的欄位用這隻貓的標準值，認不得的 id 會略過。
 struct PanelPreset: Identifiable {
-    let title: String, values: [String: Float]
-    var id: String { title }
+    let id: String, values: [String: Float]
+    var title: String { tr("preset.\(id)") }
     static let all = [
-        PanelPreset(title: "幼貓", values: ["head": 1.2, "eye": 1.1, "ear": 0.85, "neck": 0.9, "length": 0.84, "leg": 0.74, "legThick": 1.1, "tail": 0.66]),
-        PanelPreset(title: "胖胖", values: ["girth": 1.5, "legThick": 1.25, "neck": 0.9, "tailThick": 1.2]),
-        PanelPreset(title: "長腿", values: ["leg": 1.3, "legThick": 0.85, "neck": 1.2, "girth": 0.9]),
-        PanelPreset(title: "長尾巴", values: ["tail": 1.3, "tailThick": 1.35]),
+        PanelPreset(id: "kitten", values: ["head": 1.2, "eye": 1.1, "ear": 0.85, "neck": 0.9, "length": 0.84, "leg": 0.74, "legThick": 1.1, "tail": 0.66]),
+        PanelPreset(id: "chubby", values: ["girth": 1.5, "legThick": 1.25, "neck": 0.9, "tailThick": 1.2]),
+        PanelPreset(id: "legs", values: ["leg": 1.3, "legThick": 0.85, "neck": 1.2, "girth": 0.9]),
+        PanelPreset(id: "tail", values: ["tail": 1.3, "tailThick": 1.35]),
     ]
     func physique(on home: Physique) -> Physique {
         var p = home
@@ -42,7 +42,10 @@ struct ShapePage: View {
     /// 正在拖滑桿；這時候小圖先不重畫
     @Binding var dragging: Bool
     @Environment(\.panelTheme) private var theme
-    private static let side: CGFloat = 78, name: CGFloat = 68, percent: CGFloat = 44
+    private static let percent: CGFloat = 44
+    /// 名稱那兩欄照語言決定多寬，剩下的給滑桿
+    private var side: CGFloat { PanelType.room([tr("preset")] + Physique.groups.map(\.title), hand: 16, gap: 12, 78...106) }
+    private var name: CGFloat { PanelType.room(Physique.fields.map(\.title), 68...104) }
 
     private var now: Physique { settings.dressed(cat).homePhysique }
 
@@ -50,17 +53,17 @@ struct ShapePage: View {
         let home = cat.homePhysique, now = now
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 0) {
-                Text("一鍵變身").font(PanelType.hand(16)).frame(width: Self.side, alignment: .leading)
+                Text(tr("preset")).font(PanelType.hand(16)).lineLimit(1).minimumScaleFactor(0.7).frame(width: side, alignment: .leading)
                 ForEach(PanelPreset.all) { preset($0, home: home, now: now).frame(maxWidth: .infinity) }
             }
             HStack(spacing: 0) {
-                Text("標準").font(PanelType.note).foregroundStyle(Color(theme.soft)).frame(maxWidth: .infinity)
+                Text(tr("standard")).font(PanelType.note).foregroundStyle(Color(theme.soft)).frame(maxWidth: .infinity)
             }
-            .padding(.leading, Self.side + Self.name).padding(.trailing, Self.percent).padding(.top, PanelGap.s).accessibilityHidden(true)
+            .padding(.leading, side + name).padding(.trailing, Self.percent).padding(.top, PanelGap.s).accessibilityHidden(true)
             VStack(spacing: 10) {
                 ForEach(Physique.groups) { g in
                     HStack(alignment: .top, spacing: 0) {
-                        Text(g.id).font(PanelType.hand(16)).frame(width: Self.side, height: 38, alignment: .leading)
+                        Text(g.title).font(PanelType.hand(16)).lineLimit(1).minimumScaleFactor(0.7).frame(width: side, height: 38, alignment: .leading)
                         VStack(spacing: 0) { ForEach(g.fields) { slider($0, home: home, now: now) } }
                     }
                 }
@@ -75,19 +78,19 @@ struct ShapePage: View {
         return Button(action: go) {
             VStack(spacing: 2) {
                 if let s = art.preset(coat, p.id) { StickerImage(image: s.image, size: s.size).frame(width: 92, height: 86, alignment: .bottom) }
-                Text(p.title).font(PanelType.label)
+                Text(p.title).font(PanelType.label).lineLimit(1).minimumScaleFactor(0.7)
             }
             .padding(.top, PanelGap.xs).padding(.bottom, 7).padding(.horizontal, 6)
             .overlay(YarnLoop(shown: on))
         }
         .buttonStyle(StickerStyle()).keyOperable(go)
-        .accessibilityLabel("變成\(p.title)").accessibilityAddTraits(on ? .isSelected : [])
+        .accessibilityLabel(tr("preset.apply", p.title)).accessibilityAddTraits(on ? .isSelected : [])
     }
 
     private func slider(_ f: Physique.Field, home: Physique, now: Physique) -> some View {
         let v = now[keyPath: f.path], h = home[keyPath: f.path], same = abs(v - h) < 0.004
         return HStack(spacing: 0) {
-            Text(f.title).font(PanelType.label).frame(width: Self.name, alignment: .leading)
+            Text(f.title).font(PanelType.label).minimumScaleFactor(0.7).frame(width: name, alignment: .leading)
             ButtonSlider(title: f.title, value: v, range: f.range, home: h, set: { x in
                 var p = self.now; p[keyPath: f.path] = x; settings.reshape(cat, p)
             }, editing: { dragging = $0 })
@@ -165,10 +168,10 @@ struct ButtonSlider: View {
         .onKeyPress(keys: [.rightArrow, .upArrow]) { _ in nudge(1); return .handled }
         .onKeyPress(keys: [.space, .return]) { _ in put(home); return .handled }
         .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(Color(theme.ink), lineWidth: 2).opacity(focused && input.keyboard ? 1 : 0).allowsHitTesting(false))
-        .help("雙擊回到標準")
+        .help(tr("standard.double"))
         .accessibilityElement().accessibilityLabel(title).accessibilityValue("\(Int((value * 100).rounded()))%")
         .accessibilityAdjustableAction { nudge($0 == .increment ? 2 : -2) }
-        .accessibilityAction(named: "回到標準") { put(home) }
+        .accessibilityAction(named: tr("standard.back")) { put(home) }
     }
     /// 一次 2%，跨過標準值時停一下
     private func nudge(_ n: Float) {

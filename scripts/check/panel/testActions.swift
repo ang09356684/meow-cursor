@@ -34,7 +34,7 @@ import simd
     ok(big == r.upperBound && small == r.lowerBound && s.scale == home, "壞的大小會收回範圍內")
 
     // 方向
-    let wrong = PanelFacing.allCases.filter { f in b.tap("看\(f.rawValue)"); return !wait { b.run(0.5); return st.facing == f } }
+    let wrong = PanelFacing.allCases.filter { f in b.tap("看\(f.title)"); return !wait { b.run(0.5); return st.facing == f } }
     ok(wrong.isEmpty, "四個方向都轉得到 \(wrong)")
     // deltaX 要用 CGEvent 才帶得進去；只交給預覽，不會送到系統
     let v = find(b.host, CatStageView.self)!, before = st.yaw
@@ -52,7 +52,7 @@ import simd
 /// 只用鍵盤：Tab 走得到每個控制項，空白鍵和方向鍵有作用
 @MainActor func keyboard() {
     let b = Bench(CatLibrary(builtIn: cats, folder: nil)), s = b.settings
-    let stay = Set(PanelPage.allCases.map(\.rawValue) + ["新增貓咪", "暫停", "繼續"])   // 按了會離開這一頁，另外試
+    let stay = Set(PanelPage.allCases.map(\.title) + ["新增貓咪", "暫停", "繼續"])   // 按了會離開這一頁，另外試
     var worked = Set<String>()
     let been = b.tour { name in
         let n = name ?? "滑桿", was = (s.catID, s.marker, s.effects, s.rest, s.scale, b.played.count)
@@ -63,7 +63,7 @@ import simd
     let want = ["選粉圓", "滑桿"] + MarkerStyle.allCases.dropFirst().map { "點擊記號：\($0.title)" }
     ok(want.allSatisfy(worked.contains), "鍵盤可以換貓、調大小、換記號 \(want.filter { !worked.contains($0) })")
     ok(worked.contains { $0.hasPrefix("特效") } && worked.contains { $0.hasPrefix("休息") }, "鍵盤可以切特效和休息")
-    ok(Set(PanelFacing.allCases.map { "看\($0.rawValue)" }).union(PanelPage.allCases.map(\.rawValue)).union(["新增貓咪", "暫停"]).isSubset(of: been), "走得到方向、分頁、新增、暫停")
+    ok(Set(PanelFacing.allCases.map { "看\($0.title)" }).union(PanelPage.allCases.map(\.title)).union(["新增貓咪", "暫停"]).isSubset(of: been), "走得到方向、分頁、新增、暫停")
     ok(b.input.keyboard, "用鍵盤時會顯示目前在哪一個")
 
     b.tap("調整體型"); s.catID = "heitang"; var moved = Set<String>(); let titles = Set(Physique.fields.map(\.title))

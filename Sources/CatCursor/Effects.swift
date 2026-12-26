@@ -69,30 +69,31 @@ enum Effects {
     }
 
     // MARK: 喵！對話框：0.2 秒彈出，0.76 秒前淡完（Brain 的喵只有 0.8 秒）
-    private static let meowText: CGPath = {
-        let size: CGFloat = 100
-        let font = NSFont(name: "PingFangTC-Semibold", size: size) ?? .systemFont(ofSize: size, weight: .heavy)
-        let line = CTLineCreateWithAttributedString(NSAttributedString(string: "喵！", attributes: [.font: font]))
+    private static let meowTexts: [Language: CGPath] = Dictionary(uniqueKeysWithValues: Language.allCases.map { l in
+        let size: CGFloat = 100, text = L10n.tables[l]?["meow"] ?? "喵！"
+        let font = (l == .zh ? NSFont(name: "PingFangTC-Semibold", size: size) : nil) ?? .systemFont(ofSize: size, weight: .heavy)
+        let line = CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: [.font: font]))
         let p = CGMutablePath()
         for run in CTLineGetGlyphRuns(line) as! [CTRun] {
             let n = CTRunGetGlyphCount(run), f = (CTRunGetAttributes(run) as NSDictionary)[kCTFontAttributeName] as! CTFont
-            var g = [CGGlyph](repeating: 0, count: n), o = [CGPoint](repeating: .zero, count: n)
-            CTRunGetGlyphs(run, CFRange(), &g); CTRunGetPositions(run, CFRange(), &o)
+            var g = [CGGlyph](repeating: 0, count: n), o = [CGPoint](repeating: .zero, count: n), at = [CFIndex](repeating: 0, count: n)
+            CTRunGetGlyphs(run, CFRange(), &g); CTRunGetPositions(run, CFRange(), &o); CTRunGetStringIndices(run, CFRange(), &at)
             for i in 0..<n {
                 // 全形驚嘆號左右留白太多，往回靠一點
-                let dx = i == 1 ? -size * 0.27 : 0
+                let dx = (text as NSString).substring(with: NSRange(location: at[i], length: 1)) == "！" ? -size * (l == .ja ? 0.12 : 0.27) : 0
                 if let q = CTFontCreatePathForGlyph(f, g[i], nil) { p.addPath(q, transform: CGAffineTransform(translationX: o[i].x + dx, y: o[i].y)) }
             }
         }
-        let b = p.boundingBoxOfPath   // 置中，字高變成 1
-        var m = CGAffineTransform(scaleX: 1 / b.height, y: 1 / b.height).translatedBy(x: -b.midX, y: -b.midY)
-        return p.copy(using: &m) ?? p
-    }()
+        // 置中，字高變成 1。長的字縮小一點，對話框才不會比貓還大
+        let b = p.boundingBoxOfPath, k = min(1 / b.height, 2.6 / b.width)
+        var m = CGAffineTransform(scaleX: k, y: k).translatedBy(x: -b.midX, y: -b.midY)
+        return (l, p.copy(using: &m) ?? p)
+    })
     private static func meow(_ ctx: CGContext, _ t: CGFloat, _ head: CGPoint, _ s: CGFloat) {
         let out = ease(0.62, 0.76, t)
         guard out < 1 else { return }
         let side: CGFloat = head.x < -0.02 * s ? -1 : 1
-        let h = max(13, s * 0.235), tw = meowText.boundingBoxOfPath.width * h   // 字高（pt）
+        let h = max(13, s * 0.235), text = meowTexts[L10n.language]!, tw = text.boundingBoxOfPath.width * h   // 字高（pt）
         let w = tw + h * 0.95, bh = h * 1.62, r = bh * 0.46, tip = h * 0.55
         ctx.translateBy(x: head.x + side * s * 0.24, y: head.y + s * 0.36)   // 對話框尖端
         ctx.rotate(by: sin(min(t, 0.5) * 22) * 0.05 * (1 - min(1, t / 0.5)))
@@ -106,7 +107,7 @@ enum Effects {
         Sticker.faded(ctx, 1 - out, in: shape.boundingBoxOfPath.insetBy(dx: -4, dy: -4)) {
             Sticker.draw(ctx, shape, Sticker.white, ink: 1.05, border: 1.7)
             ctx.translateBy(x: box.midX, y: box.midY); ctx.scaleBy(x: h, y: h)
-            Sticker.fill(ctx, meowText, Sticker.ink)
+            Sticker.fill(ctx, text, Sticker.ink)
         }
     }
 

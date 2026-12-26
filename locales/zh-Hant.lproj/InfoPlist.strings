@@ -1,0 +1,2 @@
+/* Finder 與系統設定裡的 app 名稱，要跟 Localizable.strings 的 app.name 一樣 */
+"CFBundleDisplayName" = "貓滑鼠指標";

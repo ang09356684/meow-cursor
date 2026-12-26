@@ -51,6 +51,11 @@ final class FakeItem: NSStatusItem {
     override var menu: NSMenu? { get { list } set { list = newValue } }
 }
 extension NSStatusBar { @objc func quietItem(_ l: CGFloat) -> NSStatusItem { let i = FakeItem(); FakeItem.last = i; return i } }
+/// 不真的跳出選單，只記下來
+extension NSMenu {
+    static var popped: NSMenu?
+    @objc func quietPop(_ i: NSMenuItem?, at p: NSPoint, in v: NSView?) -> Bool { NSMenu.popped = self; return true }
+}
 /// 這次測試的暫存資料夾，由 panel.sh 建立並清掉
 let temp = URL(fileURLWithPath: CommandLine.arguments[4])
 /// 刪掉的檔案移到這裡，不丟進真的垃圾桶
@@ -74,6 +79,7 @@ func quiet() {
     swap(NSWindow.self, #selector(NSWindow.makeKeyAndOrderFront(_:)), #selector(NSWindow.quietFront(_:)))
     swap(NSApplication.self, NSSelectorFromString("activateIgnoringOtherApps:"), #selector(NSApplication.quietActivate(_:)))
     swap(NSStatusBar.self, #selector(NSStatusBar.statusItem(withLength:)), #selector(NSStatusBar.quietItem(_:)))
+    swap(NSMenu.self, #selector(NSMenu.popUp(positioning:at:in:)), #selector(NSMenu.quietPop(_:at:in:)))
     swap(FileManager.self, NSSelectorFromString("trashItemAtURL:resultingItemURL:error:"), #selector(FileManager.quietTrash(_:_:)))
     try! FileManager.default.createDirectory(at: bin, withIntermediateDirectories: true)
 }
@@ -127,8 +133,8 @@ final class Bench {
         }
         walk(host, 0); return out
     }
-    /// 名稱相同，或名稱後面接著說明（「特效, 愛心…」）
-    subscript(name: String) -> Part? { let all = parts; return all.first { $0.label == name } ?? all.first { $0.label.hasPrefix(name + ",") || $0.label.hasPrefix(name + "，") } }
+    /// 名稱相同，或名稱後面接著說明（「特效、愛心…」）。連接的符號由系統照語言決定
+    subscript(name: String) -> Part? { let all = parts; return all.first { $0.label == name } ?? all.first { p in ["、", "，", ","].contains { p.label.hasPrefix(name + $0) } } }
     func has(_ name: String) -> Bool { self[name] != nil }
     /// 畫面上有沒有這段字
     func says(_ s: String) -> Bool { parts.contains { $0.value.contains(s) || $0.label.contains(s) } }

@@ -191,7 +191,7 @@ struct YarnSlider: View {
         .onKeyPress(keys: [.rightArrow, .upArrow]) { _ in set(value + Self.step); return .handled }
         .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color(theme.ink), lineWidth: 2).opacity(focused && input.keyboard ? 1 : 0).allowsHitTesting(false))
         .accessibilityElement()
-        .accessibilityLabel("貓的大小").accessibilityValue("\(Int((value / home * 100).rounded()))%")
+        .accessibilityLabel(tr("size.cat")).accessibilityValue("\(Int((value / home * 100).rounded()))%")
         .accessibilityAdjustableAction { set(value + ($0 == .increment ? Self.step * 2 : -Self.step * 2)) }
     }
 }
@@ -217,5 +217,5 @@ struct MarkerIcon: View {
     }
 }
 extension MarkerStyle {
-    var title: String { switch self { case .laser: return "雷射點"; case .paw: return "肉球"; case .none: return "不顯示" } }
+    var title: String { tr("marker.\(self)") }
 }

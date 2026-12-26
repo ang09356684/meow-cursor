@@ -170,3 +170,7 @@ scripts/check.sh std       # 動きと描画の検査
 scripts/check/panel.sh     # コントロールパネルの検査
 scripts/readme.sh          # このページの画像を作り直す（ffmpeg が必要）
 ```
+
+## ライセンス
+
+[MIT](LICENSE)

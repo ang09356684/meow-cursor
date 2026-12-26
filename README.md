@@ -168,3 +168,7 @@ scripts/check.sh std       # 動作和畫面檢查
 scripts/check/panel.sh     # 控制面板檢查
 scripts/readme.sh          # 重做這一頁的圖（需要 ffmpeg）
 ```
+
+## 授權
+
+[MIT](LICENSE)。可以自由使用、修改和散布，保留授權聲明就好。

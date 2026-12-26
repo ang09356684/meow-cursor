@@ -170,3 +170,7 @@ scripts/check.sh std       # motion and rendering checks
 scripts/check/panel.sh     # control panel checks
 scripts/readme.sh          # redo the pictures on this page (needs ffmpeg)
 ```
+
+## License
+
+[MIT](LICENSE)

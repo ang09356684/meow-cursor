@@ -122,6 +122,7 @@
 
 `scripts/build.sh` 產生 `dist/CatCursor.app`：編譯 → 組裝（執行檔、`locales/*.lproj`、Info.plist）→ 產生圖示 → 簽章 → 離開專案資料夾跑一次，確認畫得出引導頁。`cats/` 不會放進去，作者自己的貓不隨 app 發佈。全部成功才換掉舊的。
 
+- Info.plist 登記了 `.meowcat` 檔，在 Finder 連按兩下會用這個 app 打開。
 - 識別碼 `local.catcursor`，最低 macOS 14.0，只有這台電腦的架構（arm64）。沒有「開機自動啟動」。
 - 簽章是 ad-hoc，沒有公證。拿到別台 Mac 預期會被擋，沒試過。**要公開給別人用之前得先解決**：加入 Apple Developer Program 做簽章和公證，並決定要不要支援 Intel Mac。
 - **重新打包不會更新正在跑的那一份**，要從選單列結束再打開。

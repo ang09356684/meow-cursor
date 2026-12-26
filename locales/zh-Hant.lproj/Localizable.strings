@@ -153,6 +153,19 @@
 "welcome.start" = "開始";
 "welcome.menu" = "之後想再改，點螢幕上方選單列的貓臉。";
 
+/* 匯出、匯入貓咪檔 */
+"share" = "傳給別人";
+"share.hint" = "存成檔案，對方匯入就有一樣的貓。";
+"export" = "匯出…";
+"export.named" = "匯出%@";
+"import" = "匯入…";
+"import.hint" = "有別人給的貓咪檔？按「匯入…」，或把檔案拖進來。";
+"import.drop" = "放開就加入";
+"notice.export" = "%@沒有匯出成功";
+"why.unreadable" = "檔案打不開";
+"why.notcat" = "這不是貓咪檔，或是檔案壞了";
+"why.newer" = "要用新版的 app 才能打開";
+
 /* 新增、改名、刪除 */
 "new.hint" = "選最像的毛色。新增之後，顏色和花色都還能改。";
 "new.add" = "新增";

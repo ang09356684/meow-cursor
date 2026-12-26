@@ -11,6 +11,8 @@ final class PanelInput: ObservableObject {
         return e.clickCount
     }
     @Published var keyboard = false
+    /// 在 Finder 打開的貓咪檔，等面板來拿
+    @Published var files: [URL] = []
     private var monitor: Any?
     func start() {
         guard monitor == nil else { return }

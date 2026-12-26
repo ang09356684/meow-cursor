@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 // 新增貓咪：挑一種基本毛色、取名字。左邊的大貓會先變成那種毛色。
 
@@ -43,10 +44,12 @@ struct NewCatPage: View {
                 Spacer(minLength: 0)
                 Button(action: add) { Text(tr(first ? "welcome.start" : "new.add")) }.buttonStyle(SolidStyle()).keyOperable(add).accessibilityLabel(tr("new.add.named", draft.title))
             }
+            HStack(spacing: 6) { Image(systemName: "square.and.arrow.down"); Text(tr("import.hint")) }
+                .font(PanelType.note).foregroundStyle(Color(theme.soft)).padding(.top, PanelGap.m)
             if first {
                 // 這個 app 沒有 Dock 圖示，一開始就要講清楚之後從哪裡回來
                 HStack(spacing: 6) { Image(systemName: "menubar.arrow.up.rectangle"); Text(tr("welcome.menu")) }
-                    .font(PanelType.note).foregroundStyle(Color(theme.soft)).padding(.top, PanelGap.m)
+                    .font(PanelType.note).foregroundStyle(Color(theme.soft)).padding(.top, PanelGap.s)
             }
         }
         .task {
@@ -79,11 +82,36 @@ struct NewCatPage: View {
 }
 
 /// 檔案存不進去時，用看得懂的話說原因
+/// 選檔案、存檔案的視窗，接在面板上
+enum CatDialog {
+    static var kind: UTType { UTType(filenameExtension: CatFile.ext, conformingTo: .json) ?? .json }
+    /// 問使用者要哪些檔案；取消就是空的。測試時換掉，不會真的跳出視窗
+    static var ask: (NSSavePanel, @escaping ([URL]) -> Void) -> Void = { p, done in
+        let end = { (r: NSApplication.ModalResponse) in done(r != .OK ? [] : (p as? NSOpenPanel)?.urls ?? [p.url].compactMap { $0 }) }
+        if let w = NSApp.keyWindow { p.beginSheetModal(for: w, completionHandler: end) } else { p.begin(completionHandler: end) }
+    }
+    static func open(_ go: @escaping ([URL]) -> Void) {
+        let p = NSOpenPanel(); p.allowedContentTypes = [kind, .json]; p.allowsMultipleSelection = true
+        ask(p, go)
+    }
+    static func save(_ name: String, _ go: @escaping (URL) -> Void) {
+        let p = NSSavePanel(); p.allowedContentTypes = [kind]; p.isExtensionHidden = false
+        p.nameFieldStringValue = name.replacing(#/[\/:]/#, with: "-") + "." + CatFile.ext
+        ask(p) { if let f = $0.first { go(f) } }
+    }
+}
+
 enum PanelNotice {
     static func text(_ what: String, _ error: Error) -> String {
         let e = error as NSError, inner = e.userInfo[NSUnderlyingErrorKey] as? NSError
         let posix = [e, inner].compactMap { $0 }.first { $0.domain == NSPOSIXErrorDomain }?.code
         let why: String
+        switch error as? CatFile.Problem {
+        case .unreadable: return tr("notice", what, tr("why.unreadable"))
+        case .notCat: return tr("notice", what, tr("why.notcat"))
+        case .newer: return tr("notice", what, tr("why.newer"))
+        case nil: break
+        }
         switch (e.domain, e.code, posix.map(Int32.init)) {
         case (_, _, ENOSPC?), (NSCocoaErrorDomain, NSFileWriteOutOfSpaceError, _): why = tr("why.full")
         case (_, _, EROFS?), (NSCocoaErrorDomain, NSFileWriteVolumeReadOnlyError, _): why = tr("why.readonly")

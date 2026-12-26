@@ -33,6 +33,20 @@ cat > "$NEW/Contents/Info.plist" <<PLIST
 	<key>CFBundlePackageType</key><string>APPL</string>
 	<key>CFBundleShortVersionString</key><string>$VERSION</string>
 	<key>CFBundleVersion</key><string>$VERSION</string>
+	<key>CFBundleDocumentTypes</key>
+	<array><dict>
+		<key>CFBundleTypeName</key><string>Meow Cursor Cat</string>
+		<key>CFBundleTypeRole</key><string>Editor</string>
+		<key>LSHandlerRank</key><string>Owner</string>
+		<key>LSItemContentTypes</key><array><string>local.catcursor.cat</string></array>
+	</dict></array>
+	<key>UTExportedTypeDeclarations</key>
+	<array><dict>
+		<key>UTTypeIdentifier</key><string>local.catcursor.cat</string>
+		<key>UTTypeDescription</key><string>Meow Cursor Cat</string>
+		<key>UTTypeConformsTo</key><array><string>public.json</string></array>
+		<key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>meowcat</string></array></dict>
+	</dict></array>
 	<key>LSHasLocalizedDisplayName</key><true/>
 	<key>LSApplicationCategoryType</key><string>public.app-category.entertainment</string>
 	<key>LSMinimumSystemVersion</key><string>14.0</string>

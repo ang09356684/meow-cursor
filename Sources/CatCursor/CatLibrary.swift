@@ -79,6 +79,12 @@ final class CatLibrary: ObservableObject {
         try save(c); cats[i] = c; starter = nil; return c
     }
     func endWelcome() { starter = nil }
+    /// 別人給的貓。已經有一模一樣的就不再加一份，直接用原本那隻
+    func bring(_ c: Coat) throws -> Coat {
+        let new = try CatFile.plain(c)
+        if let old = cats.first(where: { (try? CatFile.plain($0)) == new }) { return old }
+        return try starter != nil ? adopt(c, name: c.name) : add(c, name: c.name)
+    }
     func rename(_ id: String, to name: String) throws {
         guard isMine(id), let i = cats.firstIndex(where: { $0.id == id }) else { return }
         var c = cats[i]; c.name = CatLibrary.clean(name, or: c.name); try save(c); cats[i] = c

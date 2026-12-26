@@ -64,7 +64,11 @@ swift build -c release
 
 10 張照片約 10 秒，25 張照片加 7 支影片約 45 秒。結束時會列出各部位看到多少，以及「缺少的角度」，名稱和上面的表一樣。標 `!` 的部位是推測。補拍後加 `--force` 重跑。
 
-滿意後執行 `scripts/build.sh` 重新打包，新貓就會出現在控制面板。
+滿意後匯出成貓咪檔，連按兩下就會加進 app，也可以傳給別人：
+
+```bash
+.build/release/CatCursor --cats <放設定檔的資料夾> --export-cats ~/Desktop
+```
 
 ## 4. 看檢查圖
 

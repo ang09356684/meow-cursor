@@ -37,7 +37,7 @@
 | 鎖定、切換使用者 | 系統通知，加上每 0.5 秒查一次 | `WTSRegisterSessionNotification` | 效果相同 |
 | 常駐圖示 | 選單列 | 右下角系統匣 | 位置不同，功能相同 |
 | 設定存在哪裡 | `UserDefaults`（`local.catcursor`） | `%APPDATA%\CatCursor` 裡的設定檔 | 兩邊不會自動同步 |
-| 自己新增的貓 | `~/Library/Application Support/CatCursor/cats` | `%APPDATA%\CatCursor\cats` | 檔案格式相同，可以直接複製 |
+| 自己新增的貓 | `~/Library/Application Support/CatCursor/cats` | `%APPDATA%\CatCursor\cats` | 檔案格式相同，可以直接複製；`.meowcat` 也是同一種格式，兩邊可以互傳 |
 | 安裝檔 | `.app`，本機簽章，macOS 14 以上 | `.exe` 或安裝程式 | 給別人用時，兩邊沒有正式簽章都會跳出安全警告 |
 
 ## Windows 上做不到或受限的情況

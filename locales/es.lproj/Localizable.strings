@@ -153,6 +153,19 @@
 "welcome.start" = "Empezar";
 "welcome.menu" = "Para cambiarlo después, haz clic en la cara del gato en la barra de menús.";
 
+/* 匯出、匯入貓咪檔 */
+"share" = "Compartir";
+"share.hint" = "Guárdalo en un archivo: quien lo importe tendrá el mismo gato.";
+"export" = "Exportar…";
+"export.named" = "Exportar a %@";
+"import" = "Importar…";
+"import.hint" = "¿Te han pasado un archivo de gato? Pulsa Importar o arrástralo aquí.";
+"import.drop" = "Suelta para añadirlo";
+"notice.export" = "No se pudo exportar a %@";
+"why.unreadable" = "no se pudo abrir el archivo";
+"why.notcat" = "no es un archivo de gato o está dañado";
+"why.newer" = "necesita una versión más reciente de la app";
+
 /* 新增、改名、刪除 */
 "new.hint" = "Elige el pelaje más parecido. Podrás cambiar colores y marcas después.";
 "new.add" = "Añadir";

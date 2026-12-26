@@ -17,6 +17,16 @@ struct Coat: Codable {
         var alpha: Float?
         var note: String?
         var group: String?          // 這一塊屬於哪個可以開關的部位，例如「白襪子」
+
+        /// 一個點在貼圖上的位置，0–1 是貼圖的範圍
+        func place(_ q: [Float], in r: (Float, Float, Float, Float)) -> CGPoint {
+            var a = q[0], b = q[1]
+            if space == "front" {
+                let d = simd_normalize(V3(sqrt(max(0.0004, 0.0384 - a * a - b * b)), a, b))
+                a = atan2(d.y, d.x) * 180 / .pi; b = asin(d.z) * 180 / .pi
+            }
+            return CGPoint(x: CGFloat((a - r.0) / (r.1 - r.0)), y: CGFloat((b - r.2) / (r.3 - r.2)))
+        }
     }
     var id: String
     var name: String
@@ -95,14 +105,7 @@ struct Coat: Codable {
         ctx.setFillColor(cg("base")); ctx.fill(CGRect(x: 0, y: 0, width: s, height: s))
         var mains = CGMutablePath()
         for sh in shapes where sh.part == Coat.parts[part] && !(hidden ?? []).contains(sh.group ?? "") {
-            func map(_ q: [Float]) -> CGPoint {
-                var a = q[0], b = q[1]
-                if sh.space == "front" {
-                    let d = simd_normalize(V3(sqrt(max(0.0004, 0.0384 - a * a - b * b)), a, b))
-                    a = atan2(d.y, d.x) * 180 / .pi; b = asin(d.z) * 180 / .pi
-                }
-                return CGPoint(x: CGFloat((a - r.0) / (r.1 - r.0)) * s, y: CGFloat((b - r.2) / (r.3 - r.2)) * s)
-            }
+            func map(_ q: [Float]) -> CGPoint { let p = sh.place(q, in: r); return CGPoint(x: p.x * s, y: p.y * s) }
             ctx.saveGState()
             if sh.clip == true { ctx.addPath(mains); ctx.clip() }
             if let pts = sh.pts, pts.count > 2 {

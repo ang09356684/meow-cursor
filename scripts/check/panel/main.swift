@@ -22,6 +22,7 @@ MainActor.assumeIsolated {
     case "play": playback()
     case "language": languages()
     case "welcome": firstCat()
+    case "share": sharing()
     default: ok(false, "沒有這個項目：\(CommandLine.arguments[3])")
     }
 }

@@ -12,6 +12,11 @@ if let l = arg("--lang") { L10n.choice = Language(rawValue: l) }   // 截圖用�
 guard L10n.folder != nil else { print("找不到翻譯檔 locales/"); exit(1) }
 // 發佈的 app 不附貓，這裡是空的；下面的出圖工具沒指定貓時用三花
 let given = Coat.loadAll(), cats = given.isEmpty ? [CatLibrary.firstPick] : given
+if let dir = arg("--export-cats") {
+    try FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+    for c in cats { let f = "\(dir)/\(c.name.replacing("/", with: "-")).\(CatFile.ext)"; try CatFile.data(c).write(to: URL(fileURLWithPath: f)); print(f) }
+    exit(0)
+}
 let renderer: Renderer
 do { renderer = try Renderer() } catch { print("Metal 初始化失敗：\(error)"); exit(1) }
 if let dir = arg("--preview") {
@@ -26,6 +31,10 @@ if let dir = arg("--preview") {
 }
 if let path = arg("--templates") {
     Preview.templates(renderer, path)
+    exit(0)
+}
+if let dir = arg("--readme") {
+    MainActor.assumeIsolated { ReadmeArt.write(renderer, to: dir) }
     exit(0)
 }
 if let path = arg("--physique") {

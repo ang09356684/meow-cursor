@@ -78,6 +78,9 @@ final class ControlPanel: NSObject, NSWindowDelegate, NSMenuDelegate {
         window?.makeKeyAndOrderFront(nil)
     }
 
+    /// 在 Finder 連按兩下貓咪檔
+    func take(_ files: [URL]) { show(); input?.files = files }
+
     func windowWillClose(_ n: Notification) {
         input?.stop(); input = nil
         window?.contentView = nil; window?.delegate = nil; window = nil

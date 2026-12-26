@@ -23,6 +23,9 @@ struct PanelView: View {
     @State private var dragging = false
     @State private var held: Coat?
     @State private var focusedCat: Int?
+    /// 正拖著檔案經過
+    @State private var dropping = false
+    @EnvironmentObject private var input: PanelInput
     @Environment(\.colorScheme) private var scheme
 
     private var cats: [Coat] { library.cats }
@@ -46,6 +49,8 @@ struct PanelView: View {
         }
         .frame(width: Self.size.width, height: Self.size.height)
         .background(Color(theme.page))
+        .overlay { if dropping { landing } }
+        .dropDestination(for: URL.self) { f, _ in let files = f.filter(\.isFileURL); bring(files); return !files.isEmpty } isTargeted: { dropping = $0 }
         .environment(\.panelTheme, theme)
         .environment(\.locale, Locale(identifier: L10n.language.rawValue))
         .typesettingLanguage(Locale.Language(identifier: L10n.language.rawValue))   // 日文漢字才會用日文的字形
@@ -55,6 +60,7 @@ struct PanelView: View {
         .onChange(of: settings.coatEdits) { stage.coat = shown }
         .onChange(of: draft?.template) { stage.coat = shown; if draft == nil { library.endWelcome(); art.renderer.forgetCoats() } }
         .onChange(of: cats.map(\.id)) { art.keep(Set(cats.map(\.id))) }
+        .onReceive(input.$files) { f in if !f.isEmpty { bring(f); DispatchQueue.main.async { input.files = [] } } }
         .onChange(of: settings.paused) { stage.asleep = settings.paused }
     }
 
@@ -186,7 +192,7 @@ struct PanelView: View {
                 case .actions: actions
                 case .shape: ShapePage(cat: cat, art: art, settings: settings, dragging: drag).padding(.top, PanelGap.s)
                 case .coat:
-                    CoatPage(cat: cat, mine: library.isMine(cat.id), removable: library.canRemove(cat.id), settings: settings, dragging: drag, turn: stage.turn(to:), rename: rename, remove: remove, still: still)
+                    CoatPage(cat: cat, mine: library.isMine(cat.id), removable: library.canRemove(cat.id), settings: settings, dragging: drag, turn: stage.turn(to:), rename: rename, remove: remove, export: export, still: still)
                         .padding(.top, PanelGap.xs)
                 }
             }
@@ -210,6 +216,7 @@ struct PanelView: View {
             HStack {
                 Text(tr(first ? "welcome" : "cat.add")).font(PanelType.title).frame(height: 44).accessibilityAddTraits(.isHeader)
                 Spacer(minLength: 0)
+                Button(tr("import"), action: pick).buttonStyle(SeamStyle()).keyOperable(pick)
                 if first { languageButton } else { Button(tr("cancel"), action: cancel).buttonStyle(SeamStyle()).keyOperable(cancel) }
             }
             Text(tr(first ? "welcome.hint" : "new.hint")).font(PanelType.note).foregroundStyle(Color(theme.soft)).padding(.top, 2)
@@ -224,6 +231,35 @@ struct PanelView: View {
             let first = library.starter != nil, c = try first ? library.adopt(d.coat, name: d.name) : library.add(d.coat, name: d.name)
             notice = nil; draft = nil; page = first ? .actions : .coat; settings.catID = c.id
         } catch { notice = PanelNotice.text(tr("notice.add", d.title), error) }
+    }
+    private func pick() { CatDialog.open(bring) }
+    /// 匯入貓咪檔。檔案可能在網路硬碟上，讀的時候不能卡住主執行緒，滑鼠指標會跟著停
+    private func bring(_ files: [URL]) {
+        DispatchQueue.global(qos: .userInitiated).async {
+            let got = files.prefix(50).map { f in (name: String(f.lastPathComponent.prefix(40)), cat: Result { try CatFile.read(f) }) }
+            DispatchQueue.main.async { land(got) }
+        }
+    }
+    private func land(_ got: [(name: String, cat: Result<Coat, Error>)]) {
+        var came: Coat?, trouble: String?
+        for g in got {
+            do { let c = try library.bring(g.cat.get()); came = came ?? c } catch { trouble = trouble ?? PanelNotice.text(tr("notice.add", g.name), error) }
+        }
+        notice = trouble
+        if let c = came { draft = nil; page = .actions; settings.catID = c.id }
+    }
+    /// 匯出現在看到的樣子，包含調過的毛色和體型
+    private func export() {
+        let c = dressed
+        CatDialog.save(c.name) { f in
+            do { try CatFile.data(c).write(to: f, options: .atomic); notice = nil } catch { notice = PanelNotice.text(tr("notice.export", c.name), error) }
+        }
+    }
+    private var landing: some View {
+        RoundedRectangle(cornerRadius: 24).inset(by: PanelGap.m).fill(Color(theme.page, 0.88))
+            .overlay(RoundedRectangle(cornerRadius: 24).inset(by: PanelGap.m).stroke(Color(theme.ink), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, dash: [9, 7])))
+            .overlay(Text(tr("import.drop")).font(PanelType.hand(34)).foregroundStyle(Color(theme.ink)))
+            .allowsHitTesting(false)
     }
     private func rename(_ name: String) {
         do { try library.rename(cat.id, to: name); notice = nil } catch { notice = PanelNotice.text(tr("notice.rename"), error) }

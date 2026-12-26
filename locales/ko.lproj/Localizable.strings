@@ -132,6 +132,9 @@
 "swatch.nose" = "코";
 "swatch.earInner" = "귀 안쪽";
 "swatch.yarn" = "털실";
+"eyes.both" = "양쪽";
+"eyes.left" = "왼쪽";
+"eyes.right" = "오른쪽";
 "swatch.named" = "%@ 색";
 "swatch.changed" = "바뀜";
 "swatch.original" = "원래대로";

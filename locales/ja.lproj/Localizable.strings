@@ -132,6 +132,9 @@
 "swatch.nose" = "鼻";
 "swatch.earInner" = "耳の内側";
 "swatch.yarn" = "毛糸玉";
+"eyes.both" = "両目";
+"eyes.left" = "左目";
+"eyes.right" = "右目";
 "swatch.named" = "%@の色";
 "swatch.changed" = "変更済み";
 "swatch.original" = "元のまま";

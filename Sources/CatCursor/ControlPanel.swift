@@ -182,6 +182,11 @@ final class ControlPanel: NSObject, NSWindowDelegate, NSMenuDelegate {
                 save(calico, .coat, "calico-coat", dark: dark) { $0.paint(calico, "orange", "#B4682B"); $0.flip(calico, calico.groups[0]) }
             }
             guard let white = CoatTemplates.all.first(where: { $0.id == "white" }), let plain = try? library.add(white, name: "麻糬") else { return }
+            do {
+                let s = Settings(store: nil); s.catID = plain.id; s.paint(plain, "eyeR", "#E2B53C")
+                let stage = PanelStage(coat: s.dressed(plain)), out = "\(stem)-eyes.png"; stage.drag(-.pi / 2 - stage.yaw, dt: 0); for _ in 0..<240 { stage.step(1 / 60) }
+                if let im = image(library: library, art: art, settings: s, stage: stage, dark: false, page: .coat, swatch: "eye") { Preview.write(im, out); print(out) }
+            }
             for look in [PaintBrush.Look.whole, .head] { for dark in [false, true] {
                 let s = Settings(store: nil), stage = PanelStage(coat: plain), head = look == .head; s.catID = plain.id
                 stage.drag((head ? -0.35 : -1.05) - stage.yaw, dt: 0); stage.brush = PaintBrush(color: head ? "orange" : "dark", look: look); for _ in 0..<240 { stage.step(1 / 60) }
@@ -203,8 +208,8 @@ final class ControlPanel: NSObject, NSWindowDelegate, NSMenuDelegate {
         }
     }
     @MainActor static func image(library: CatLibrary, art: PanelArt, settings: Settings, stage: PanelStage, dark: Bool, page: PanelPage = .actions,
-                                 draft: CatDraft? = nil, notice: String? = nil) -> CGImage? {
-        let view = PanelView(library: library, art: art, settings: settings, stage: stage, play: { _ in }, still: true, page: page, draft: draft, notice: notice)
+                                 swatch: String = "main", draft: CatDraft? = nil, notice: String? = nil) -> CGImage? {
+        let view = PanelView(library: library, art: art, settings: settings, stage: stage, play: { _ in }, still: true, swatch: swatch, page: page, draft: draft, notice: notice)
             .environmentObject(PanelInput()).environment(\.colorScheme, dark ? .dark : .light)
         let r = ImageRenderer(content: view); r.scale = 2; return r.cgImage
     }

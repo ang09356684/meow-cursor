@@ -88,7 +88,7 @@ swift build -c release
 
 打開 `cats/<id>.json`：
 
-- `colors`、`eye`、`nose`、`earInner`、`yarn`：直接改色碼。`base` 是底色，`main` 是主色，`dark` 是條紋，`smudge` 是鼻子旁的斑。
+- `colors`、`eye`、`nose`、`earInner`、`yarn`：直接改色碼。左右眼不同色的貓，加一個 `eyeR` 寫右眼（貓自己的右邊），`eye` 就是左眼；照片工具不會自動分，要自己寫。`base` 是底色，`main` 是主色，`dark` 是條紋，`smudge` 是鼻子旁的斑。
 - `shapes`：一行一塊花紋，`note` 寫了來源照片，以及是不是推測。
   - 刪掉一塊：刪那一行。
   - 移動或改大小：改 `pts` 的數字。各部位的座標看 `02_architecture.md` 的「花紋座標」。

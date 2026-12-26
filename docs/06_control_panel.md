@@ -20,6 +20,10 @@
 | 第一次打開 | 右邊直接是「做你的第一隻貓」，見下一節 |
 | 選單列 | 換貓、暫停、打開面板、語言、結束 |
 
+左右眼可以不同色。點「眼睛」後選兩眼、左眼或右眼，左右是貓自己的左右；色塊照面對面看到的樣子排，所以右眼在左邊：
+
+![左右眼不同色](images/panel-eyes.png)
+
 ![新增貓咪](images/panel-new-cat.png)
 
 - 「＋」只能選基本毛色，不支援照片，因為程式判讀得不夠準。用照片新增見 [03_new_cat.md](03_new_cat.md)。
@@ -79,7 +83,7 @@ app 不附任何貓。`CatLibrary` 發現一隻都沒有時：
 
 - 貓的清單在 `CatLibrary`，新增、改名、刪除後走同樣的路。
 - 畫貓一律用 `settings.dressed(cat)`，它會套上改過的毛色和體型。
-- 改體型用 `settings.reshape`，改顏色用 `settings.paint`，開關花色用 `settings.flip`，畫花紋用 `settings.draw`。跟原本一樣的值會自動拿掉，不留紀錄。這四個都要傳**還沒套設定**的 `cat`。
+- 改體型用 `settings.reshape`，改顏色用 `settings.paint`，開關花色用 `settings.flip`，畫花紋用 `settings.draw`。眼睛有三個名稱：`eye` 兩眼一起、`eyeL` 只改左眼、`eyeR` 只改右眼（`EyeSide`），左右是貓自己的左右。跟原本一樣的值會自動拿掉，不留紀錄。這四個都要傳**還沒套設定**的 `cat`。
 - 試播動作是例外：直接呼叫 `play` → `brain.play()`，暫停時只有大貓會動。
 
 ## 什麼時候重畫
@@ -141,7 +145,7 @@ swift build -c release
 .build/release/CatCursor --cats cats --panel-shot preview/panel.png
 ```
 
-不開視窗，輸出 18 張到 `preview/`，檔名結尾 `-dark` 是深色模式，加 `--lang en` 可以換語言：`cats/` 每隻貓的動作頁、`-shape` 體型頁、`-coat` 毛色頁、`panel-new` 新增頁、`panel-welcome` 第一次打開的引導、`panel-calico-coat` 新增的三花、`panel-paint` 畫花紋、`panel-paint-head` 拉近看頭。
+不開視窗，輸出 19 張到 `preview/`，檔名結尾 `-dark` 是深色模式，加 `--lang en` 可以換語言：`cats/` 每隻貓的動作頁、`-shape` 體型頁、`-coat` 毛色頁、`panel-new` 新增頁、`panel-welcome` 第一次打開的引導、`panel-calico-coat` 新增的三花、`panel-paint` 畫花紋、`panel-paint-head` 拉近看頭、`panel-eyes` 左右眼不同色。
 
 截圖工具畫不出 Metal 圖層、系統輸入框和 AppKit 元件，所以 `still` 為真時會換成靜態的圖或文字。新元件用到這些時也要處理 `still`。
 
@@ -163,6 +167,7 @@ scripts/check/panel.sh coat strip    # 只跑這兩項
 | `strip` | 四隻全部看得到、拉寬看到更多；很多隻時的箭頭、滾輪、＋、Esc | `testCoat.swift` |
 | `window` | 選單列選單、開關視窗、拉大小、記憶體 | `testWindow.swift` |
 | `colors` | 改色能完整還原、花色轉得到、文字對比、縮圖快取 | `testColour.swift` |
+| `eyes` | 左右眼不同色：畫在對的那一眼、改和還原、匯出、存檔 | `testEyes.swift` |
 | `paint`、`brush` | 用畫筆畫花紋：整個操作流程；筆畫的位置準不準 | `testPaint.swift` |
 | `fit`、`play` | 各種體型做每個動作，大貓都不超出預覽區 | `testFit.swift` |
 

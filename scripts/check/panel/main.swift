@@ -25,6 +25,7 @@ MainActor.assumeIsolated {
     case "share": sharing()
     case "paint": painting()
     case "brush": brushwork()
+    case "eyes": oddEyes()
     default: ok(false, "沒有這個項目：\(CommandLine.arguments[3])")
     }
 }

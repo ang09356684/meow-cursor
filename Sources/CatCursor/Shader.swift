@@ -31,6 +31,7 @@ vertex VOut vmain(uint id [[vertex_id]]) {
 #define U_EAR 46
 #define U_BODY 52
 #define U_BODY2 53
+#define U_EYER 54
 #define TAILN 8
 
 typedef constant float4* U;
@@ -148,7 +149,7 @@ float3 face(float3 c, float3 q, U u, float px) {
             er.y *= open;
             float d = (length(e / er) - 1.0) * min(er.x, er.y);
             c = mix(c, ink, 1.0 - smoothstep(-ae, ae, d - 0.010));
-            float3 iris = dizzy > 0.5 ? float3(1.0) : u[U_EYE].rgb;
+            float3 iris = dizzy > 0.5 ? float3(1.0) : u[s > 0 ? U_EYE : U_EYER].rgb;   // 正的那邊是貓的左眼
             c = mix(c, iris, 1.0 - smoothstep(-ae, ae, d));
             float2 l = e - u[U_FACE].xy;
             if (dizzy > 0.5) {

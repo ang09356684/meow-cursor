@@ -27,15 +27,16 @@ extension Coat {
     var groups: [String] { shapes.compactMap(\.group).reduce(into: []) { if !$0.contains($1) { $0.append($1) } } }
 
     func color(_ id: String) -> String {
-        switch id { case "eye": return eye; case "nose": return nose; case "earInner": return earInner; case "yarn": return yarn; default: return colors[id] ?? CoatPaint.spare[id] ?? "#FF00FF" }
+        switch id { case "eye", "eyeL": return eye; case "eyeR": return eyeR ?? eye; case "nose": return nose; case "earInner": return earInner; case "yarn": return yarn; default: return colors[id] ?? CoatPaint.spare[id] ?? "#FF00FF" }
     }
     func applying(_ e: CoatEdit) -> Coat {
         var c = self
         c.shapes += e.painted ?? []
         for k in CoatPaint.colors where c.colors[k] == nil && (e.colors[k] != nil || e.painted?.contains { $0.color == k } == true) { c.colors[k] = CoatPaint.spare[k] }
         for (k, v) in e.colors where Coat.isHex(v) {
-            switch k { case "eye": c.eye = v; case "nose": c.nose = v; case "earInner": c.earInner = v; case "yarn": c.yarn = v; default: if c.colors[k] != nil { c.colors[k] = v } }
+            switch k { case "eye": c.eye = v; case "eyeR": c.eyeR = v; case "nose": c.nose = v; case "earInner": c.earInner = v; case "yarn": c.yarn = v; default: if c.colors[k] != nil { c.colors[k] = v } }
         }
+        if c.eyeR?.uppercased() == c.eye.uppercased() { c.eyeR = nil }
         if let h = e.hidden { c.hidden = h }
         return c
     }

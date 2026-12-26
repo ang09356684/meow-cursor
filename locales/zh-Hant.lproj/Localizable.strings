@@ -132,6 +132,9 @@
 "swatch.nose" = "鼻子";
 "swatch.earInner" = "耳朵內側";
 "swatch.yarn" = "毛線球";
+"eyes.both" = "兩眼";
+"eyes.left" = "左眼";
+"eyes.right" = "右眼";
 "swatch.named" = "%@的顏色";
 "swatch.changed" = "已改過";
 "swatch.original" = "原本的";

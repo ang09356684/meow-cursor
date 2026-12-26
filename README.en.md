@@ -9,7 +9,7 @@ Turns your Mac's mouse pointer into a little animated cat. It chases a red laser
 ![A calico walks across the desktop, presses a button, pushes yarn and gets dizzy](docs/images/readme/hero.gif)
 
 - 14 moves that react to moving, clicking, dragging, scrolling and changing the volume.
-- 13 basic coats. Change any color, paint markings right on the cat, and adjust its body shape.
+- 13 basic coats. Change any color (each eye can have its own), paint markings right on the cat, and adjust its body shape.
 - Make your own cat from photos, or save a cat as a file and send it to a friend.
 - No network access and no system permissions needed.
 - Available in English, Traditional Chinese, Japanese, Thai, Korean and Spanish. It follows your system language.

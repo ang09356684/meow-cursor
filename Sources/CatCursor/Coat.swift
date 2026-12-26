@@ -39,6 +39,8 @@ struct Coat: Codable {
     var order: Int?
     var colors: [String: String]    // 一定要有 base、main
     var eye: String
+    /// 右眼（貓自己的右邊）不同色時才寫；沒寫就跟 eye 一樣
+    var eyeR: String?
     var nose: String
     var earInner: String
     var yarn: String

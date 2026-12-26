@@ -9,8 +9,9 @@ Mac 版跑出來的結果，讓 Windows 版確認動作和長相跟 Mac 版一�
 | `brain-std.json.gz`、`brain-max.json.gz`、`brain-min.json.gz` | 同一段假滑鼠跑完整個 `Brain`，每一格的輸入和輸出。體型分別是標準、全部最大、全部最小 | 2 |
 | `rig.json.gz` | 從上面挑出的姿勢，和 `Rig` 算出來的 56 組數字 | 2 |
 | `templates/<id>.json` | 13 種基本毛色，格式跟 `cats/*.json` 一樣，可以直接給 Windows 版讀 | 3 |
-| `textures/<id>.png` | 三花、黑糖、粉圓的花紋貼圖，9 個部位 | 3 |
-| `coats/<id>.png`、`coats/pose.json` | 13 種毛色和黑糖（`heitang`）、粉圓（`fenyuan`）站著的樣子，4 個角度 | 3 |
+| `templates/sample.json` | 測試用的白貓：左右眼不同色（`eyeR`），加上用畫筆畫的花紋（`brush: true`），屁股、胸口、腳掌都有畫到。不是基本毛色，不要放進 app | 3 |
+| `textures/<id>.png` | 三花、黑糖、粉圓、`sample` 的花紋貼圖，9 個部位 | 3 |
+| `coats/<id>.png`、`coats/pose.json` | 13 種毛色、黑糖（`heitang`）、粉圓（`fenyuan`）、`sample` 站著的樣子，4 個角度 | 3 |
 | `modes.png`、`modes.json` | 15 種動作各一格，畫的是三花 | 3 |
 
 ## brain-*.json.gz

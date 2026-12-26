@@ -18,7 +18,7 @@ final class Brain {
     private var room = Brain.room(Physique())
 
     // MARK: 手感參數
-    private let sitAt = 2.2, groomAt = 7.0, lieAt = 14.0, sleepAt = 23.0
+    private let sitAt = 4.0, groomAt = 9.0, lieAt = 16.0, sleepAt = 25.0 // 坐下要比 lookAway 晚，站著轉回來才坐
     private let dragStart = 5.0          // 按住移動幾 pt 算拖曳
     private let stillRadius = 3.0        // 抖動在這個範圍內算沒動
     private static let ballZ: Float = 0.17 // 毛線球中心離地高度（單位）
@@ -130,7 +130,7 @@ final class Brain {
         o.effects = effects()
         o.yarn = mode == .drag; o.yarnAngle = yarnAngle
         if clickAge >= 0 { o.clickAge = clickAge; clickAge += raw; if clickAge > 10 { clickAge = -1 } }
-        let calm = mode == .sleep || mode == .lie || (mode == .move && idle > 4)
+        let calm = mode == .sleep || mode == .lie || (mode == .move && idle > sitAt + 2)
         o.active = !(calm && modeT > 1 && blendAge > blendTime && moving < 0.01 && abs(yawVel) < 0.02 && idle > 1)
         return o
     }
@@ -309,7 +309,6 @@ final class Brain {
         let quarter: Float = facingRight ? -50 : -130
         switch mode {
         case .move where idle < Brain.lookAway, .pawL, .pawR, .meow: break
-        case .sit where idle < Brain.lookAway && playing == nil: break // 坐下比轉身早，先背對著坐
         case .drag: if sin(yawTarget) > 0.52 { yawTarget = (facingRight ? 30 : 150) * .pi / 180 }
         case .both: yawTarget = (facingRight ? -72 : -108) * .pi / 180 // 轉向觀眾，兩隻手才都看得到
         case .roll: yawTarget = (facingRight ? -40 : -140) * .pi / 180

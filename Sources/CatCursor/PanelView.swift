@@ -16,6 +16,8 @@ struct PanelView: View {
     let play: (Mode) -> Void
     /// 截圖用：預覽改放一張靜態圖（Metal 圖層截不到）
     var still = false
+    /// 「調整毛色」一開始選哪個顏色（截圖用）
+    var swatch = "main"
     @State var page = PanelPage.actions
     /// 正在新增的貓；nil 表示沒有在新增
     @State var draft: CatDraft?
@@ -214,7 +216,7 @@ struct PanelView: View {
                 case .actions: actions
                 case .shape: ShapePage(cat: cat, art: art, settings: settings, dragging: drag).padding(.top, PanelGap.s)
                 case .coat:
-                    CoatPage(cat: cat, mine: library.isMine(cat.id), removable: library.canRemove(cat.id), settings: settings, dragging: drag, brush: $stage.brush, undoable: !stage.past.isEmpty, paint: paint, turn: stage.turn(to:), rename: rename, remove: remove, export: export, still: still)
+                    CoatPage(cat: cat, mine: library.isMine(cat.id), removable: library.canRemove(cat.id), settings: settings, dragging: drag, brush: $stage.brush, undoable: !stage.past.isEmpty, paint: paint, turn: stage.turn(to:), rename: rename, remove: remove, export: export, still: still, picked: swatch, side: .start(settings.dressed(cat)))
                         .padding(.top, PanelGap.xs)
                 }
             }

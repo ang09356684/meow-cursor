@@ -132,6 +132,9 @@
 "swatch.nose" = "จมูก";
 "swatch.earInner" = "ในหู";
 "swatch.yarn" = "ไหมพรม";
+"eyes.both" = "ทั้งสอง";
+"eyes.left" = "ซ้าย";
+"eyes.right" = "ขวา";
 "swatch.named" = "สีของ%@";
 "swatch.changed" = "เปลี่ยนแล้ว";
 "swatch.original" = "ของเดิม";

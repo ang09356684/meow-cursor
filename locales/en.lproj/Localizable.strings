@@ -132,6 +132,9 @@
 "swatch.nose" = "Nose";
 "swatch.earInner" = "Inner ear";
 "swatch.yarn" = "Yarn";
+"eyes.both" = "Both";
+"eyes.left" = "Left";
+"eyes.right" = "Right";
 "swatch.named" = "Color: %@";
 "swatch.changed" = "Changed";
 "swatch.original" = "Original";

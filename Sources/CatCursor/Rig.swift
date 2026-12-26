@@ -125,7 +125,7 @@ struct Rig {
         }
 
         // ---- 顏色 ----
-        u[42] = V4(Coat.rgb(coat.eye), 1); u[43] = V4(Coat.rgb(coat.nose), 1)
+        u[42] = V4(Coat.rgb(coat.eye), 1); u[43] = V4(Coat.rgb(coat.nose), 1); u[54] = V4(Coat.rgb(coat.eyeR ?? coat.eye), 1)
         u[44] = V4(Coat.rgb(coat.earInner), 1); u[45] = V4(0.20, 0.16, 0.16, 1)
 
         // ---- 耳朵（左、右各三點：內側根、外側根、尖）----

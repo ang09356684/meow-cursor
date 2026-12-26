@@ -86,7 +86,9 @@ windows/
 powershell -ExecutionPolicy Bypass -File windows\package.ps1
 ```
 
-約一分半。解壓縮後只有 `MeowCursor.exe`、`MeowCursor.Guard.exe`、`runtime\`、`licenses\` 和 `README.txt`。
+約一分半。**要自己用的話，打開 `windows\dist\Meow Cursor\MeowCursor.exe`**，這是解壓縮好的同一份；`bin\` 裡的是開發用的，不要拿來用。
+
+解壓縮後只有 `MeowCursor.exe`、`MeowCursor.Guard.exe`、`runtime\`、`licenses\` 和 `README.txt`。
 
 - `runtime\` 是電腦上裝的 .NET，原封不動複製過去，只拿掉用不到的語言。兩支程式只會找這裡（`AppHostRelativeDotNet`），不會用到別人電腦上的版本。**發佈前先更新 .NET SDK**，才會帶到最新的安全性修正。
 - 版本號在 `windows/Directory.Build.props`。功能跟 Mac 版一樣時用同一個號碼。

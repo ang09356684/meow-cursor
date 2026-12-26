@@ -1,4 +1,5 @@
 ﻿# Builds dist/Meow-Cursor-<version>-Windows-x64.zip and checks it. Installs nothing. Can be run again at any time.
+# To use the cat on this computer, open "dist\Meow Cursor\MeowCursor.exe" afterwards.
 #
 #   powershell -ExecutionPolicy Bypass -File package.ps1
 #
@@ -19,6 +20,18 @@ function Invoke-Publish([string]$Project) {
     dotnet publish "$root\$Project" -c Release -r win-x64 -o $folder --nologo -v quiet -p:Platform=x64 -p:SelfContained=false -p:PublishSingleFile=true `
         -p:DebugType=none -p:AppHostDotNetSearch=AppRelative -p:AppHostRelativeDotNet=runtime -p:ValidateExecutableReferencesMatchSelfContained=false
     if ($LASTEXITCODE) { throw "$Project was not built." }
+    # What is left here looks like the program, but cannot start without the folder "runtime" next to it.
+    Remove-Item "$root\$Project\bin\x64\Release\net10.0-windows\win-x64" -Recurse -Force -ErrorAction SilentlyContinue
+}
+
+function Copy-ToUse {
+    # Unpacked and ready to open. Not while it runs from there: its files cannot be replaced then.
+    $ready = Join-Path $dist 'Meow Cursor'
+    $busy = Get-Process MeowCursor, MeowCursor.Guard -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$ready\*" }
+    if ($busy) { return "Meow Cursor is running, so $ready is still the old one. Quit it and unpack the zip there." }
+    Remove-Item $ready -Recurse -Force -ErrorAction SilentlyContinue
+    Copy-Item $folder $ready -Recurse
+    "to use it: $ready\MeowCursor.exe"
 }
 
 function Copy-Runtime {
@@ -100,6 +113,7 @@ try {
     if (Test-Path $zip) { Remove-Item $zip }
     [IO.Compression.ZipFile]::CreateFromDirectory($folder, $zip, 'Optimal', $true)
     if ($SkipRun) { '4/4 not started, as wanted' } else { '4/4 start it from the zip'; Test-Run }
+    Copy-ToUse
     'done: {0} ({1:N0} MB, SHA-256 {2})' -f $zip, ((Get-Item $zip).Length / 1MB), (Get-FileHash $zip).Hash
 }
 catch {

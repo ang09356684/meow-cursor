@@ -142,14 +142,6 @@ swift build -c release
 
 連按兩下桌面上的 `咪咪.meowcat` 就會加進 app。完整說明在 [docs/03_new_cat.md](docs/03_new_cat.md)。
 
-## 使用前先知道
-
-- 貓會出現在螢幕截圖和錄影裡。
-- 停著不動時約用 6% 的單一 CPU 核心，移動時 15–40%，記憶體約 185 MB（在一台 Mac 上量的）。
-- 隱藏系統指標用到 Apple 沒有公開的功能，所以不能上架 App Store，以後的 macOS 更新也可能讓它失效。
-- app 當掉時，系統指標會自動回來。
-- 只有 Mac 版。Windows 版只有[評估文件](docs/09_mac_windows.md)。
-
 ## 開發
 
 用 Swift、AppKit、SwiftUI 和 Metal 寫成，沒有第三方套件。貓不是圖片，是用骨架和 shader 即時畫出來的，所以能轉到任何角度。

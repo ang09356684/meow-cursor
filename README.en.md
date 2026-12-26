@@ -142,14 +142,6 @@ swift build -c release
 
 Double-click `Mimi.meowcat` on your desktop to add it to the app. The full guide is [docs/03_new_cat.md](docs/03_new_cat.md) (in Chinese).
 
-## Good to know
-
-- The cat shows up in screenshots and screen recordings.
-- It uses about 6% of one CPU core when still and 15–40% while moving, with about 185 MB of memory (measured on one Mac).
-- Hiding the system pointer relies on private macOS features. The app can't go on the App Store, and a future macOS update may break it.
-- If the app crashes, your normal pointer comes back by itself.
-- Mac only. For Windows there is just a [feasibility note](docs/09_mac_windows.md) (in Chinese).
-
 ## Development
 
 Written in Swift with AppKit, SwiftUI and Metal, with no third-party packages. The cat isn't a set of images: a skeleton and a shader draw it live, so it can face any direction.

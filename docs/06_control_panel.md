@@ -1,0 +1,132 @@
+# 控制面板
+
+給接手的人：看完這份，就能改面板的內容、新增一個分頁或一個設定。
+
+用 SwiftUI 寫，放在一個固定 960×720 的視窗裡。從選單列的貓臉選「打開控制面板…」。左邊是針織底和會動的大貓，右邊是紙和各個分頁。
+
+![調整毛色](images/panel-coat.png)
+
+## 有哪些內容
+
+| 位置 | 功能 |
+|---|---|
+| 左上 | 貓名、暫停或繼續（暫停時指標換回系統原本的） |
+| 左中 | 大貓預覽，拖曳可以轉，按鈕可以看四個方向 |
+| 左下 | 選貓、「＋」新增。三隻以上只放貓臉，用箭頭或滾輪捲動 |
+| 分頁「試試動作」 | 14 個動作貼紙，點了大貓和桌面的貓一起做；大小、點擊記號、特效、休息 |
+| 分頁「調整體型」 | 4 種一鍵體型、11 條滑桿。見 [04_rig.md](04_rig.md) |
+| 分頁「調整毛色」 | 選要改的顏色 → 常見毛色、色碼或三條滑桿；開關花色；自己新增的貓可以改名、刪除 |
+| 按「＋」之後 | 右邊換成基本毛色清單、名字、新增、取消。毛色資料見 [05_base_coats.md](05_base_coats.md) |
+| 選單列 | 換貓、暫停、打開面板、結束 |
+
+![新增貓咪](images/panel-new-cat.png)
+
+- 沒有可開關花色的貓（黑糖、粉圓、白貓）不顯示「花色」那一區。
+- 內建的貓不能改名、刪除。刪除前在原地再問一次，不跳系統對話框。
+- 檔案存不進去時，右頁下方會用中文說原因（`PanelNotice`）。
+- 桌面的指標是貓，會蓋住指標旁邊，所以顏色名稱寫在上方，不放在滑鼠旁的提示。
+
+## 檔案
+
+都在 `Sources/CatCursor/`。
+
+| 檔案 | 負責什麼 |
+|---|---|
+| `ControlPanel.swift` | 開關視窗、選單列圖示與選單、快速鍵、截圖 |
+| `PanelView.swift` | 版面、分頁切換、選貓、新增／改名／刪除的流程、「試試動作」頁 |
+| `PanelShape.swift` | 「調整體型」頁、一鍵體型 `PanelPreset`、鈕扣滑桿 |
+| `PanelCoat.swift` | 「調整毛色」頁、常見毛色 `CatPalette`、顏色滑桿、輸入框 |
+| `PanelNewCat.swift` | 選基本毛色、貓排捲動 `CatStrip`、錯誤訊息 |
+| `PanelStage.swift` | 大貓的動作、轉向、鏡頭；全部縮圖的快取 `PanelArt` |
+| `PanelMotion.swift` | 動作貼紙清單：名稱、觸發方式、演多久、縮圖取哪一刻 |
+| `PanelControls.swift` | 按鈕、開關、大小滑桿的樣式，鍵盤操作 `keyOperable` |
+| `PanelCraft.swift` | 毛線、針織、縫線的畫法 |
+| `PanelTheme.swift` | 顏色、字級、間距 |
+| `PanelIcon.swift` | app 圖示 |
+
+## 設定怎麼傳到桌面的貓
+
+面板不直接碰桌面，只改 `Settings`：
+
+```
+面板控制項 → Settings（@Published，改了就存檔）
+                 ├→ AppController.apply() → Desktop、Brain   桌面的貓
+                 ├→ PanelView                             大貓、貓臉、主題色
+                 └→ ControlPanel.refreshItem()            選單列圖示
+```
+
+- 貓的清單在 `CatLibrary`，新增、改名、刪除後走同樣的路。
+- 畫貓一律用 `settings.dressed(cat)`，它會套上改過的毛色和體型。
+- 改體型用 `settings.reshape`，改顏色用 `settings.paint`，開關花色用 `settings.flip`。跟原本一樣的值會自動拿掉，不留紀錄。這三個都要傳**還沒套設定**的 `cat`。
+- 試播動作是例外：直接呼叫 `play` → `brain.play()`，暫停時只有大貓會動。
+
+## 什麼時候重畫
+
+| 東西 | 存在哪 | 什麼時候重畫 |
+|---|---|---|
+| 花紋貼圖 | `Renderer.coats` | 顏色或花色開關變了，一次約 12–16 ms |
+| 貓臉、動作貼紙 | `PanelArt` | `Coat.style` 變了（體型、毛色、花色開關、眼鼻耳與毛線色） |
+| 一鍵體型貼紙 | `PanelArt` | 毛色變了；跟目前體型無關 |
+| 基本毛色縮圖 | `PanelArt` | 每次開面板畫一次，一張一張補上 |
+| 針織底 | `PanelArt.knit` | 主題色變了 |
+| 選單列貓臉 | `ControlPanel.faces` | 停止調整 0.3 秒後 |
+| 大貓 | 不存 | 每一幀。發呆 30 fps、有動作 60 fps，視窗被蓋住就停 |
+
+**拖滑桿時**：只有大貓和桌面的貓即時變，貓臉和主題色等放手才換。顏色由 `Throttle` 合併，最多每 0.05 秒重畫一次，最後一次一定會套用。
+
+**記憶體**：每個貓 id 的花紋貼圖約 50 MB，`Renderer` 最多留最近 4 套。縮圖一律用 `coat.borrowed()` 借同一個 id 來畫，才不會把大貓的貼圖擠掉；換貓、結束新增、關面板時再呼叫 `renderer.forgetCoats()` 提早放掉。
+
+## 主題色怎麼來
+
+全部由選中的貓算出來（`PanelTheme.init`），新增貓不用另外配色。
+
+| 用在哪 | 來源 |
+|---|---|
+| 紙 `page` | 底色混牛皮紙色；深色模式是接近黑的主色 |
+| 左邊針織 `knit`、線圈與滑桿 `yarn` | 毛線球的顏色 |
+| 針織帶 `band`、主要按鈕 `solid` | 主色 |
+| 字 `ink`、`soft`、`onKnit`、`onBand`、`onSolid` | 從貓的顏色挑，不夠清楚就自動推深或推淺 |
+
+使用者可以把貓調成任何顏色，所以**不要直接拿貓的顏色寫字**，用上面的欄位，或用 `PanelTheme.readable(on:_:_:)`。目標是字 7:1、次要的字 4.5:1。
+
+## 怎麼改
+
+**新增一個設定**（以開關為例）
+
+1. `Settings.swift`：加 `Key`、`@Published` 變數（`didSet` 存檔），在 `init` 讀回來並檢查壞值。
+2. `App.swift` 的 `apply()`：傳給 `desktop` 或 `brain`。
+3. `PanelView.swift` 的 `tuning`：加一行 `toggle("名稱", "說明", $settings.xxx)`。
+
+**新增一個分頁**
+
+1. `PanelView.swift` 的 `PanelPage` 加一個 case，名稱就是分頁標題。
+2. 補上 `hint`（說明）、`right`（內容）、`restore`（右上角按鈕）三個 `switch`，漏掉會編譯失敗。
+3. 內容寫成新的 `PanelXxx.swift`。有滑桿就接 `dragging: drag`，拖曳時才不會一直重畫小圖。
+4. `ControlPanel.snapshot` 加一行 `save(...)` 出截圖。
+5. 右頁內寬只有 512 pt，超過會把整個面板推歪。目前三個分頁加「恢復」按鈕已接近滿，第四個放不下，要先縮短名稱或移走按鈕。
+
+**其他**：加動作貼紙改 `PanelMotion.rows`；加一鍵體型改 `PanelPreset.all`；加常見毛色改 `CatPalette`；體型滑桿照 `Physique.groups` 自動產生，基本毛色照 `CoatTemplates.all`，都不用改面板。
+
+**容易踩到的**
+
+- 每個按鈕都要加 `.keyOperable(動作)`，不然鍵盤按不到。
+- 點擊手勢不要直接掛在 `TextField` 上，會吃掉下一次點按鈕；掛在底色上（見 `StitchField`）。
+
+## 截圖
+
+```sh
+swift build -c release
+.build/release/CatCursor --cats cats --panel-shot preview/panel.png
+```
+
+不開視窗，輸出 12 張到 `preview/`，檔名結尾 `-dark` 是深色模式：每隻內建貓的動作頁、`-shape` 體型頁、`-coat` 毛色頁、`panel-new` 新增頁、`panel-calico-coat` 新增的三花。
+
+截圖工具畫不出 Metal 圖層、系統輸入框和 AppKit 元件，所以 `still` 為真時會換成靜態的圖或文字。新元件用到這些時也要處理 `still`。
+
+## 限制
+
+- 視窗大小固定，不能縮放。
+- 名字最多 12 字，超過只留前 12 字。
+- 沒有復原（⌘Z 只對輸入框有效），只能恢復原本的顏色或體型。
+- `scripts/check.sh` 沒有檢查面板的點擊與輸入，改完要自己點過一遍。
+- 尚未實測：真的滑鼠拖曳手感、用注音輸入名字、VoiceOver。

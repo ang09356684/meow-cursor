@@ -27,9 +27,9 @@ struct PanelTheme: Equatable {
             knit = PanelTheme.mix(yarn, black, 0.60); onKnit = PanelTheme.readable(on: knit, base, black)
             band = PanelTheme.mix(main, black, PanelTheme.lum(main) > 0.1 ? 0.45 : 0.15); onBand = PanelTheme.readable(on: band, base, black)
         } else {
-            // 底色被調得很深時，紙還是要淺色
             // 底色調得很鮮豔時，紙只留一點那個顏色
             let vivid = min(1, max(0, max(base.x, base.y, base.z) - min(base.x, base.y, base.z) - 0.2) * 1.4), paper = PanelTheme.mix(base, V3(0.98, 0.97, 0.95), vivid * 0.88)
+            // 底色調得很深時，紙還是要淺色
             page = PanelTheme.push(PanelTheme.mix(PanelTheme.mix(paper, kraft, 0.30), main, 0.015), on: V3(0, 0, 0), to: 12)
             ink = PanelTheme.push(deep, on: page, to: 7); soft = PanelTheme.push(PanelTheme.mix(ink, page, 0.30), on: page, to: 4.6)
             knit = yarn; onKnit = PanelTheme.readable(on: knit, deep, base)

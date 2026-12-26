@@ -27,7 +27,7 @@
 - `CoatTemplates.swift`：快速新增用的 13 種基本毛色。`CatLibrary.swift`：貓的清單（內建＋使用者新增）與改毛色的資料，做法見 `05_base_coats.md`。
 - `PhotoCoat.swift`：照片 → `cats/<id>.json` 的工具（macOS Vision 去背與抓關節點，本機執行）。
 - `Renderer.swift`：Metal 上螢幕與離屏輸出。
-- `Desktop.swift`：桌面層主體（更新節奏、滑鼠輸入、畫貓與標記）。`DesktopCursor.swift` 藏游標與判斷形狀、`DesktopWindow.swift` 透明視窗、`DesktopVolume.swift` 音量監聽。
+- `Desktop.swift`：桌面層主體（更新節奏、滑鼠輸入、畫貓與標記）。`DesktopCursor.swift` 藏游標與判斷形狀、`DesktopWindow.swift` 透明視窗、`DesktopVolume.swift` 音量監聽、`DesktopGuard.swift` 卡死保護。
 - `Settings.swift`：設定與存檔。`ControlPanel.swift`：控制面板視窗與選單列。
 - `PanelView.swift` 面板版面、`PanelShape.swift` 調整體型分頁與一鍵體型、`PanelStage.swift` 預覽與貓臉、`PanelMotion.swift` 動作按鈕清單、`PanelControls.swift` 滑桿與開關、`PanelCraft.swift` 毛線與針織、`PanelTheme.swift` 顏色（由貓的設定檔算出）、`PanelIcon.swift` 圖示。
 - `scripts/check.sh`：自動檢查行為與極端體型。
@@ -54,12 +54,6 @@
 **左右的定義**：貓自己的左右。貓面向畫面左邊時，看到的是牠的**左**側。
 `desktop_pet/runs/<id>/pet_request.json` 的 `pet_notes` 把身體左右側寫反了，只信「facing LEFT/RIGHT」那半句，並以照片為準。
 
-## macOS 26 實測
+## 桌面整合與實測結果
 
-- `CGSSetConnectionProperty(SetsCursorInBackground)` 加 `CGDisplayHideCursor` 可在背景藏住游標（私有 API，未來系統更新可能失效）。
-- `NSCursor.currentSystem` 可讀到目前的游標形狀，不需權限。
-- 滾輪用 `NSEvent` 全域監聽，不需權限，數值有正負。位置與按鍵用輪詢；點太快時靠系統的按鍵計數補一幀。
-- 程式正常結束、SIGTERM、`kill -9` 之後，系統游標都會自己回來。
-- 用量：移動時 CPU 5–15%（單核）、靜止約 1%；移動時系統的 WindowServer 會升到約 40%。
-- 尚未實測：音量鍵、真的鎖定或睡眠、全螢幕 app、多螢幕、真人點擊與拖曳。
-- 終端機沒有螢幕錄製權限，不能截圖，所以外觀靠離屏輸出檢查。
+藏游標、讀滑鼠、更新節奏、用到的私有功能、CPU 用量、哪些測過哪些沒測，都在 `08_desktop.md`。Windows 的對照在 `09_mac_windows.md`。

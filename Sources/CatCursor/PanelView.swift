@@ -218,7 +218,7 @@ struct PanelView: View {
                 Spacer(minLength: 0)
                 Button("取消", action: cancel).buttonStyle(SeamStyle()).keyOperable(cancel)
             }
-            Text("選最像的毛色。新增之後，每個顏色和每一塊花色都還能改。").font(PanelType.note).foregroundStyle(Color(theme.soft)).padding(.top, 2)
+            Text("選最像的毛色。新增之後，顏色和花色都還能改。").font(PanelType.note).foregroundStyle(Color(theme.soft)).padding(.top, 2)
             NewCatPage(draft: Binding { draft ?? CatDraft() } set: { if draft != nil { draft = $0 } }, art: art, still: still, add: add).padding(.top, PanelGap.s)
         }
         .onExitCommand(perform: cancel)

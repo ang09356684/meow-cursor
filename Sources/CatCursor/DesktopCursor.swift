@@ -1,7 +1,8 @@
 import AppKit
 
 /// 系統游標：藏住、還原、讀出目前的形狀。
-/// 用到的私有函式都在執行時找，找不到就略過，不會讓程式打不開。
+/// 用到的私有或已棄用的函式都在執行時找，找不到就略過，不會讓程式打不開。
+/// 風險：SDK 標頭寫明 NSCursor.currentSystem 未來版本一律回傳 nil，見 docs/08_desktop.md 第 3 節。
 final class DesktopCursor {
     enum Kind { case arrow, hand, busy, image }
 

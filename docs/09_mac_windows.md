@@ -25,6 +25,7 @@
 | 永遠在最上層 | 視窗層級設在系統游標旁，高於選單、Dock 和全螢幕 app | `WS_EX_TOPMOST` | Windows 沒有「游標層」，別的最上層視窗可能蓋住貓。待測 |
 | 藏系統游標 | 私有功能 `SetsCursorInBackground` ＋ `CGDisplayHideCursor` | `MagShowSystemCursor(FALSE)`，Windows 8 以上 | Windows 是公開功能，比較穩。備案是 `SetSystemCursor` 換成空白游標 |
 | 程式異常結束後還原游標 | 系統自動還原，已實測強制結束也會 | 待測。用備案時要自己呼叫 `SPI_SETCURSORS` 還原 | **風險最高**：沒還原的話，使用者會看不到游標 |
+| 程式卡死時還原游標 | 背景計時器發現沒回應就結束自己（`DesktopGuard.swift`） | 同樣的做法，但結束前要先確認游標會還原 | Windows 若不會自動還原，要另外開一支小程式負責 |
 | 判斷游標形狀 | 讀出圖片，跟已知的圖比對 | `GetCursorInfo` 取得代號，跟系統游標比對 | Windows 較簡單。藏起來之後還讀不讀得到，待測 |
 | 判斷系統忙碌 | 彩色轉圈沒有代號，靠顏色特徵判斷 | 忙碌 `IDC_WAIT`、背景執行 `IDC_APPSTARTING` | Windows 較準 |
 | 滑鼠位置 | `NSEvent.mouseLocation`，原點在左下、y 往上 | `GetCursorPos`，原點在左上、y 往下 | y 要反過來，否則上下顛倒 |

@@ -14,6 +14,8 @@ final class Desktop: NSObject {
     /// 現在是否不該顯示（鎖定、睡眠、切到別的使用者）；測試時可換掉
     var isBlocked: () -> Bool = Desktop.sessionBlocked
     let cursor = DesktopCursor()
+    /// 只在游標藏著的時候監看
+    private let watchdog = DesktopGuard()
     private(set) var steps = 0, draws = 0, idle = false, suspended = true
 
     private var catWindow: DesktopWindow!, markerWindow: DesktopWindow!
@@ -94,13 +96,13 @@ final class Desktop: NSObject {
         if epoch == 0 { epoch = now }
         lastTime = now; lastActive = now; markerKey = nil
         resetCounters(); step(now, period: 1 / 60)   // 先把貓放到定位再藏游標，中間不會兩個都看不到
-        front(); cursor.hide(); wake()
+        front(); cursor.hide(); watchdog.start(); wake()
     }
     private func suspend() {
         guard !suspended else { return }
         suspended = true
         link?.invalidate(); link = nil; idleTimer?.invalidate(); idleTimer = nil; idle = false
-        cursor.show(); lastPointer = readPointer()
+        cursor.show(); watchdog.stop(); lastPointer = readPointer()
         catWindow.orderOut(nil); markerWindow.orderOut(nil)
     }
 
@@ -151,7 +153,7 @@ final class Desktop: NSObject {
         if idle { if lastActive == now { wake() } } else if now - lastActive > 0.25, link != nil { rest() }
     }
 
-    // MARK: 滑鼠輸入（全部輪詢，不需要任何權限）
+    // MARK: 滑鼠輸入（位置與按鍵用輪詢，滾輪用事件監聽；都不需要權限）
 
     private var clicks: [UInt32] = [0, 0, 0], wheel: UInt32 = 0
     private var scrolled: Float = 0, wheelMonitored = false, wheelMissed: UInt32 = 0, volumeChanged = false

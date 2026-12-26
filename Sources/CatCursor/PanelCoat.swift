@@ -122,8 +122,8 @@ struct CoatPage: View {
             HStack(spacing: 0) { ForEach(swatches) { patch($0, now: now, on: $0.id == part.id).frame(maxWidth: .infinity) } }
             ToneEditor(part: part, hex: now.color(part.id).uppercased(), home: cat.color(part.id).uppercased(), dragging: $dragging, pen: pen, still: still) { settings.paint(cat, part.id, $0) }
                 .id(cat.id + part.id).padding(.top, PanelGap.s)
-            seam
-            parts(now)
+            // 照片描的貓和白貓沒有可以開關的花色，整區不顯示
+            if !cat.groups.isEmpty { seam; parts(now) }
             if mine {
                 Spacer(minLength: 0)
                 CatOwner(name: cat.name, still: still, rename: rename, remove: remove).id(cat.id)
@@ -158,17 +158,11 @@ struct CoatPage: View {
     // MARK: 開關花色
 
     @ViewBuilder private func parts(_ now: Coat) -> some View {
-        let groups = cat.groups
-        if groups.isEmpty {
-            Text(mine ? "這種毛色整隻同色，沒有可以開關的花色。" : "\(cat.name)的花紋是照著照片描的，只能改顏色，不能一塊一塊開關。")
-                .font(PanelType.note).foregroundStyle(Color(theme.soft))
-        } else {
-            HStack(alignment: .firstTextBaseline, spacing: PanelGap.s) {
-                Text("花色").font(PanelType.hand(16))
-                Text("點一下打開或拿掉，大貓會轉到看得到的那一面。").font(PanelType.note).foregroundStyle(Color(theme.soft))
-            }
-            FlowRow(gap: 6) { ForEach(groups, id: \.self) { chip($0, now: now) } }.padding(.top, 6)
+        HStack(alignment: .firstTextBaseline, spacing: PanelGap.s) {
+            Text("花色").font(PanelType.hand(16))
+            Text("點一下打開或拿掉，大貓會轉到看得到的那一面。").font(PanelType.note).foregroundStyle(Color(theme.soft))
         }
+        FlowRow(gap: 6) { ForEach(cat.groups, id: \.self) { chip($0, now: now) } }.padding(.top, 6)
     }
     private func chip(_ g: String, now: Coat) -> some View {
         let on = now.shows(g), go = { pen.flush(); settings.flip(cat, g); turn(cat.facing(g)) }

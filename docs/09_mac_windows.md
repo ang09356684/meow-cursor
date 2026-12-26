@@ -282,6 +282,9 @@ Claude 看不到游標，也感覺不到手感，所以**由使用者操作、�
 | `Desktop*.swift` | `MeowCursor/Desktop/`、`Safety/`、`MeowCursor.Guard/`。做法不同，只對照行為 |
 | `Panel*.swift`、`ControlPanel.swift` | `MeowCursor/Panel/`；不碰畫面的算法在 `MeowCursor.Core/Panel/` |
 | `App.swift` | `MeowCursor/Program.cs`、`Tray/TrayApp.cs` |
+| `Settings.swift` | `MeowCursor.Core/Settings/`，存檔在 `MeowCursor/Panel/SettingsStore.cs` |
+| `L10n.swift` | `MeowCursor.Core/Text/` |
+| `PhotoCoat*.swift`、`Preview.swift`、`ReadmeArt.swift`、`Sim.swift` | 沒有搬。只在 Mac 做新貓、截圖和產生標準答案 |
 | `locales/`、`my-cats/`、`windows/golden/` | 兩邊讀同一份。提到 Mac 操作的句子，Windows 另外寫在 `MeowCursor.Core/Text/windows/`，六種語言都要改 |
 
 ### Windows 版跟 Mac 版不一樣的地方

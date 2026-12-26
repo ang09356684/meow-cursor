@@ -15,25 +15,31 @@ namespace MeowCursor.Panel;
 /// </summary>
 internal sealed class StageView : FrameworkElement
 {
-    private const double Above = 96, Beside = 48, TurnPerPoint = 0.012, StillBeforeRelease = 0.08;
+    private const double Above = 96, Beside = 48, HoopCorner = 28, TurnPerPoint = 0.012, TurnPerNotch = 0.25, StillBeforeRelease = 0.08;
 
     private readonly PanelContext context;
+    private readonly PaintCanvas canvas;
     private readonly DispatcherTimer resting = new(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(33) };
     private readonly Stopwatch clock = Stopwatch.StartNew();
     private WriteableBitmap? picture;
     private byte[] pixels = [];
     private double last, lastDrag, lastX;
-    private bool lively, running;
+    private bool lively, running, aside;
 
     public StageView(PanelContext context)
     {
         this.context = context;
+        canvas = new PaintCanvas(context);
         Cursor = Cursors.Hand;
         ToolTip = context.Texts["stage.drag"];
         resting.Tick += (_, _) => Tick();
         IsVisibleChanged += (_, _) => Refresh();
         Loaded += (_, _) => Refresh();
-        Unloaded += (_, _) => Refresh();
+        Unloaded += (_, _) =>
+        {
+            Refresh();
+            StepAside(false);
+        };
     }
 
     /// <summary>Starts or stops drawing, depending on whether the window can be seen.</summary>
@@ -61,21 +67,46 @@ internal sealed class StageView : FrameworkElement
         var front = PanelMotion.IsBallInFront(context.Stage.Yaw);
         if (ball is { } behind && !front) DrawBall(d, behind);
         double above = Above * ActualWidth / Framing.Side, beside = Beside * ActualWidth / Framing.Side;
+        var closeUp = context.Stage.IsCloseUp;
+        var hoop = PaintCanvas.Hoop(RenderSize);
+        if (closeUp) d.PushClip(new RectangleGeometry(hoop, HoopCorner, HoopCorner));
         d.DrawImage(picture, new Rect(-beside, -above, ActualWidth + 2 * beside, ActualWidth + above));
+        canvas.DrawRing(d, RenderSize, IsMouseOver);
+        if (closeUp)
+        {
+            d.Pop();
+            d.DrawRoundedRectangle(null, Paint.Seam(context.Theme.OnKnit, 2.5, 8, 6, 0.75), hoop.Inset(1.5), HoopCorner, HoopCorner);
+        }
         if (ball is { } before && front) DrawBall(d, before);
     }
 
     protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
     {
+        e.Handled = true;
+        if (canvas.Press(e.GetPosition(this), RenderSize))
+        {
+            // Without a stroke the coat is full, and there is nothing to follow.
+            if (canvas.IsBusy) CaptureMouse();
+            Hurry();
+            return;
+        }
         CaptureMouse();
         context.Stage.Grab();
         (lastX, lastDrag) = (e.GetPosition(this).X, clock.Elapsed.TotalSeconds);
         Hurry();
-        e.Handled = true;
     }
 
     protected override void OnMouseMove(MouseEventArgs e)
     {
+        if (context.IsPainting)
+        {
+            var at = e.GetPosition(this);
+            canvas.Paint(at, RenderSize);
+            Cursor = canvas.Follow(at, RenderSize);
+            StepAside(true);
+            InvalidateVisual();
+            if (canvas.IsBusy) return;
+        }
         if (!IsMouseCaptured) return;
         double x = e.GetPosition(this).X, now = clock.Elapsed.TotalSeconds;
         if (x == lastX) return;
@@ -85,12 +116,44 @@ internal sealed class StageView : FrameworkElement
 
     protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e) => ReleaseMouseCapture();
 
-    protected override void OnLostMouseCapture(MouseEventArgs e) => context.Stage.Release(stopped: clock.Elapsed.TotalSeconds - lastDrag > StillBeforeRelease);
+    protected override void OnLostMouseCapture(MouseEventArgs e)
+    {
+        if (canvas.IsBusy) canvas.Lift();
+        else context.Stage.Release(stopped: clock.Elapsed.TotalSeconds - lastDrag > StillBeforeRelease);
+        if (!IsMouseOver) StepAside(false);
+        Hurry();
+    }
+
+    protected override void OnMouseLeave(MouseEventArgs e)
+    {
+        base.OnMouseLeave(e);
+        canvas.Leave();
+        if (!canvas.IsBusy) StepAside(false);
+        InvalidateVisual();
+    }
+
+    /// <summary>While painting, dragging on the cat paints, so the wheel turns it.</summary>
+    protected override void OnMouseWheel(MouseWheelEventArgs e)
+    {
+        if (!context.IsPainting || canvas.IsBusy) return;
+        context.Stage.Hold();
+        context.Stage.Drag((float)(e.Delta / (double)Mouse.MouseWheelDeltaForOneLine * TurnPerNotch), 0);
+        Hurry();
+        e.Handled = true;
+    }
+
+    /// <summary>Tells the cat on the desktop only when something changes.</summary>
+    private void StepAside(bool wanted)
+    {
+        if (wanted == aside) return;
+        aside = wanted;
+        context.StepAside(wanted);
+    }
 
     private void DrawBall(DrawingContext d, (System.Numerics.Vector2 At, float Angle) ball)
     {
-        var frame = context.Stage.Frame;
-        double unit = ActualWidth / frame.Span, footX = ActualWidth / 2 - frame.Centre.X * unit, footY = ActualHeight / 2 + frame.Centre.Y * unit;
+        var centre = context.Stage.Centre;
+        double unit = ActualWidth / context.Stage.Span, footX = ActualWidth / 2 - centre.X * unit, footY = ActualHeight / 2 + centre.Y * unit;
         var direction = Math.Cos(context.Stage.Yaw) > 0 ? 1 : -1;
         Yarn.Ball(d, new Point(footX + ball.At.X * unit, footY - ball.At.Y * unit), PanelMotion.BallRadius * unit, ball.Angle * direction, context.Theme);
     }
@@ -114,6 +177,12 @@ internal sealed class StageView : FrameworkElement
         var dt = last == 0 ? 1 / 60.0 : now - last;
         if (dt < 1 / 75.0) return;   // a fast monitor does not need more than about 60 pictures
         last = now;
+        // The painting can end without the mouse, for example with a key.
+        if (!context.IsPainting)
+        {
+            StepAside(false);
+            Cursor = Cursors.Hand;
+        }
         context.Stage.Step((float)Math.Min(0.05, dt));
         Draw();
         Pace(context.Stage.IsLively, running);
@@ -130,7 +199,8 @@ internal sealed class StageView : FrameworkElement
             picture = new WriteableBitmap(width, height, 96 * scale, 96 * scale, PixelFormats.Pbgra32, null);
             pixels = new byte[width * height * 4];
         }
-        if (!context.Art.DrawStage(context.Stage, side, above, beside, context.Settings.Effects, context.Texts.Language, pixels)) return;
+        if (context.Art.DrawStage(context.Stage, side, above, beside, context.Settings.Effects, context.Texts.Language, pixels) is not { } rig) return;
+        canvas.Drawn = rig;
         picture.WritePixels(new Int32Rect(0, 0, width, height), pixels, width * 4, 0);
         InvalidateVisual();
     }

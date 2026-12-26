@@ -28,6 +28,7 @@ internal sealed class CatView : IDisposable
     private MarkerKey? drawnMarker;
     private int markerSide = 1;
     private double failedAt = double.NegativeInfinity;
+    private bool shown, catVisible;
 
     /// <summary>Everything that has to be built again when the graphics device is lost.</summary>
     private sealed class Screen : IDisposable
@@ -87,6 +88,9 @@ internal sealed class CatView : IDisposable
 
     public bool IsReady => screen is not null;
 
+    /// <summary>Only the marker is shown.</summary>
+    public bool IsAside { get; private set; }
+
     /// <summary>Builds the graphics again when they are missing or lost. Tries once a second.</summary>
     public void CheckGraphics(double now)
     {
@@ -129,6 +133,8 @@ internal sealed class CatView : IDisposable
             }
         }
         if (corner != catCorner) cat.Place(catCorner = corner, layout.CatSide);
+        // Back from the side: only now, or it would be seen at its old place for a moment.
+        if (shown && !IsAside) ShowCat(true);
     }
 
     public void DrawMarker(in CatFrame frame, CatLook look, Layout layout, PixelPoint pointer, CurrentCursor cursor, bool systemCursorHidden, double now)
@@ -158,21 +164,36 @@ internal sealed class CatView : IDisposable
 
     public void Show()
     {
+        shown = true;
+        ShowCat(!IsAside);
         Raise();
-        cat.SetVisible(true);
         marker.SetVisible(true);
+    }
+
+    public void SetAside(bool wanted)
+    {
+        IsAside = wanted;
+        if (wanted) ShowCat(false);
     }
 
     public void Hide()
     {
-        cat.SetVisible(false);
+        shown = false;
+        ShowCat(false);
         marker.SetVisible(false);
+    }
+
+    private void ShowCat(bool visible)
+    {
+        if (visible == catVisible) return;
+        catVisible = visible;
+        cat.SetVisible(visible);
     }
 
     /// <summary>The marker is always above the cat.</summary>
     public void Raise()
     {
-        cat.Raise();
+        if (catVisible) cat.Raise();   // raising also shows it
         marker.Raise();
     }
 

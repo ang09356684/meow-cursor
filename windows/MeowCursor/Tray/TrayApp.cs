@@ -132,7 +132,7 @@ internal sealed class TrayApp : IDisposable
     {
         if (window is null)
         {
-            panel = new PanelContext(library, store, IsDark, loop.Play);
+            panel = new PanelContext(library, store, IsDark, loop.Play, loop.SetAside);
             window = new PanelWindow(panel);
             window.Closed += (_, _) =>
             {

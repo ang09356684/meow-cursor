@@ -80,6 +80,13 @@ internal sealed class DesktopLoop : ICat
         ApplyLook();
     });
 
+    /// <summary>Hides only the cat; the pointer stays. While a coat is painted, the cat would cover the place under the mouse.</summary>
+    public void SetAside(bool wanted) => Post(() =>
+    {
+        view.SetAside(wanted);
+        redraw = true;
+    });
+
     /// <summary>Shows one motion, for the buttons in the control panel.</summary>
     public void Play(Mode mode) => Post(() =>
     {
@@ -219,7 +226,8 @@ internal sealed class DesktopLoop : ICat
         var layout = new Layout(SystemProbe.DpiAt(space.Pointer), look.Scale);
         var moved = FollowPointer(layout.PixelsPerPoint);
         var shape = CursorReader.Current();
-        var buttons = mouse.Read();
+        // While it is aside, the cat does not notice what the mouse does.
+        var buttons = mouse.Read() is var read && view.IsAside ? default : read;
         var louder = volume.TakeChange();
         var frame = brain.Update(new InputFrame
         {
@@ -238,7 +246,7 @@ internal sealed class DesktopLoop : ICat
         pace.Note(now, moved || buttons.IsTouched || louder || frame.Active || redraw);
         // Both are always asked, so that the pace stays even.
         var due = pace.ShouldDrawCat(now, refresh);
-        if (due || redraw) view.DrawCat(frame, look, layout, space.ToScreen(frame.Root), now);
+        if ((due || redraw) && !view.IsAside) view.DrawCat(frame, look, layout, space.ToScreen(frame.Root), now);
         view.DrawMarker(frame, look, layout, space.Pointer, shape, cursor.CursorHidden, now);
         redraw = false;
         if (!view.IsReady) nextCheck = 0;

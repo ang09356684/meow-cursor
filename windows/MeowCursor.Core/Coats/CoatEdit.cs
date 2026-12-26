@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace MeowCursor.Core.Coats;
 
 /// <summary>What the user changed about a coat. It lies on top of the original, so taking it away brings everything back.</summary>
@@ -12,6 +14,7 @@ public sealed record CoatEdit
     /// <summary>Painted with the brush. Lies on top of the original patches.</summary>
     public IReadOnlyList<CoatShape>? Painted { get; init; }
 
+    [JsonIgnore]
     public bool IsEmpty => Colors.Count == 0 && Hidden is null && Painted is null;
 }
 

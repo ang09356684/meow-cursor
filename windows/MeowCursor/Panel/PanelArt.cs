@@ -63,8 +63,21 @@ internal sealed class PanelArt : IDisposable
 
     /// <summary>Everything that changes how a cat looks.</summary>
     public static string LookOf(Coat c, bool withShape = true) => string.Join('|', [
-        .. c.Colors.OrderBy(p => p.Key, StringComparer.Ordinal).Select(p => p.Value), c.Eye, c.Nose, c.EarInner, c.Yarn, .. (c.Hidden ?? []).Order(StringComparer.Ordinal),
+        .. c.Colors.OrderBy(p => p.Key, StringComparer.Ordinal).Select(p => p.Value), c.Eye, c.ColorOf("eyeR"), c.Nose, c.EarInner, c.Yarn, PaintOf(c), .. (c.Hidden ?? []).Order(StringComparer.Ordinal),
         .. withShape ? Physique.Fields.Select(f => f.Get(c.Home()).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)) : []]);
+
+    /// <summary>The traced patches of a cat never change, the painted ones do.</summary>
+    private static string PaintOf(Coat c)
+    {
+        var hash = new HashCode();
+        foreach (var shape in c.Shapes.Where(s => s.Brush == true))
+        {
+            hash.Add(shape.Part);
+            hash.Add(shape.Color);
+            foreach (var number in (shape.Pts ?? []).SelectMany(p => p)) hash.Add(number);
+        }
+        return hash.ToHashCode().ToString(System.Globalization.CultureInfo.InvariantCulture);
+    }
 
     // ---- Small pictures ----
 
@@ -120,8 +133,9 @@ internal sealed class PanelArt : IDisposable
     /// <param name="beside">More pixels on the left and on the right, because "Meow!" is long in some languages.</param>
     /// <param name="effects">With effects.</param>
     /// <param name="language">The cat says meow in this language.</param>
+    /// <returns>The joints it was drawn with, or null when there is no picture.</returns>
     /// <param name="pixels">Receives (side + 2 * beside) * (side + above) * 4 bytes.</param>
-    public bool DrawStage(PanelStage stage, int side, int above, int beside, bool effects, Language language, Span<byte> pixels)
+    public Rig? DrawStage(PanelStage stage, int side, int above, int beside, bool effects, Language language, byte[] pixels)
     {
         int width = side + 2 * beside, height = side + above;
         if (tools?.Stage is { } old && (old.Width != width || old.Height != height))
@@ -129,28 +143,26 @@ internal sealed class PanelArt : IDisposable
             old.Dispose();
             tools.Stage = null;
         }
-        var picture = Try(t =>
+        return Try(t =>
         {
             var target = t.Stage ??= new Picture(t.Graphics, width, height);
-            var unit = side / stage.Frame.Span;
+            var unit = side / stage.Span;
             var coat = stage.Shown with { Id = "stage" };
             // The middle of a picture that would be as high above as below: this way the square sits at the bottom.
-            var rig = Rig.Build(stage.Pose, stage.Yaw, coat, new RigView(new Vector2(width, side + 2 * above), 1 / unit, StageInk, StageBorder, stage.Time) { Centre = stage.Frame.Centre });
+            var rig = Rig.Build(stage.Pose, stage.Yaw, coat, new RigView(new Vector2(width, side + 2 * above), 1 / unit, StageInk, StageBorder, stage.Time) { Centre = stage.Centre });
             t.Renderer.Draw(target.Target, new Viewport(beside, above, side, side), rig, coat);
             if (effects && stage.Effect is { } effect)
             {
                 using var flat = t.Graphics.OpenForDrawing(target.Texture, target.Format);
-                var feet = new Vector2(width / 2f - stage.Frame.Centre.X * unit, above + side / 2f + stage.Frame.Centre.Y * unit);
+                var feet = new Vector2(width / 2f - stage.Centre.X * unit, above + side / 2f + stage.Centre.Y * unit);
                 // The effects are made for points, so the lines keep their width on every monitor.
                 const float shrink = 0.88f;
                 var points = side / (float)Framing.Side;
                 t.Sketch.Draw(flat, feet, points, clear: false, () => t.Effects.Draw([effect], rig.HeadScreen * unit / points, unit / points * shrink, language));
             }
-            return target;
+            target.Read(pixels);
+            return rig;
         });
-        if (picture is null) return false;
-        picture.Read(pixels);
-        return true;
     }
 
     /// <summary>Gives the memory on the graphics card back. The next picture gets it again.</summary>

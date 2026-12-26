@@ -44,12 +44,12 @@ internal sealed class PanelLeft : Canvas
             title.Children.Add(Title(ui));
             angles.Child = Angles(ui);
             strip.Child = Strip(ui);
-            Stage.ToolTip = context.Texts["stage.drag"];
         }
         else
         {
             ui!.Update();
         }
+        Stage.ToolTip = context.IsPainting ? null : context.Texts["stage.drag"];
     }
 
     /// <summary>Wider shows more cats, higher makes the large cat larger. The band stays at the bottom.</summary>
@@ -79,6 +79,8 @@ internal sealed class PanelLeft : Canvas
         (heading.TextWrapping, heading.TextTrimming, heading.VerticalAlignment, heading.MaxHeight) = (size == 44 ? TextWrapping.NoWrap : TextWrapping.Wrap, TextTrimming.CharacterEllipsis, VerticalAlignment.Center, 72);
         AutomationProperties.SetHeadingLevel(heading, AutomationHeadingLevel.Level1);
         var state = u.Add(u.Label("", t => t.OnKnit), t => t.Text = u[context.Draft is not null ? "stage.draft" : context.Settings.Paused ? "stage.resting" : "stage.working"]);
+        // The close look needs the room.
+        u.Add(state, t => t.Visibility = context.IsPainting ? Visibility.Hidden : Visibility.Visible);
         var pause = u.Solid(() => context.Settings.Paused ? (u["resume"], Lettering.Play) : (u["pause"], Lettering.Pause), () => context.Change(s => s with { Paused = !s.Paused }));
         u.Add(pause, b => b.ToolTip = context.Settings.Paused ? context.Texts.Format("resume.hint", context.Cat.Name) : u["pause.hint"]);
         var top = Ui.Ends(heading, pause);

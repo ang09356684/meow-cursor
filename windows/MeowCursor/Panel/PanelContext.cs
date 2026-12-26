@@ -25,14 +25,21 @@ internal sealed class PanelContext
 {
     private readonly SettingsStore store;
     private readonly Action<Mode> playOnDesktop;
+    private readonly Action<bool> stepAside;
     private bool dark, dragging;
     private Coat? held;
 
-    public PanelContext(CatLibrary library, SettingsStore store, bool dark, Action<Mode> playOnDesktop)
+    /// <param name="library">All cats.</param>
+    /// <param name="store">The settings.</param>
+    /// <param name="dark">Dark colours.</param>
+    /// <param name="playOnDesktop">Lets the cat on the desktop show a motion.</param>
+    /// <param name="stepAside">Hides the cat on the desktop, or it would cover the place that is painted.</param>
+    public PanelContext(CatLibrary library, SettingsStore store, bool dark, Action<Mode> playOnDesktop, Action<bool> stepAside)
     {
         this.store = store;
         this.dark = dark;
         this.playOnDesktop = playOnDesktop;
+        this.stepAside = stepAside;
         Library = library;
         Texts = new Texts(SystemLanguage.Resolve(store.Current.Language));
         // The very first time the page for a new cat is open already, with one coat picked.
@@ -59,6 +66,11 @@ internal sealed class PanelContext
 
     /// <summary>The colour that is being changed on the coat page.</summary>
     public string Swatch { get; private set; } = "main";
+
+    /// <summary>The eye that is being changed.</summary>
+    public EyeSide Eyes { get; private set; }
+
+    public bool IsPainting => Stage.Brush is not null;
 
     /// <summary>The current cat as it is in the library, without the user's changes.</summary>
     public Coat Cat => Library.Find(Settings.CatId) ?? Library.Cats[0];
@@ -107,23 +119,38 @@ internal sealed class PanelContext
 
     public void Open(PanelPage page)
     {
+        Stage.Brush = null;
         Page = page;
         Notify();
     }
 
     public void PickSwatch(string id)
     {
+        if (Stage.Brush is { } brush)
+        {
+            Stage.Brush = brush with { Color = id };
+            return;
+        }
+        if (id == "eye" && Swatch != "eye") Eyes = EyeSides.StartFor(Dressed);
         Swatch = id;
         if (id is "eye" or "nose" or "earInner" or "smudge") Stage.TurnTo(PanelFacing.Front);
         Notify();
     }
 
+    public void PickEyes(EyeSide side)
+    {
+        Eyes = side;
+        Notify();
+    }
+
     public void PickCat(string id)
     {
+        Stage.Brush = null;
         (Draft, Notice) = (null, null);
         Library.EndWelcome();
         var other = id != Settings.CatId;
         Change(s => s with { CatId = id });
+        if (other) Eyes = EyeSides.StartFor(Dressed);
         Refresh();
         if (other) Stage.Play(Mode.Meow);
     }
@@ -137,6 +164,7 @@ internal sealed class PanelContext
     public void StartDraft()
     {
         if (Draft is not null) return;
+        Stage.Brush = null;
         (Draft, Notice) = (new CatDraft(CoatTemplates.All[0].Id), null);
         Refresh();
     }
@@ -230,6 +258,62 @@ internal sealed class PanelContext
         }
         Notice = trouble;
         Notify();
+    }
+
+    // ---- Painting ----
+
+    /// <summary>Hides the cat on the desktop while the pointer is on the canvas.</summary>
+    public void StepAside(bool wanted) => stepAside(wanted);
+
+    public void StartPainting()
+    {
+        Notice = null;
+        // The base colour could not be seen on most cats.
+        Stage.Brush = new PaintBrush(Cat.Inks().FirstOrDefault(c => c != "base") ?? "base");
+    }
+
+    public void StopPainting() => Stage.Brush = null;
+
+    public void EditBrush(Func<PaintBrush, PaintBrush> change)
+    {
+        if (Stage.Brush is { } brush) Stage.Brush = change(brush);
+    }
+
+    /// <summary>The mouse button is up: the cat on the desktop gets the stroke too.</summary>
+    public void Keep(CoatStroke stroke)
+    {
+        var before = Settings.PaintedOn(Cat);
+        if (stroke.IsEmpty) Stage.Wet = [];
+        else Repaint(before, CoatBrush.Add(stroke, before));
+    }
+
+    public void UndoPaint()
+    {
+        if (Stage.TakeBack() is { } before) Change(s => s.Draw(Cat, before));
+    }
+
+    public void ClearPaint()
+    {
+        if (Settings.PaintedOn(Cat) is { Count: > 0 } before) Repaint(before, []);
+    }
+
+    public void ResetCoat()
+    {
+        if (IsPainting) ClearPaint();
+        Change(s => s.ResetCoat(Cat));
+    }
+
+    /// <summary>More would not fit into a file.</summary>
+    public void SayFull()
+    {
+        Notice = Texts["paint.full"];
+        Notify();
+    }
+
+    private void Repaint(IReadOnlyList<CoatShape> before, IReadOnlyList<CoatShape> after)
+    {
+        Stage.Remember(before);
+        Change(s => s.Draw(Cat, after));
     }
 
     public void CloseNotice()

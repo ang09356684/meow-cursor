@@ -16,9 +16,10 @@ internal static class ToneEditor
     public static UIElement Build(Ui ui, string part)
     {
         var context = ui.Context;
-        var original = context.Cat.ColorOf(part).ToUpperInvariant();
-        string Now() => context.Dressed.ColorOf(part).ToUpperInvariant();
-        void Paint(string? hex) => context.Change(s => s.Paint(context.Cat, part, hex));
+        var swatch = part == "eye" ? context.Eyes.SwatchId() : part;
+        string Now() => context.Dressed.ColorOf(swatch).ToUpperInvariant();
+        bool IsOriginal() => !CoatPage.IsChanged(context, swatch);
+        void Paint(string? hex) => context.Change(s => s.Paint(context.Cat, swatch, hex));
 
         // Grey has no hue, so the sliders remember where they were instead of reading it from the colour.
         var tone = Hsb.FromHex(Now());
@@ -26,14 +27,15 @@ internal static class ToneEditor
         var pen = new Throttle(Gap);
         Hsb Live() => context.Dragging || tone.Hex == Now() ? tone : tone = Hsb.FromHex(Now());
 
-        var name = ui.Add(ui.Note(""), t => t.Text = hovered ?? NameOf(ui, part, Live().Hex, isOriginal: Now() == original && !context.Dragging));
+        var name = ui.Add(ui.Note(""), t => t.Text = hovered ?? NameOf(ui, part, Live().Hex, isOriginal: IsOriginal() && !context.Dragging));
+        name.TextTrimming = TextTrimming.CharacterEllipsis;
         var page = Ui.Column(
-            Head(ui, part, name, () => Live().Hex, hex => { pen.Flush(); Paint(hex); }, () => Now() != original),
+            Head(ui, part, name, () => Live().Hex, hex => { pen.Flush(); Paint(hex); }, () => !IsOriginal()),
             Buttons(ui, part, () => Live().Hex, hex => { pen.Flush(); Paint(hex); }, over =>
             {
                 // The cat hides what is next to the pointer, so the name is shown up here.
                 hovered = over;
-                name.Text = over ?? NameOf(ui, part, Live().Hex, Now() == original);
+                name.Text = over ?? NameOf(ui, part, Live().Hex, IsOriginal());
             }));
         page.Margin = new Thickness(0, 8, 0, 0);
 
@@ -88,7 +90,9 @@ internal static class ToneEditor
         field.Left += Commit;
         var reset = ui.Seam(ui["tone.reset"], () => paint(null), changed);
         reset.Margin = new Thickness(8, 0, 0, 0);
-        return Ui.Ends(Ui.At(Ui.Row(Ui.At(ui.Hand(ui[$"swatch.{part}"], 16), new Thickness()), Ui.At(name, new Thickness(8, 2, 0, 0))), new Thickness()), Ui.Row(field, reset));
+        FrameworkElement title = part == "eye" ? (FrameworkElement)PaintTools.Eyes(ui) : ui.Hand(ui[$"swatch.{part}"], 16);
+        DockPanel.SetDock(title, Dock.Left);
+        return Ui.Ends(Ui.At(new DockPanel { Children = { Ui.At(title, new Thickness()), Ui.At(name, new Thickness(part == "eye" ? 2 : 8, 2, 4, 0)) } }, new Thickness()), Ui.Row(field, reset));
     }
 
     /// <summary>Sewing buttons in the usual colours of cats.</summary>

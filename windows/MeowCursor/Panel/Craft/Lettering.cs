@@ -14,7 +14,7 @@ internal sealed class Lettering(Language language)
     /// <summary>Fonts for symbols such as play and pause: Windows 11, then Windows 10.</summary>
     public static readonly FontFamily Symbols = new("Segoe Fluent Icons, Segoe MDL2 Assets");
 
-    public const string Play = "\uE768", Pause = "\uE769", Plus = "\uE710", Globe = "\uE774", Back = "\uE76B", Forward = "\uE76C", Import = "\uE8B5", Warning = "\uE7BA", Taskbar = "\uE90E";
+    public const string Play = "\uE768", Pause = "\uE769", Plus = "\uE710", Globe = "\uE774", Back = "\uE76B", Forward = "\uE76C", Import = "\uE8B5", Warning = "\uE7BA", Taskbar = "\uE90E", Undo = "\uE7A7";
 
     /// <summary>The names of the cats can be in any language, so the fonts of all languages follow.</summary>
     public FontFamily Hand { get; } = new(language switch

@@ -14,43 +14,56 @@ internal static class CoatPage
     public static UIElement Build(Ui ui)
     {
         var context = ui.Context;
-        var swatches = context.Cat.Swatches();
-        var picked = swatches.Contains(context.Swatch) ? context.Swatch : swatches.Contains("main") ? "main" : swatches[0];
-        var page = Ui.Column(Ui.Shared(swatches.Select(s => Swatch(ui, s, s == picked)).ToList()), ToneEditor.Build(ui, picked));
+        var swatches = context.IsPainting ? context.Cat.Inks() : context.Dressed.Swatches();
+        var wanted = context.Stage.Brush?.Color ?? context.Swatch;
+        var picked = swatches.Contains(wanted) ? wanted : swatches.Contains("main") ? "main" : swatches[0];
+        var page = Ui.Column(Ui.Shared(swatches.Select(s => Swatch(ui, s, s == picked, 512 / swatches.Count)).ToList()), ToneEditor.Build(ui, picked), ui.Divider(8, 6));
         page.Margin = new Thickness(0, 4, 0, 0);
-        // White cats and cats made from photos have nothing to switch.
-        if (context.Cat.Groups() is { Count: > 0 } groups)
+        if (context.IsPainting)
         {
-            page.Children.Add(ui.Divider(10, 10));
-            page.Children.Add(Markings(ui, groups));
+            page.Children.Add(PaintTools.Build(ui, () => context.Dressed.ColorOf(picked)));
+            return page;
         }
+        page.Children.Add(PaintTools.Invitation(ui));
+        // White cats and cats made from photos have nothing to switch.
+        if (context.Cat.Groups() is { Count: > 0 } groups) page.Children.Add(Markings(ui, groups));
         var owner = CatOwner.Build(ui);
         DockPanel.SetDock(owner, Dock.Bottom);
         return new DockPanel { Children = { owner, page } };
     }
 
-    private static UIElement Swatch(Ui ui, string id, bool on)
+    /// <summary>Whether the user changed a colour. "eye" is changed when one of the two is.</summary>
+    public static bool IsChanged(PanelContext context, string id) => (id == "eye" ? new[] { "eyeL", "eyeR" } : [id])
+        .Any(part => !string.Equals(context.Dressed.ColorOf(part), context.Cat.ColorOf(part), StringComparison.OrdinalIgnoreCase));
+
+    private static UIElement Swatch(Ui ui, string id, bool on, int room)
     {
         var context = ui.Context;
         var title = ui[$"swatch.{id}"];
-        bool Changed() => !string.Equals(context.Dressed.ColorOf(id), context.Cat.ColorOf(id), StringComparison.OrdinalIgnoreCase);
+        bool Changed() => IsChanged(context, id);
         var patch = ui.Drawn((d, size, theme) =>
         {
-            Fabric(d, new Rect(size), Coat.Rgb(context.Dressed.ColorOf(id)), theme);
+            // Face to face, the right eye of the cat is on the left.
+            var colour = Coat.Rgb(context.Dressed.ColorOf(id));
+            Fabric(d, new Rect(size), id == "eye" ? Coat.Rgb(context.Dressed.ColorOf("eyeR")) : colour, colour, theme);
             if (Changed()) d.DrawEllipse(Paint.Brush(theme.Ink), Paint.Line(theme.Page, 1.5), new Point(size.Width - 7, 7), 4, 4);
         });
         (patch.Width, patch.Height) = (42, 36);
+        // The loop of yarn goes around the name too.
+        var margin = room > 80 ? 8 : room > 60 ? 6 : 3;
         var label = ui.Note(title, t => t.Ink);
         if (on) label.FontWeight = FontWeights.SemiBold;
-        var content = Ui.Column(patch, Ui.Fit(label, on ? 54 : 66));
-        content.Margin = new Thickness(4, 7, 4, 7);
+        var content = Ui.Column(patch, Ui.Fit(label, Math.Min(66, room - margin * 2)));
+        content.Margin = new Thickness(margin, 7, margin, 7);
         return ui.Pick(context.Texts.Format("swatch.named", title), content, () => context.PickSwatch(id), () => on, state: () => ui[Changed() ? "swatch.changed" : "swatch.original"]);
     }
 
-    /// <summary>A small piece of cloth with a seam.</summary>
-    private static void Fabric(DrawingContext d, Rect area, Vector3 colour, PanelTheme theme)
+    /// <summary>A small piece of cloth with a seam, or two sewn together.</summary>
+    private static void Fabric(DrawingContext d, Rect area, Vector3 left, Vector3 colour, PanelTheme theme)
     {
-        d.DrawRoundedRectangle(Paint.Brush(colour), Paint.Line(theme.Ink, 1, 0.45), area.Inset(0.5), 9, 9);
+        var halves = new LinearGradientBrush([new GradientStop(Paint.ColourOf(left), 0.5), new GradientStop(Paint.ColourOf(colour), 0.5)], 0);
+        halves.Freeze();
+        d.DrawRoundedRectangle(halves, Paint.Line(theme.Ink, 1, 0.45), area.Inset(0.5), 9, 9);
         d.DrawRoundedRectangle(null, Paint.Seam(PanelTheme.Luminance(colour) > 0.35f ? Vector3.Zero : Vector3.One, 1.2, 3, 3, 0.45), area.Inset(4), 6, 6);
     }
 

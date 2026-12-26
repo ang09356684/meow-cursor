@@ -268,6 +268,44 @@ internal sealed class ToneSlider : CraftSlider
     }
 }
 
+/// <summary>The size of the brush: the line gets thicker to the right, and the knob has the colour of the brush.</summary>
+internal sealed class BrushSlider : CraftSlider
+{
+    private const double Thin = 1.5, Thick = 9;
+    private Vector3 colour;
+
+    public BrushSlider(string title) : base(title, 0, 1, step: 0.04) => Height = 44;
+
+    protected override double Pad => 20;
+    protected override double KnobSize => 12 + 24 * Value;
+
+    public void Update(double value, Vector3 ink, PanelTheme theme)
+    {
+        colour = ink;
+        Update(value, theme);
+    }
+
+    protected override double PlaceOf(double value) => value;
+    protected override double ValueAt(double place) => place;
+
+    protected override void Draw(DrawingContext d, PanelTheme theme)
+    {
+        double y = ActualHeight / 2, left = Pad - 6 + Thin, right = ActualWidth - Pad + 6 - Thick;
+        var wedge = new StreamGeometry();
+        using (var g = wedge.Open())
+        {
+            g.BeginFigure(new Point(left, y - Thin), isFilled: true, isClosed: true);
+            g.LineTo(new Point(right, y - Thick), isStroked: true, isSmoothJoin: true);
+            g.ArcTo(new Point(right, y + Thick), new Size(Thick, Thick), 0, isLargeArc: false, SweepDirection.Clockwise, isStroked: true, isSmoothJoin: true);
+            g.LineTo(new Point(left, y + Thin), isStroked: true, isSmoothJoin: true);
+            g.ArcTo(new Point(left, y - Thin), new Size(Thin, Thin), 0, isLargeArc: false, SweepDirection.Clockwise, isStroked: true, isSmoothJoin: true);
+        }
+        wedge.Freeze();
+        d.DrawGeometry(Paint.Brush(theme.Ink, 0.14), Paint.Line(theme.Ink, 1, 0.45), wedge);
+        Knob.Draw(d, new Point(KnobX, y), KnobSize / 2, IsRaised, 0, theme, colour);
+    }
+}
+
 internal static class Knob
 {
     /// <summary>A sewing button with a shadow, larger while the pointer is on it.</summary>

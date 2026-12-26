@@ -48,7 +48,7 @@ public sealed class PanelPageTests : IDisposable
         var store = new SettingsStore(Path.Combine(folder, "settings.json"));
         store.Update(s => s with { Language = Language.Chinese });
         var played = new List<Mode>();
-        var context = new PanelContext(library, store, dark: false, played.Add);
+        var context = new PanelContext(library, store, dark: false, played.Add, _ => { });
         store.Changed += context.Refresh;
         library.Changed += context.Refresh;
         return (context, library, store, played);
@@ -87,6 +87,10 @@ public sealed class PanelPageTests : IDisposable
                 context.Open(page);
                 Check(context, language, page.ToString());
             }
+            context.PickSwatch("eye");
+            Check(context, language, "eyes");
+            context.StartPainting();
+            Check(context, language, "painting");
             context.Art.Dispose();
         }
 
@@ -133,6 +137,69 @@ public sealed class PanelPageTests : IDisposable
         Assert.Equal("橘子", context.Cat.Name);
         Assert.DoesNotContain(gone, store.Current.CoatEdits.Keys);
         Assert.Null(context.Notice);
+    });
+
+    [Fact]
+    public void Painting_undoing_and_leaving() => OnUiThread(() =>
+    {
+        var (context, _, store, _) = Open();
+        context.EditDraft(d => d with { Template = "white" });
+        context.AddDraft();
+        context.Open(PanelPage.Coat);
+        CoatStroke Dab(string color, double at) =>
+            new CoatStroke(color).With([new CoatDab(0, [new D2(at, 400), new D2(at + 60, 400), new D2(at + 60, 460), new D2(at, 460)])]);
+        IReadOnlyList<CoatShape> Painted() => store.Current.PaintedOn(context.Cat);
+
+        context.StartPainting();
+        Assert.Equal("orange", context.Stage.Brush!.Color);   // white on white could not be seen
+        context.PickSwatch("dark");
+        Assert.Equal(("dark", "main"), (context.Stage.Brush!.Color, context.Swatch));
+        context.Keep(Dab("dark", 300));
+        context.Keep(Dab("orange", 500));
+        Assert.Equal((2, 2), (Painted().Count, context.Stage.Past.Count));
+        context.UndoPaint();
+        Assert.Single(Painted());
+        context.ClearPaint();
+        Assert.Empty(Painted());
+        context.UndoPaint();                                   // clearing can be taken back too
+        Assert.Single(Painted());
+        context.Keep(new CoatStroke("dark"));                  // next to the cat: nothing happens
+        Assert.Single(Painted());
+
+        context.EditBrush(b => b.WithKnob(1) with { Look = PaintLook.Head });
+        Assert.Equal(CoatBrush.Widest, context.Stage.Brush!.Size, 0.0001);
+        Assert.True(context.Stage.IsCloseUp && context.Stage.Sample > 0);
+        for (var i = 0; i < 120; i++) context.Stage.Step(1 / 60f);
+        Assert.True(context.Stage.Span < 1.2f);
+
+        context.Open(PanelPage.Shape);
+        Assert.False(context.IsPainting);
+        Assert.Single(Painted());                              // what was painted stays
+        context.StartPainting();
+        context.ResetCoat();
+        Assert.Empty(store.Current.CoatEdits);
+        context.StartDraft();
+        Assert.False(context.IsPainting);
+    });
+
+    [Fact]
+    public void The_two_eyes_are_picked_one_by_one() => OnUiThread(() =>
+    {
+        var (context, _, store, _) = Open();
+        context.EditDraft(d => d with { Template = "white" });
+        context.AddDraft();
+        context.PickSwatch("eye");
+        Assert.Equal(EyeSide.Both, context.Eyes);
+        context.PickEyes(EyeSide.Right);
+        context.Change(s => s.Paint(context.Cat, context.Eyes.SwatchId(), "#112233"));
+        Assert.Equal(("#112233", context.Cat.Eye), (context.Dressed.EyeR, context.Dressed.Eye));
+        var odd = context.Cat.Id;
+        context.StartDraft();
+        context.AddDraft();
+        Assert.Equal(EyeSide.Both, context.Eyes);
+        context.PickCat(odd);
+        Assert.Equal(EyeSide.Left, context.Eyes);              // or the first click would make both the same
+        Assert.NotEmpty(store.Current.CoatEdits);
     });
 
     [Fact]

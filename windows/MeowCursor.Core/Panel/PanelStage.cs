@@ -70,7 +70,7 @@ public readonly record struct Framing(float Unit, float Foot)
 }
 
 /// <summary>The large cat of the control panel: what it plays, where it looks, and the camera. Port of PanelStage.swift.</summary>
-public sealed class PanelStage
+public sealed partial class PanelStage
 {
     private const float RestYaw = -1.05f, BlendSeconds = 0.24f;
 
@@ -99,6 +99,7 @@ public sealed class PanelStage
         {
             var other = value.Id != coat.Id;
             coat = value;
+            Wet = [];
             if (other) Settle();
         }
     }
@@ -127,15 +128,15 @@ public sealed class PanelStage
     }
 
     /// <summary>The cat of this moment, with the body shape on its way.</summary>
-    public Coat Shown => coat with { Physique = Shape };
+    public Coat Shown => coat with { Physique = Shape, Shapes = Wet.Count == 0 ? coat.Shapes : [.. coat.Shapes, .. Wet] };
 
     /// <summary>Something moves that needs the full frame rate.</summary>
-    public bool IsLively => Playing is not null || Shape != coat.Home() || framing || held || aim is not null || MathF.Abs(spin) > 0.02f || since < BlendSeconds;
+    public bool IsLively => Wet.Count > 0 || IsZooming || Playing is not null || Shape != coat.Home() || framing || held || aim is not null || MathF.Abs(spin) > 0.02f || since < BlendSeconds;
 
     /// <summary>The ball of yarn: in units from the feet, and how far it has rolled.</summary>
     public (Vector2 At, float Angle)? Ball => Playing == Mode.Drag ? (PanelMotion.BallSpot(Yaw), clock * 5) : null;
 
-    private Mode Current => Playing ?? (asleep ? Mode.Sleep : Mode.Move);
+    private Mode Current => Brush is not null ? Mode.Move : Playing ?? (asleep ? Mode.Sleep : Mode.Move);
 
     private Framing Goal => Framing.Home.Holding(Reach.Of(Shown, Current == Mode.Move ? PanelMotion.Idle : PanelMotion.For(Current)));
 
@@ -180,11 +181,12 @@ public sealed class PanelStage
         }
         var mode = Current;
         if (Time > blinkAt + 0.16f) blinkAt = Time + 1.8f + 2.6f * MathF.Abs(MathF.Sin(Time * 12.9f));
-        var target = PanelMotion.PoseOf(mode, clock, Time, Bump((Time - blinkAt) / 0.16f));
+        var target = Brush is not null ? PanelMotion.Posing(Yaw) : PanelMotion.PoseOf(mode, clock, Time, Bump((Time - blinkAt) / 0.16f));
         Pose = since < BlendSeconds ? Pose.Mix(from, target, Smooth(0, BlendSeconds, since)) : target;
         MoveCamera(dt);
         Effect = PanelMotion.EffectOf(mode) is { } kind ? new Effect(kind, clock) : null;
         Turn(dt);
+        Zoom(dt);
     }
 
     private void Settle()

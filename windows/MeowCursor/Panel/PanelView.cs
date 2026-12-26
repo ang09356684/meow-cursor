@@ -53,6 +53,12 @@ internal sealed class PanelView : Grid
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
+        if (e.Key == Key.Z && Keyboard.Modifiers == ModifierKeys.Control && context.IsPainting)
+        {
+            context.UndoPaint();
+            e.Handled = true;
+            return;
+        }
         if (e.Key != Key.Escape || context.Draft is null) return;
         context.CancelDraft();
         e.Handled = true;
@@ -85,7 +91,7 @@ internal sealed class PanelView : Grid
         left.Update();
         // Another page is built; the same page is only brought up to date.
         var key = (context.Page, context.Draft is not null, context.Library.Starter is not null, context.Cat.Id, context.Cat.Name, context.Library.Cats.Count,
-            context.Texts.Language, context.Page == PanelPage.Coat ? context.Swatch : "", context.Notice);
+            context.Texts.Language, context.Page == PanelPage.Coat ? (context.Swatch, context.Eyes, context.Stage.Brush?.Color) : default, context.Notice);
         if (!key.Equals(builtFor))
         {
             builtFor = key;
@@ -143,10 +149,10 @@ internal sealed class PanelView : Grid
         {
             PanelPage.Actions => LanguageButton(u),
             PanelPage.Shape => u.Seam(u["shape.reset"], () => context.Change(s => s.Reshape(context.Cat, Core.Settings.PhysiqueLooks.Home(context.Cat))), () => context.Settings.Physiques.ContainsKey(context.Cat.Id)),
-            _ => u.Seam(u["coat.reset"], () => context.Change(s => s.ResetCoat(context.Cat)), () => context.Settings.CoatEdits.ContainsKey(context.Cat.Id)),
+            _ => u.Seam(u["coat.reset"], context.ResetCoat, () => context.Settings.CoatEdits.ContainsKey(context.Cat.Id)),
         };
         var name = context.Page.ToString().ToLowerInvariant();
-        var hint = u.Add(u.Note(""), t => t.Text = context.Texts.Format(context.Settings.Paused ? $"hint.{name}.paused" : $"hint.{name}", context.Cat.Name));
+        var hint = u.Add(u.Note(""), t => t.Text = context.IsPainting ? u["paint.hint"] : context.Texts.Format(context.Settings.Paused ? $"hint.{name}.paused" : $"hint.{name}", context.Cat.Name));
         hint.TextWrapping = TextWrapping.Wrap;
         UIElement body = context.Page switch
         {

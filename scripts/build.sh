@@ -1,10 +1,11 @@
 #!/bin/bash
-# 編譯並打包成 dist/Meow Cursor.app。可重複執行，不安裝、不啟動 app。
+# 編譯並打包成 dist/Meow Cursor.app 和給別人下載的 zip。可重複執行，不安裝、不啟動 app。
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 VERSION="0.1.0"
 APP="$ROOT/dist/Meow Cursor.app"
+ZIP="$ROOT/dist/Meow-Cursor-$VERSION.zip"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/catcursor.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 
@@ -16,6 +17,8 @@ echo "2/5 組裝"
 NEW="$WORK/Meow Cursor.app"
 mkdir -p "$NEW/Contents/MacOS" "$NEW/Contents/Resources"
 cp "$BIN" "$NEW/Contents/MacOS/CatCursor"
+# 編譯器會把原始碼的完整路徑（含電腦帳號名稱）寫進執行檔，拿掉
+strip -S -x "$NEW/Contents/MacOS/CatCursor"
 # 不附任何貓：cats/ 裡的是開發用的範例，使用者第一次打開會做自己的
 cp -R "$ROOT"/locales/*.lproj "$NEW/Contents/Resources/"
 cat > "$NEW/Contents/Info.plist" <<PLIST
@@ -71,9 +74,13 @@ echo "5/5 檢查 bundle 不靠專案資料夾也能用"
 (cd / && "$NEW/Contents/MacOS/CatCursor" --panel-shot "$WORK/check/panel.png" >/dev/null)
 [ -s "$WORK/check/panel-welcome.png" ] || { echo "bundle 畫不出引導頁" >&2; exit 1; }
 [ ! -e "$NEW/Contents/Resources/cats" ] || { echo "bundle 裡不該有貓" >&2; exit 1; }
+! LC_ALL=C /usr/bin/grep -rqaF "$HOME" "$NEW" || { echo "bundle 裡有個人路徑 $HOME" >&2; exit 1; }
 
 # 全部成功才換掉舊的
 mkdir -p "$ROOT/dist"
 rm -rf "$APP"
 ditto "$NEW" "$APP"
+rm -f "$ZIP"
+ditto -c -k --norsrc --noextattr --noqtn --keepParent "$NEW" "$ZIP"
 echo "完成：$APP"
+echo "下載檔：$ZIP"

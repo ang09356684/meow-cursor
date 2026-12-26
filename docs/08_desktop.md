@@ -120,11 +120,13 @@
 - `physiques`、`coatEdits`：每隻貓調過的體型、毛色，存成 JSON。
 - 使用者的貓都存在 `~/Library/Application Support/CatCursor/cats/`。
 
-`scripts/build.sh` 產生 `dist/Meow Cursor.app`：編譯 → 組裝（執行檔、`locales/*.lproj`、Info.plist）→ 複製圖示 → 簽章 → 離開專案資料夾跑一次，確認畫得出引導頁。`cats/` 的範例貓不會放進去。全部成功才換掉舊的。
+`scripts/build.sh` 產生 `dist/Meow Cursor.app`：編譯 → 組裝（執行檔、`locales/*.lproj`、Info.plist）→ 複製圖示 → 簽章 → 離開專案資料夾跑一次，確認畫得出引導頁。`cats/` 的範例貓不會放進去。全部成功才換掉舊的，並做出 `dist/Meow-Cursor-<版本>.zip`。
 
 - Info.plist 登記了 `.meowcat` 檔，在 Finder 連按兩下會用這個 app 打開。
 - 識別碼 `local.catcursor`，最低 macOS 14.0，只有這台電腦的架構（arm64）。沒有「開機自動啟動」。
-- 簽章是 ad-hoc，沒有公證。拿到別台 Mac 預期會被擋，沒試過。**要公開給別人用之前得先解決**：加入 Apple Developer Program 做簽章和公證，並決定要不要支援 Intel Mac。
+- 編譯器會把原始碼路徑（含電腦帳號名稱）寫進執行檔，打包時用 `strip` 拿掉；bundle 裡還找得到家目錄路徑就會失敗。
+- 簽章是 ad-hoc，沒有公證。別人下載後第一次打開預期會被擋，README 寫了怎麼放行，還沒在別台 Mac 試過。要省掉這一步，得加入 Apple Developer Program 做簽章和公證。
+- **發佈新版本**：改 `scripts/build.sh` 的 `VERSION` → 跑檢查和打包 → commit、push → `gh release create v<版本> dist/Meow-Cursor-<版本>.zip`。zip 只放在 GitHub Releases，不進版控。
 - **重新打包不會更新正在跑的那一份**，要從選單列結束再打開。
 
 ## 5. 怎麼檢查

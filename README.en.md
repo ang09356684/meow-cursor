@@ -94,20 +94,21 @@ Open it from the cat face in the menu bar. The panel takes its colors from the c
 
 ## Install
 
-There is no ready-made download yet, so you need to build it. It takes about a minute.
+You need macOS 14 or later and a Mac with Apple silicon.
 
-You need macOS 14 or later, a Mac with Apple silicon, and Xcode or the Command Line Tools (`xcode-select --install`). Intel Macs are untested.
+1. Download `Meow-Cursor-….zip` from [Releases](https://github.com/ang09356684/meow-cursor/releases/latest), unzip it and drag the app to Applications.
+2. Open the app. It isn't notarized by Apple, so macOS blocks it the first time.
+3. Go to System Settings → Privacy & Security, scroll down and click Open Anyway. You only do this once.
+
+Your pointer then becomes a calico, and the app asks you to pick your first cat. To pause, switch cats or quit, click the cat face in the menu bar. Your normal pointer comes back when you quit.
+
+You can also build it yourself in about a minute, with Xcode or the Command Line Tools (`xcode-select --install`):
 
 ```bash
 # in this repo's folder
 scripts/build.sh
 open "dist/Meow Cursor.app"
 ```
-
-On first launch your pointer becomes a calico, and the app asks you to pick your first cat.
-
-- **Pause, switch cats or quit**: click the cat face in the menu bar. Your normal pointer comes back when you quit.
-- **Giving the app to someone else**: it isn't notarized by Apple, so macOS will block it the first time. They need to allow it in System Settings → Privacy & Security.
 
 ## Share your cat
 

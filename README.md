@@ -94,20 +94,21 @@
 
 ## 安裝
 
-目前沒有現成的下載檔，要自己編譯，約一分鐘。
+需要 macOS 14 以上、Apple 晶片的 Mac。
 
-需要 macOS 14 以上、Apple 晶片的 Mac，以及 Xcode 或 Command Line Tools（`xcode-select --install`）。Intel Mac 沒有測試過。
+1. 到 [Releases](https://github.com/ang09356684/meow-cursor/releases/latest) 下載 `Meow-Cursor-….zip`，解壓縮後把 app 拖到「應用程式」。
+2. 打開 app。它沒有經過 Apple 公證，第一次會被 macOS 擋下。
+3. 到「系統設定 → 隱私權與安全性」，往下捲，按「強制打開」。只要做一次。
+
+打開後，指標會先變成一隻三花貓，並請你選第一隻貓。要暫停、換貓或結束，點選單列的貓臉。結束之後，系統原本的指標就會回來。
+
+也可以自己編譯，約一分鐘。需要 Xcode 或 Command Line Tools（`xcode-select --install`）：
 
 ```bash
 # 在這個 repo 的資料夾裡
 scripts/build.sh
 open "dist/Meow Cursor.app"
 ```
-
-第一次打開時，指標會先變成一隻三花貓，並請你選第一隻貓。
-
-- **暫停、換貓、結束**：點選單列的貓臉。結束之後，系統原本的指標就會回來。
-- **傳給別人**：這個 app 沒有經過 Apple 公證，別人第一次打開時會被 macOS 擋下，要到「系統設定 → 隱私權與安全性」允許。
 
 ## 分享你的貓
 

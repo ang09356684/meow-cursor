@@ -101,7 +101,7 @@ You need macOS 14 or later, a Mac with Apple silicon, and Xcode or the Command L
 ```bash
 # in this repo's folder
 scripts/build.sh
-open dist/CatCursor.app
+open "dist/Meow Cursor.app"
 ```
 
 On first launch your pointer becomes a calico, and the app asks you to pick your first cat.

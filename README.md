@@ -101,7 +101,7 @@
 ```bash
 # 在這個 repo 的資料夾裡
 scripts/build.sh
-open dist/CatCursor.app
+open "dist/Meow Cursor.app"
 ```
 
 第一次打開時，指標會先變成一隻三花貓，並請你選第一隻貓。

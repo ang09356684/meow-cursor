@@ -101,7 +101,7 @@ macOS 14 以降、Apple シリコンの Mac、Xcode または Command Line Tools
 ```bash
 # このリポジトリのフォルダで
 scripts/build.sh
-open dist/CatCursor.app
+open "dist/Meow Cursor.app"
 ```
 
 初めて開くと、ポインタが三毛猫になり、最初のねこを選ぶ画面が出ます。

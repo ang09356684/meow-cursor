@@ -1,10 +1,10 @@
 #!/bin/bash
-# 編譯並打包成 dist/CatCursor.app。可重複執行，不安裝、不啟動 app。
+# 編譯並打包成 dist/Meow Cursor.app。可重複執行，不安裝、不啟動 app。
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 VERSION="0.1.0"
-APP="$ROOT/dist/CatCursor.app"
+APP="$ROOT/dist/Meow Cursor.app"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/catcursor.XXXXXX")"
 trap 'rm -rf "$WORK"' EXIT
 
@@ -13,7 +13,7 @@ swift build -c release --package-path "$ROOT"
 BIN="$(swift build -c release --package-path "$ROOT" --show-bin-path)/CatCursor"
 
 echo "2/5 組裝"
-NEW="$WORK/CatCursor.app"
+NEW="$WORK/Meow Cursor.app"
 mkdir -p "$NEW/Contents/MacOS" "$NEW/Contents/Resources"
 cp "$BIN" "$NEW/Contents/MacOS/CatCursor"
 # 不附任何貓：cats/ 裡的是開發用的範例，使用者第一次打開會做自己的
@@ -24,12 +24,12 @@ cat > "$NEW/Contents/Info.plist" <<PLIST
 <plist version="1.0">
 <dict>
 	<key>CFBundleDevelopmentRegion</key><string>zh-Hant</string>
-	<key>CFBundleDisplayName</key><string>貓滑鼠指標</string>
+	<key>CFBundleDisplayName</key><string>Meow Cursor</string>
 	<key>CFBundleExecutable</key><string>CatCursor</string>
 	<key>CFBundleIconFile</key><string>AppIcon</string>
 	<key>CFBundleIdentifier</key><string>local.catcursor</string>
 	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
-	<key>CFBundleName</key><string>CatCursor</string>
+	<key>CFBundleName</key><string>Meow Cursor</string>
 	<key>CFBundlePackageType</key><string>APPL</string>
 	<key>CFBundleShortVersionString</key><string>$VERSION</string>
 	<key>CFBundleVersion</key><string>$VERSION</string>

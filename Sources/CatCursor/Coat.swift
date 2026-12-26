@@ -5,7 +5,7 @@ import simd
 
 /// 一隻貓的長相，全部來自 cats/<id>.json。花紋是對著照片描的輪廓，畫成每個身體部位一張貼圖。
 struct Coat: Codable {
-    struct Shape: Codable {
+    struct Shape: Codable, Equatable {
         var part: String            // torso head legFL legFR legHL legHR tail earL earR
         var color: String
         var pts: [[Float]]?         // 封閉輪廓
@@ -17,6 +17,12 @@ struct Coat: Codable {
         var alpha: Float?
         var note: String?
         var group: String?          // 這一塊屬於哪個可以開關的部位，例如「白襪子」
+        var brush: Bool?            // 用畫筆畫的，見 margins(_:)
+
+        /// 備註不影響長相，不比
+        static func == (a: Shape, b: Shape) -> Bool {
+            (a.part, a.color, a.space, a.group, a.clip) == (b.part, b.color, b.space, b.group, b.clip) && (a.width, a.fur, a.alpha, a.brush) == (b.width, b.fur, b.alpha, b.brush) && a.pts == b.pts && a.line == b.line
+        }
 
         /// 一個點在貼圖上的位置，0–1 是貼圖的範圍
         func place(_ q: [Float], in r: (Float, Float, Float, Float)) -> CGPoint {
@@ -33,6 +39,8 @@ struct Coat: Codable {
     var order: Int?
     var colors: [String: String]    // 一定要有 base、main
     var eye: String
+    /// 右眼（貓自己的右邊）不同色時才寫；沒寫就跟 eye 一樣
+    var eyeR: String?
     var nose: String
     var earInner: String
     var yarn: String
@@ -43,7 +51,7 @@ struct Coat: Codable {
     var hidden: [String]?
 
     static let parts = ["torso", "head", "legFL", "legFR", "legHL", "legHR", "tail", "earL", "earR"]
-    /// 各部位貼圖的座標範圍 [a 起, a 迄, b 起, b 迄]，要跟 Shader 的 coatUV 一致
+    /// 各部位花紋的座標範圍 [a 起, a 迄, b 起, b 迄]
     static func range(_ part: Int) -> (Float, Float, Float, Float) {
         switch part {
         case 0: return (-0.1, 1.5, -180, 180)
@@ -53,6 +61,10 @@ struct Coat: Codable {
         }
     }
     static let texSize = 1024
+    /// 貼圖的範圍：花紋的範圍外側再留一段給圓頭，要跟 Shader 的 coat() 一致
+    static func canvas(_ part: Int) -> (Float, Float, Float, Float) {
+        switch part { case 0: return (-0.1, 1.62, -180, 180); case 2...5: return (-0.1, 1.1, -180, 180); default: return range(part) }
+    }
 
     static func rgb(_ hex: String) -> V3 {
         let v = UInt32(hex.replacingOccurrences(of: "#", with: ""), radix: 16) ?? 0xFF00FF
@@ -68,7 +80,7 @@ struct Coat: Codable {
     }
 
     /// 平滑曲線（Catmull-Rom）經過每個點，再加上毛邊
-    private static func path(_ p: [CGPoint], closed: Bool, fur: CGFloat) -> CGPath {
+    static func path(_ p: [CGPoint], closed: Bool, fur: CGFloat) -> CGPath {
         let n = p.count, path = CGMutablePath()
         guard n > 1 else { return path }
         var out: [CGPoint] = []
@@ -99,19 +111,23 @@ struct Coat: Codable {
 
     /// 畫某個部位的花紋貼圖
     func paint(_ part: Int) -> CGContext {
-        let n = Coat.texSize, s = CGFloat(n), r = Coat.range(part)
+        let n = Coat.texSize, s = CGFloat(n), r = Coat.range(part), wide = Coat.canvas(part)
         let ctx = CGContext(data: nil, width: n, height: n, bitsPerComponent: 8, bytesPerRow: n * 4,
                             space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
         ctx.setFillColor(cg("base")); ctx.fill(CGRect(x: 0, y: 0, width: s, height: s))
-        var mains = CGMutablePath()
+        var mains = CGMutablePath(), spread = false
+        // 描的花紋照原本的大小畫，再整個縮進比較寬的貼圖，形狀和毛邊才會一模一樣
+        let fit = CGAffineTransform(translationX: CGFloat((r.0 - wide.0) / (wide.1 - wide.0)) * s, y: 0).scaledBy(x: CGFloat((r.1 - r.0) / (wide.1 - wide.0)), y: 1)
         for sh in shapes where sh.part == Coat.parts[part] && !(hidden ?? []).contains(sh.group ?? "") {
-            func map(_ q: [Float]) -> CGPoint { let p = sh.place(q, in: r); return CGPoint(x: p.x * s, y: p.y * s) }
-            ctx.saveGState()
+            let brush = sh.brush == true
+            if brush, !spread { Coat.spread(ctx, part); spread = true }
+            func map(_ q: [Float]) -> CGPoint { let p = sh.place(q, in: brush ? wide : r); return CGPoint(x: p.x * s, y: p.y * s) }
+            ctx.saveGState(); if !brush { ctx.concatenate(fit) }
             if sh.clip == true { ctx.addPath(mains); ctx.clip() }
             if let pts = sh.pts, pts.count > 2 {
                 let p = Coat.path(pts.map(map), closed: true, fur: CGFloat(sh.fur ?? 1) * 7)
                 ctx.addPath(p); ctx.setFillColor(cg(sh.color, sh.alpha ?? 1)); ctx.fillPath()
-                if sh.color == "main" { let m = CGMutablePath(); m.addPath(mains); m.addPath(p); mains = m }
+                if sh.color == "main", !brush { let m = CGMutablePath(); m.addPath(mains); m.addPath(p); mains = m }
             } else if let l = sh.line, l.count > 1 {
                 ctx.addPath(Coat.path(l.map(map), closed: false, fur: 0))
                 ctx.setLineCap(.round); ctx.setLineJoin(.round); ctx.setLineWidth(CGFloat(sh.width ?? 0.02) * 800)
@@ -119,7 +135,26 @@ struct Coat: Codable {
             }
             ctx.restoreGState()
         }
+        if !spread { Coat.spread(ctx, part) }
         return ctx
+    }
+    /// 圓頭（屁股、胸口、大腿根、腳掌）用貼圖外側的這幾段：(從, 到, 照哪一條)。
+    /// 描出來的花紋在圓頭上只有一條線，照那一條延伸過去，長相跟以前一樣；畫筆畫的在這之後才畫，圓頭上就能只畫一小塊
+    static func margins(_ part: Int) -> [(Float, Float, Float)] {
+        switch part { case 0: return [(-0.1, 0, 0), (1.5, 1.62, 1)]; case 2...5: return [(-0.1, 0, 0.01), (1, 1.1, 0.99)]; default: return [] }
+    }
+    private static func spread(_ ctx: CGContext, _ part: Int) {
+        guard let d = ctx.data else { return }
+        let r = canvas(part), k = Float(texSize) / (r.1 - r.0)
+        for (from, to, line) in margins(part) {
+            // 取樣時會混到旁邊幾格，取平均才會跟原本看到的一樣
+            let m = Int(((line - r.0) * k).rounded()), near = (m - 2...m + 1), span = max(0, Int(((from - r.0) * k).rounded()))..<min(texSize, Int(((to - r.0) * k).rounded()))
+            for y in 0..<texSize {
+                let row = d.advanced(by: y * ctx.bytesPerRow).assumingMemoryBound(to: SIMD4<UInt8>.self)
+                let sum = near.reduce(SIMD4<UInt16>(repeating: 2)) { $0 &+ SIMD4<UInt16>(truncatingIfNeeded: row[$1]) }, mean = SIMD4<UInt8>(truncatingIfNeeded: sum / 4)
+                for x in span { row[x] = mean }
+            }
+        }
     }
 
     func texture(_ device: MTLDevice, _ queue: MTLCommandQueue) -> MTLTexture? {
@@ -127,17 +162,20 @@ struct Coat: Codable {
         d.textureType = .type2DArray; d.pixelFormat = .rgba8Unorm; d.width = n; d.height = n
         d.arrayLength = Coat.parts.count; d.mipmapLevelCount = 7; d.usage = .shaderRead; d.storageMode = .shared
         guard let t = device.makeTexture(descriptor: d) else { return nil }
-        for i in 0..<Coat.parts.count {
+        return repaint(t, Array(Coat.parts.indices), device, queue) ? t : nil
+    }
+    /// 重畫貼圖的幾個部位。排在同一個佇列，前面還沒畫完的畫面不會用到一半新一半舊的貼圖
+    func repaint(_ t: MTLTexture, _ parts: [Int], _ device: MTLDevice, _ queue: MTLCommandQueue) -> Bool {
+        let n = Coat.texSize, size = MTLSize(width: n, height: n, depth: 1)
+        guard let cb = queue.makeCommandBuffer(), let b = cb.makeBlitCommandEncoder() else { return false }
+        for i in parts {
             let ctx = paint(i)
             // ctx 釋放後 data 就失效，要包住整個複製過程
-            withExtendedLifetime(ctx) {
-                guard let data = ctx.data else { return }
-                t.replace(region: MTLRegionMake2D(0, 0, n, n), mipmapLevel: 0, slice: i, withBytes: data, bytesPerRow: n * 4, bytesPerImage: n * n * 4)
-            }
+            let copy = withExtendedLifetime(ctx) { ctx.data.flatMap { device.makeBuffer(bytes: $0, length: n * n * 4) } }
+            guard let copy else { continue }
+            b.copy(from: copy, sourceOffset: 0, sourceBytesPerRow: n * 4, sourceBytesPerImage: n * n * 4, sourceSize: size, to: t, destinationSlice: i, destinationLevel: 0, destinationOrigin: MTLOrigin(x: 0, y: 0, z: 0))
         }
-        guard let cb = queue.makeCommandBuffer(), let b = cb.makeBlitCommandEncoder() else { return nil }
-        b.generateMipmaps(for: t); b.endEncoding(); cb.commit(); cb.waitUntilCompleted()
-        return t
+        b.generateMipmaps(for: t); b.endEncoding(); cb.commit(); return true
     }
 
     static func loadAll() -> [Coat] {

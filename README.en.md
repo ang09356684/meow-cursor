@@ -9,7 +9,7 @@ Turns your Mac's mouse pointer into a little animated cat. It chases a red laser
 ![A calico walks across the desktop, presses a button, pushes yarn and gets dizzy](docs/images/readme/hero.gif)
 
 - 14 moves that react to moving, clicking, dragging, scrolling and changing the volume.
-- 13 basic coats. You can change every color and marking, and the body shape too.
+- 13 basic coats. Change any color (each eye can have its own), paint markings right on the cat, and adjust its body shape.
 - Make your own cat from photos, or save a cat as a file and send it to a friend.
 - No network access and no system permissions needed.
 - Available in English, Traditional Chinese, Japanese, Thai, Korean and Spanish. It follows your system language.
@@ -89,7 +89,7 @@ Open it from the cat face in the menu bar. The panel takes its colors from the c
 <td align="center"><img src="docs/images/readme/panel/en-shape.jpg" width="410" alt="Shape"><br><b>Shape</b><br>4 presets and 11 sliders</td>
 </tr>
 <tr>
-<td align="center"><img src="docs/images/readme/panel/en-coat.jpg" width="410" alt="Coat"><br><b>Coat</b><br>Change colors, toggle markings, export</td>
+<td align="center"><img src="docs/images/readme/panel/en-coat.jpg" width="410" alt="Coat"><br><b>Coat</b><br>Change colors, paint markings, export</td>
 <td align="center"><img src="docs/images/readme/panel/en-new.jpg" width="410" alt="Add a cat"><br><b>Add a cat</b><br>Pick a coat and a name, or import a cat</td>
 </tr>
 </table>

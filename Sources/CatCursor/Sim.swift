@@ -50,9 +50,9 @@ enum Sim {
         Step(name: "輕輕晃", length: 4.0, act: shake(46, 2.6, 1.8)),
         Step(name: "大力晃", length: 4.4, act: shake(210, 4.2, 1.4)),
         Step(name: "暈倒中途走開", length: 2.6, act: { t, p, f in t < 1.9 ? shake(210, 4.2, 1.2)(t, p, &f) : line(-120, -30, 0.5)(t - 1.9, p, &f) }),
-        Step(name: "不動", length: 27, act: { _, _, _ in }),
+        Step(name: "不動", length: 29, act: { _, _, _ in }),
         Step(name: "睡醒伸懶腰", length: 3.0, act: line(60, 0, 0.4)),
-        Step(name: "坐著時點一下", length: 4.0, act: { t, p, f in f.left = t > 3.0 && t < 3.05 }),
+        Step(name: "坐著時點一下", length: 5.0, act: { t, p, f in f.left = t > 4.0 && t < 4.05 }),
     ]
 
     // ---- 跑腳本 ----

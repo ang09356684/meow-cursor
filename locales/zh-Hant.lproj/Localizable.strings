@@ -132,6 +132,9 @@
 "swatch.nose" = "鼻子";
 "swatch.earInner" = "耳朵內側";
 "swatch.yarn" = "毛線球";
+"eyes.both" = "兩眼";
+"eyes.left" = "左眼";
+"eyes.right" = "右眼";
 "swatch.named" = "%@的顏色";
 "swatch.changed" = "已改過";
 "swatch.original" = "原本的";
@@ -146,6 +149,21 @@
 "markings.hint" = "點一下打開或拿掉，大貓會轉到看得到的那一面。";
 "on" = "開";
 "off" = "關";
+
+/* 畫花紋 */
+"paint" = "畫花紋";
+"paint.note" = "拿畫筆直接畫在貓身上，花紋想在哪就在哪。";
+"paint.start" = "開始畫";
+"paint.hint" = "直接畫在左邊的貓身上。拖曳貓旁邊的空白處可以轉動牠。";
+"paint.size" = "粗細";
+"paint.view" = "看哪裡";
+"paint.view.whole" = "全身";
+"paint.view.head" = "頭";
+"paint.view.body" = "身體";
+"paint.undo" = "復原";
+"paint.clear" = "清掉畫的";
+"paint.done" = "畫好了";
+"paint.full" = "已經畫得很滿了，先清掉一些再畫。";
 
 /* 第一次打開的引導 */
 "welcome" = "做你的第一隻貓";

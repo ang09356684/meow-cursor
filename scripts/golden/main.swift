@@ -73,10 +73,22 @@ func strip(_ all: [CGImage], _ cols: Int, _ side: Int, _ name: String) {
     Preview.write(c.makeImage()!, "\(out)/\(name)")
 }
 folder("coats"); let stand = Anim.stand(AnimContext())
-for c in CoatTemplates.all + own { strip([-45, 45, 135, -135].map { shot(c, stand, Float($0) * .pi / 180) }, 4, size, "coats/\(c.id).png") }
+// 異色瞳加上畫筆畫的花紋：（顏色、角度、粗細、Rig 的哪一點，從離它多遠畫到多遠）。屁股、胸口、腳掌這些圓頭都畫到
+var sample = CoatTemplates.all.first { $0.id == "white" }!; sample.id = "sample"; sample.name = "樣本"; sample.eyeR = "#E2B53C"
+let strokes: [(String, Float, Float, Int, V2, V2)] = [("dark", 0, 0.05, 7, V2(-0.16, 0.04), V2(0.04, 0.05)), ("orange", 90, 0.035, 6, V2(0.06, -0.03), V2(0.07, -0.05)), ("dark", -90, 0.03, 8, V2(-0.03, -0.10), V2(0.03, -0.10)),
+                                                      ("orange", -45, 0.025, 16, V2(0, 0), V2(0.02, 0)), ("orange", -45, 0.04, 9, V2(0.04, 0.13), V2(0.08, 0.10))]
+for (color, yaw, size, bone, a, b) in strokes {
+    let g = Rig(pose: stand, yaw: yaw * .pi / 180, coat: sample, pixels: V2(320, 320), unitsPerPixel: Rig.canvasSpan / 320, ink: 0.0164, border: 0.0328, time: 0), at = g.screen(bone) - Rig.canvasCenter
+    var s = CoatPaint.Stroke(color: color); s.drag(CoatSkin(g), from: at + a, to: at + b, radius: size)
+    guard !s.isEmpty else { fatalError("樣本的筆畫沒有碰到貓：\(color) \(yaw)") }
+    sample = sample.applying(CoatEdit(painted: CoatPaint.add(s, to: [])))
+}
+print("樣本", sample.shapes.map { "\($0.part) \($0.color)" })
+try! json.encode(sample).write(to: URL(fileURLWithPath: "\(out)/templates/sample.json"))
+for c in CoatTemplates.all + own + [sample] { strip([-45, 45, 135, -135].map { shot(c, stand, Float($0) * .pi / 180) }, 4, size, "coats/\(c.id).png") }
 save("{\"size\":\(size),\"ink\":0.0164,\"border\":0.0328,\"time\":0,\"yawDegrees\":[-45,45,135,-135],\"pose\":\(numbers(stand))}\n", "coats/pose.json")
 folder("textures")
-for id in ["calico", "heitang", "fenyuan"] { let c = (CoatTemplates.all + own).first { $0.id == id }!; strip(Coat.parts.indices.map { c.paint($0).makeImage()! }, 3, 512, "textures/\(id).png") }
+for id in ["calico", "heitang", "fenyuan", "sample"] { let c = (CoatTemplates.all + own + [sample]).first { $0.id == id }!; strip(Coat.parts.indices.map { c.paint($0).makeImage()! }, 3, 512, "textures/\(id).png") }
 let modes = Mode.allCases.filter { first[$0] != nil }, picks = modes.map { (first[$0]!.from + first[$0]!.to) / 2 }
 strip(picks.map { shot(CatLibrary.firstPick, std[$0].pose, std[$0].yaw) }, 5, size, "modes.png")
 save("{\"columns\":5,\"coat\":\(text(CatLibrary.firstPick.id)),\"modes\":\(list(zip(modes, picks).map { "{\"mode\":\(text($0.rawValue)),\"frame\":\($1)}" }))}\n", "modes.json")

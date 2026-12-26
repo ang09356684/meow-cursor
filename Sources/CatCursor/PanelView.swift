@@ -16,6 +16,8 @@ struct PanelView: View {
     let play: (Mode) -> Void
     /// 截圖用：預覽改放一張靜態圖（Metal 圖層截不到）
     var still = false
+    /// 「調整毛色」一開始選哪個顏色（截圖用）
+    var swatch = "main"
     @State var page = PanelPage.actions
     /// 正在新增的貓；nil 表示沒有在新增
     @State var draft: CatDraft?
@@ -35,7 +37,8 @@ struct PanelView: View {
     private var cat: Coat { library[settings.catID] ?? cats[0] }
     private var dressed: Coat { settings.dressed(cat) }
     /// 左邊的大貓：新增時是還沒加進來的那隻
-    private var shown: Coat { draft.map { $0.coat.borrowed("panel-draft") } ?? dressed }
+    /// 畫花紋時用另一份貼圖，還沒畫完的不會影響桌面的貓
+    private var shown: Coat { draft.map { $0.coat.borrowed("panel-draft") } ?? (stage.brush == nil ? dressed : dressed.borrowed("panel-paint")) }
     private var theme: PanelTheme { PanelTheme(held ?? shown, dark: scheme == .dark) }
     private var drag: Binding<Bool> {
         Binding { dragging } set: { on in
@@ -60,10 +63,12 @@ struct PanelView: View {
         .environment(\.locale, Locale(identifier: L10n.language.rawValue))
         .typesettingLanguage(Locale.Language(identifier: L10n.language.rawValue))   // 日文漢字才會用日文的字形
         .ignoresSafeArea()
-        .onChange(of: settings.catID) { draft = nil; drag.wrappedValue = false; stage.coat = shown; stage.play(.meow) }
+        .onChange(of: page) { stage.brush = nil }
+        .onChange(of: stage.brush == nil) { stage.coat = shown; if stage.brush == nil { art.renderer.forgetCoats() } }
+        .onChange(of: settings.catID) { stage.brush = nil; draft = nil; drag.wrappedValue = false; stage.coat = shown; stage.play(.meow) }
         .onChange(of: settings.physiques) { stage.coat = shown }
         .onChange(of: settings.coatEdits) { stage.coat = shown }
-        .onChange(of: draft?.template) { stage.coat = shown; if draft == nil { library.endWelcome(); art.renderer.forgetCoats() } }
+        .onChange(of: draft?.template) { stage.brush = nil; stage.coat = shown; if draft == nil { library.endWelcome(); art.renderer.forgetCoats() } }
         .onChange(of: cats.map(\.id)) { art.keep(Set(cats.map(\.id))) }
         .onReceive(input.$files) { f in if !f.isEmpty { bring(f); DispatchQueue.main.async { input.files = [] } } }
         .onChange(of: settings.paused) { stage.asleep = settings.paused }
@@ -83,7 +88,7 @@ struct PanelView: View {
                     Spacer(minLength: PanelGap.m)
                     pauseButton
                 }
-                Text(tr(draft != nil ? "stage.draft" : settings.paused ? "stage.resting" : "stage.working")).font(PanelType.label)
+                Text(tr(draft != nil ? "stage.draft" : settings.paused ? "stage.resting" : "stage.working")).font(PanelType.label).opacity(stage.brush == nil ? 1 : 0).accessibilityHidden(stage.brush != nil)
                 Spacer()
             }
             .foregroundStyle(Color(theme.onKnit))
@@ -103,15 +108,27 @@ struct PanelView: View {
             .frame(height: 68).accessibilityAddTraits(.isHeader)
     }
 
-    @ViewBuilder private func preview(_ side: CGFloat) -> some View {
+    private func preview(_ side: CGFloat) -> some View {
+        let lid = CGFloat(PanelStage.lid), trim = CGFloat(PanelStage.trim)
+        return picture(side)
+            .mask { RoundedRectangle(cornerRadius: closeUp ? 28 : 0).padding(.top, closeUp ? lid : -200).padding(.bottom, closeUp ? trim : -200) }
+            .overlay { if closeUp { hoop.padding(.top, lid).padding(.bottom, trim) } }
+    }
+    @ViewBuilder private func picture(_ side: CGFloat) -> some View {
         if still {
             let im = PanelArt.shot(art.renderer, stage.shown, stage.pose, yaw: stage.yaw, center: stage.center, span: stage.span,
                                    px: Int(side * 2), ink: 0.011, border: 0.026)
             if let im { Image(decorative: im, scale: 2) }
         } else {
             CatStage(renderer: art.renderer, stage: stage, theme: theme, effects: settings.effects)
-                .help(tr("stage.drag"))
+                .help(stage.brush == nil ? tr("stage.drag") : "")
         }
+    }
+
+    /// 拉近看時貓會超出畫布，加一個縫線的框
+    private var closeUp: Bool { stage.brush.map { $0.look != .whole } ?? false }
+    private var hoop: some View {
+        RoundedRectangle(cornerRadius: 28).inset(by: 1.5).stroke(Color(theme.onKnit, 0.75), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, dash: [8, 6])).allowsHitTesting(false)
     }
 
     private var pauseButton: some View {
@@ -199,7 +216,7 @@ struct PanelView: View {
                 case .actions: actions
                 case .shape: ShapePage(cat: cat, art: art, settings: settings, dragging: drag).padding(.top, PanelGap.s)
                 case .coat:
-                    CoatPage(cat: cat, mine: library.isMine(cat.id), removable: library.canRemove(cat.id), settings: settings, dragging: drag, turn: stage.turn(to:), rename: rename, remove: remove, export: export, still: still)
+                    CoatPage(cat: cat, mine: library.isMine(cat.id), removable: library.canRemove(cat.id), settings: settings, dragging: drag, brush: $stage.brush, undoable: !stage.past.isEmpty, paint: paint, turn: stage.turn(to:), rename: rename, remove: remove, export: export, still: still, picked: swatch, side: .start(settings.dressed(cat)))
                         .padding(.top, PanelGap.xs)
                 }
             }
@@ -212,7 +229,25 @@ struct PanelView: View {
     }
 
     private var hint: String {
-        tr("hint.\(page.rawValue)\(settings.paused ? ".paused" : "")", cat.name)
+        stage.brush != nil ? tr("paint.hint") : tr("hint.\(page.rawValue)\(settings.paused ? ".paused" : "")", cat.name)
+    }
+
+    // MARK: 畫花紋
+
+    private func paint(_ step: PaintStep) {
+        let c = cat, now = settings.painted(c)
+        switch step {
+        case .start:
+            stage.brush = PaintBrush(color: c.inks.first { $0.id != "base" }?.id ?? "base"); notice = nil
+            stage.finish = { [settings, stage] s in
+                let old = settings.painted(c), new = CoatPaint.add(s, to: old)
+                if new == old { stage.wet = [] } else { stage.past.append(old); settings.draw(c, new) }
+            }
+            stage.full = { notice = tr("paint.full") }
+        case .undo: if let old = stage.past.popLast() { settings.draw(c, old) }
+        case .clear: if !now.isEmpty { stage.past.append(now); settings.draw(c, []) }
+        case .done: stage.brush = nil
+        }
     }
 
     // MARK: 新增、改名、刪除
@@ -323,7 +358,7 @@ struct PanelView: View {
             let go = { settings.reshape(cat, cat.homePhysique) }
             Button(tr("shape.reset"), action: go).buttonStyle(SeamStyle()).keyOperable(go).disabled(settings.physiques[cat.id] == nil)
         case .coat:
-            let go = { settings.coatEdits[cat.id] = nil }
+            let go = { if stage.brush != nil { paint(.clear) }; settings.coatEdits[cat.id] = nil }
             Button(tr("coat.reset"), action: go).buttonStyle(SeamStyle()).keyOperable(go).disabled(settings.coatEdits[cat.id] == nil)
         }
     }

@@ -132,6 +132,9 @@
 "swatch.nose" = "Nose";
 "swatch.earInner" = "Inner ear";
 "swatch.yarn" = "Yarn";
+"eyes.both" = "Both";
+"eyes.left" = "Left";
+"eyes.right" = "Right";
 "swatch.named" = "Color: %@";
 "swatch.changed" = "Changed";
 "swatch.original" = "Original";
@@ -146,6 +149,21 @@
 "markings.hint" = "Click to show or hide. The big cat turns to that side.";
 "on" = "On";
 "off" = "Off";
+
+/* 畫花紋 */
+"paint" = "Paint";
+"paint.note" = "Paint right on the cat to put markings anywhere.";
+"paint.start" = "Start painting";
+"paint.hint" = "Paint on the cat on the left. Drag beside it to turn it.";
+"paint.size" = "Brush size";
+"paint.view" = "View";
+"paint.view.whole" = "Whole cat";
+"paint.view.head" = "Head";
+"paint.view.body" = "Body";
+"paint.undo" = "Undo";
+"paint.clear" = "Clear paint";
+"paint.done" = "Done";
+"paint.full" = "There’s no room for more paint. Clear some first.";
 
 /* 第一次打開的引導 */
 "welcome" = "Make your first cat";

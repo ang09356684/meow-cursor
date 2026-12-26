@@ -86,10 +86,18 @@ windows/
 |---|---|---|---|---|
 | 1. 原型 | 一隻跟著滑鼠的貓，可以只是一張圖。沒有面板和動作 | `Desktop*.swift` | 第 5 節的清單由使用者試過，4 到 8 全部通過 | 2026-12-26 完成。使用者委託 Claude 自己驗證：4 到 8 和 11 在真的藏住游標時自動測過。真的 UAC 和鎖定畫面還沒人試，見測試紀錄 |
 | 2. 動作 | 搬行為、動作、骨架、體型 | `Contracts`、`Brain`、`Animations`、`Pose`、`Rig`、`Physique`，見 [04_rig.md](04_rig.md)、[07_motion.md](07_motion.md) | 同一段滑鼠輸入，結果跟 Mac 版相同（第 6 節） | 2026-12-26 完成，程式在 `MeowCursor.Core/Motion/`，檔名和 Mac 版對應 |
-| 3. 畫法 | 貓、花紋貼圖、點擊標記、特效。Metal 改寫成 HLSL | `Shader`、`Renderer`、`Coat`、`CoatTemplates`、`Marker`、`Effects`，見 [05_base_coats.md](05_base_coats.md) | 13 種毛色和黑糖、粉圓，跟 Mac 版的圖並排看不出差別 | 2026-12-27 完成，程式在 `MeowCursor/Drawing/`；shader 是 `Cat.hlsl`，建置時就編好 |
+| 3. 畫法 | 貓、花紋貼圖、點擊標記、特效。Metal 改寫成 HLSL | `Shader`、`Renderer`、`Coat`、`CoatTemplates`、`Marker`、`Effects`，見 [05_base_coats.md](05_base_coats.md)。貼圖外側留給圓頭的那幾段也要做，見 [12_paint_coat.md](12_paint_coat.md) 第 4 節 | 13 種毛色和黑糖、粉圓，跟 Mac 版的圖並排看不出差別 | 2026-12-27 完成，程式在 `MeowCursor/Drawing/`；shader 是 `Cat.hlsl`，建置時就編好 |
 | 4. 桌面整合 | 把 2、3 接到原型上：按鍵、滾輪、音量鍵、忙碌、多螢幕、縮放、鎖定、省電 | `Desktop*.swift`，見 [08_desktop.md](08_desktop.md) | 15 種動作在真的電腦上都觸發得到 | 2026-12-27 完成，程式在 `MeowCursor/Desktop/`。14 種用模擬的滑鼠操作觸發過；「喵」要調音量，電腦 A 沒有音效裝置，還沒試 |
-| 5. 控制面板 | 三個分頁、新增貓咪、第一次打開的引導、匯入匯出、六種語言 | `Panel*.swift`，見 [06_control_panel.md](06_control_panel.md)、[10_languages.md](10_languages.md)、[11_share_cats.md](11_share_cats.md) | `my-cats/` 的四個檔匯入後長得跟 Mac 版一樣；Windows 匯出的檔，Mac 也讀得進去 | 還沒開始 |
+| 5. 控制面板 | 三個分頁、用畫筆畫花紋、新增貓咪、第一次打開的引導、匯入匯出、六種語言 | `Panel*.swift`、`CoatSkin`、`CoatPaint`，見 [06_control_panel.md](06_control_panel.md)、[10_languages.md](10_languages.md)、[11_share_cats.md](11_share_cats.md)、[12_paint_coat.md](12_paint_coat.md) | `my-cats/` 的四個檔匯入後長得跟 Mac 版一樣；Windows 匯出的檔，Mac 也讀得進去 | 還沒開始 |
 | 6. 發佈 | 打包 zip、更新三份 README | `scripts/build.sh` | 一個沒裝過的人，照 README 能自己裝好、用、結束 | 還沒開始 |
+
+**Mac 版後來追加的功能，Windows 版也要做**（`git pull` 之後看這裡；已經做完的步驟要回頭補）：
+
+| 日期 | 追加了什麼 | 在哪一步做 | 說明 |
+|---|---|---|---|
+| 2026-12-27 | 用畫筆直接在貓身上畫花紋：選顏色和粗細、轉動、拉近、復原、清掉，匯出的檔案也包含 | 第 3 步先做貼圖外側留給圓頭的那幾段（`Coat.canvas`、`margins`、`spread` 和 `coat()`），並讀得懂 `brush: true`。第 5 步做畫布和工具 | [12_paint_coat.md](12_paint_coat.md)。先做貼圖那一段，之後就不用重做第 3 步 |
+| 2026-12-27 | 往上走停下後，背對觀眾 3 秒才轉回來（原本 1.1 秒）。坐、理毛、趴、睡都往後約 2 秒：4、9、16、25 秒 | 第 2 步 | `Brain.lookAway`、`updateYaw()`、`sitAt` 等四個秒數。`windows/golden/` 已經重做，用新的比對 |
+| 2026-12-27 | 左右眼可以不同色：點「眼睛」後選兩眼、左眼、右眼。毛色檔多一個選填的 `eyeR` | 第 3 步畫得出來；第 5 步做按鈕 | `Coat.eyeR`、`Rig` 的 `u[54]`、`Shader` 的 `face()`；面板是 `EyeSide` 和 `Settings.paint`。用 `windows/golden/templates/sample.json` 比對，這隻也有畫筆畫的花紋 |
 
 **測試紀錄**（每次測試加一行，沒過的也要寫）：
 
@@ -179,7 +187,7 @@ Claude 看不到游標，也感覺不到手感，所以**由使用者操作、�
 
 標準答案已經放在 `windows/golden/`，格式見 [那裡的說明](../windows/golden/README.md)：
 
-- 動作：一段 73 秒的假滑鼠，每一格的輸入和輸出，有三種體型。
+- 動作：一段 76 秒的假滑鼠，每一格的輸入和輸出，有三種體型。
 - 骨架：幾百組姿勢，和 `Rig` 算出來的點。
 - 畫法：每種毛色、每種動作的圖，還有 13 種基本毛色的 JSON。
 

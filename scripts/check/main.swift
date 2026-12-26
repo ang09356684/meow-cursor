@@ -50,13 +50,18 @@ let dirs = stride(from: 0, to: 360, by: 30).map { Double($0) * .pi / 180 }
 
 if only == "all" || only == "cover" {
     print("== 點擊點有沒有被蓋住（alpha > 0.6 算蓋住）")
-    for (name, sec, act) in [("站", 0.6, { (_: Double, _: inout InputFrame) in }), ("坐到睡", 26, { (_: Double, _: inout InputFrame) in }),
+    for (name, sec, act) in [("站", 0.6, { (_: Double, _: inout InputFrame) in }), ("坐到睡", 28, { (_: Double, _: inout InputFrame) in }),
                              ("滾", 1.0, { (t: Double, f: inout InputFrame) in f.scroll = -5 }), ("忙", 1.5, { (t: Double, f: inout InputFrame) in f.busy = true }),
                              ("中鍵", 1.0, { (t: Double, f: inout InputFrame) in f.middle = true }), ("喵", 0.8, { (t: Double, f: inout InputFrame) in f.volumeChanged = t < 0.01 })] {
-        var bad: [String: Int] = [:], total = 0
-        for a in dirs { let q = Run(); q.line(cos(a) * 160, sin(a) * 160, 0.5); q.go(0.35); var k = 0
-            q.go(sec, act, each: { o, f in k += 1; if k % (sec > 10 ? 40 : 6) == 0 { total += 1; if alpha(o, f.pointer) > 0.6 { bad["\(o.mode) \(Int(a * 180 / .pi))°", default: 0] += 1 } } }) }
+        var bad: [String: Int] = [:], total = 0, longest = 0
+        for a in dirs { let q = Run(); q.line(cos(a) * 160, sin(a) * 160, 0.5); q.go(0.35); var k = 0, yaw = q.out.yaw, run = 0
+            q.go(sec, act, each: { o, f in k += 1
+                // 停下後轉身會從點擊點旁邊掃過去，逐格量掃多久；其他時候完全不能擋
+                let turning = name == "坐到睡" && abs(sin(o.yaw) - sin(yaw)) + abs(cos(o.yaw) - cos(yaw)) > 0.01; yaw = o.yaw
+                if turning { run = alpha(o, f.pointer) > 0.6 ? run + 1 : 0; longest = max(longest, run); return }; run = 0
+                if k % (sec > 10 ? 40 : 6) == 0 { total += 1; if alpha(o, f.pointer) > 0.6 { bad["\(o.mode) \(Int(a * 180 / .pi))°", default: 0] += 1 } } }) }
         check(bad.isEmpty, "\(name)：\(bad.values.reduce(0, +))/\(total) \(bad.sorted { $0.key < $1.key }.map { "\($0.key)×\($0.value)" }.joined(separator: " "))")
+        if name == "坐到睡" { check(longest <= 8, "停下後轉身，擋住點擊點最久 \(longest) 格（8 格以內，約 0.13 秒）") }
     }
     for m in [Mode.purr, .dizzy, .stretch] { var bad = 0, total = 0
         for a in [0.0, .pi] { let q = Run(); q.line(cos(a) * 160, 0, 0.5); q.go(0.4); q.b.play(m); var k = 0
@@ -143,12 +148,21 @@ if only == "all" || only == "false" {
     } }
 }
 if only == "all" || only == "react" {
+    // 往上走會背對，停下 3 秒後才轉回看得到臉的方向；中途再動一下要重新算
+    for (name, dx, dy) in [("正上", 0.0, 200.0), ("左上", -80, 190), ("右上", 80, 190)] {
+        let q = Run(); q.go(0.3); q.line(dx, dy, 0.6); let t0 = q.f.time; var back: Double?, turned: Double?, sit: Double?
+        q.go(5, each: { o, f in let t = f.time - t0
+            if back == nil, sin(o.yaw) < 0 { back = t }; if turned == nil, sin(o.yaw) < -0.7 { turned = t }; if sit == nil, o.mode == .sit { sit = t } })
+        check(sit != nil && turned != nil && sit! > turned!, "\(name)站著轉回來，才坐下（\(turned.map { String(format: "%.2f", $0) } ?? "無")、\(sit.map { String(format: "%.2f", $0) } ?? "無")）")
+        check(back.map { (2.9...3.6).contains($0) } ?? false, "\(name)停下後 \(back.map { String(format: "%.2f", $0) } ?? "沒有轉回來") 秒轉回來")
+    }
+    do { let q = Run(); q.go(0.3); q.line(0, 200, 0.6); q.go(2.5); q.line(0, 40, 0.15); q.go(2.5); let still = sin(q.out.yaw) > 0; q.go(1.5); check(still && sin(q.out.yaw) < 0, "中途再往上走，重新算 3 秒") }
     print("== 打斷與反應")
     var late: [String] = []
     for m in Mode.allCases where ![.move, .pawL].contains(m) { let q = Run(); q.go(0.3); q.b.play(m); q.go(0.7)
         var t = 0.0, at = -1.0; q.go(0.4, { _, f in f.left = true }, each: { o, _ in if o.mode == .pawL, at < 0 { at = t }; t += 1 / 60 }); if at != 0 { late.append("\(m) \(at)") } }
     check(late.isEmpty, "任何動作中點擊都在當下那一幀反應 \(late)")
-    let q = Run(); q.go(27); check(q.out.mode == .sleep && !q.out.active, "27 秒後睡著且 active = false")
+    let q = Run(); q.go(29); check(q.out.mode == .sleep && !q.out.active, "29 秒後睡著且 active = false")
     let p = q.f.pointer; var hist: [Mode] = []; q.go(0.1, { t, f in f.pointer = CGPoint(x: p.x + 200 * t + 4, y: p.y) }, each: { o, _ in hist.append(o.mode) }); check(hist[0] == .move, "睡著時一動就變 \(hist[0])，active \(q.out.active)")
     hist = []; q.go(3, each: { o, _ in if hist.last != o.mode { hist.append(o.mode) } }); check(hist.contains(.stretch), "醒來後 \(hist)")
     // 「喵！」要在動作結束前淡完，不能整塊突然消失

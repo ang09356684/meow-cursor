@@ -27,6 +27,11 @@ final class Renderer {
         let look = c.look
         if recent.last != c.id { keep(c.id) }
         if let k = coats[c.id], k.look == look { return k.texture }
+        // 顏色全變就重做一張，只有幾塊花紋變了就改那幾個部位（畫筆一秒要改很多次）
+        if let k = coats[c.id] {
+            let parts = look.parts(since: k.look)
+            if parts.count < Coat.parts.count, c.repaint(k.texture, parts, device, queue) { coats[c.id] = (look, k.texture); return k.texture }
+        }
         guard let t = c.texture(device, queue) else { return coats[c.id]?.texture }
         coats[c.id] = (look, t); return t
     }

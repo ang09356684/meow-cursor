@@ -31,6 +31,7 @@ vertex VOut vmain(uint id [[vertex_id]]) {
 #define U_EAR 46
 #define U_BODY 52
 #define U_BODY2 53
+#define U_EYER 54
 #define TAILN 8
 
 typedef constant float4* U;
@@ -119,8 +120,9 @@ float mapD(float3 p, U u) {
 typedef texture2d_array<float> Tex;
 constexpr sampler smp(coord::normalized, address::repeat, filter::linear, mip_filter::linear);
 float3 coat(Tex tx, int part, float2 uv, float lod) {
-    float4 r = part == 0 ? float4(-0.1, 1.6, -180, 360) : part == 1 ? float4(-180, 360, -90, 180)
-             : part >= 7 ? float4(0, 1, -1, 2) : float4(0, 1, -180, 360);
+    // 要跟 Coat.canvas 一致
+    float4 r = part == 0 ? float4(-0.1, 1.72, -180, 360) : part == 1 ? float4(-180, 360, -90, 180)
+             : part >= 7 ? float4(0, 1, -1, 2) : part == 6 ? float4(0, 1, -180, 360) : float4(-0.1, 1.2, -180, 360);
     float2 t = float2((uv.x - r.x) / r.y, (uv.y - r.z) / r.w);
     if (part != 1) t.x = clamp(t.x, 0.01, 0.99);
     if (part == 1 || part >= 7) t.y = clamp(t.y, 0.01, 0.99);
@@ -147,7 +149,7 @@ float3 face(float3 c, float3 q, U u, float px) {
             er.y *= open;
             float d = (length(e / er) - 1.0) * min(er.x, er.y);
             c = mix(c, ink, 1.0 - smoothstep(-ae, ae, d - 0.010));
-            float3 iris = dizzy > 0.5 ? float3(1.0) : u[U_EYE].rgb;
+            float3 iris = dizzy > 0.5 ? float3(1.0) : u[s > 0 ? U_EYE : U_EYER].rgb;   // 正的那邊是貓的左眼
             c = mix(c, iris, 1.0 - smoothstep(-ae, ae, d));
             float2 l = e - u[U_FACE].xy;
             if (dizzy > 0.5) {
@@ -182,9 +184,15 @@ float3 face(float3 c, float3 q, U u, float px) {
     return c;
 }
 
+/// 在圓頭上離骨頭起點多遠：0 是圓頭的邊，1 是最尾端
+float capAt(float3 p, float4 a, float3 b) { return clamp(dot(normalize(a.xyz - p), normalize(b - a.xyz)), 0.0, 1.0); }
+
 float3 material(float3 p, U u, Tex tx, float px) {
     float lod = max(0.0, log2(px * 800.0) - 0.6);
     float us; float dT = dSpine(p, u, us);
+    // 屁股和胸口的圓頭整塊的 us 都一樣，改用貼圖外側留給畫筆的那一段（Coat.margins），才分得出上下左右
+    if (us <= 0.0) us = -0.015 - 0.07 * capAt(p, u[U_SPINE], u[U_SPINE + 1].xyz);
+    else if (us == 1.0) us = 1.605 - 0.09 * (0.5 + 0.5 * dot(normalize(p - u[U_SPINE + 2].xyz), normalize(u[U_HEAD].xyz - u[U_SPINE + 2].xyz)));
     // 軀幹：u 沿脊椎（0 臀 1 肩 1.4 後腦），v 繞身體的角度（0 背脊、+90 左側、180 肚子）
     float3 a = us < 0.5 ? u[U_SPINE].xyz : (us < 1.0 ? u[U_SPINE + 1].xyz : u[U_SPINE + 2].xyz);
     float3 b = us < 0.5 ? u[U_SPINE + 1].xyz : (us < 1.0 ? u[U_SPINE + 2].xyz : u[U_HEAD].xyz);
@@ -200,6 +208,10 @@ float3 material(float3 p, U u, Tex tx, float px) {
         float3 s = u[o + (lower ? 1 : 0)].xyz, k = u[o + (lower ? 2 : 1)].xyz, d = normalize(k - s), q = p - s;
         q -= d * dot(q, d);
         float side = (bi % 2 == 0) ? 1.0 : -1.0;
+        // 大腿根和腳掌也是
+        if (bu <= 0.0) bu = -0.015 - 0.07 * capAt(p, u[o], u[o + 1].xyz);
+        else if (bu >= 1.0) bu = 1.015 + 0.07 * (0.5 + 0.5 * dot(normalize(p - u[o + 2].xyz - float3(0.022, 0, -0.002) * u[U_BODY].w), d));
+        else bu = clamp(bu, 0.01, 0.99);
         float3 lc = coat(tx, 2 + bi, float2(bu, atan2(q.x, q.y * side) * 180.0 / M_PI_F), lod);
         c = mix(c, lc, smoothstep(-0.006, 0.006, dT - bl));
     }

@@ -43,6 +43,12 @@ enum PanelMotion {
     static let idle = PanelAction(mode: .move, length: 0, still: 0, yaw: deg(-36))
     static func action(_ m: Mode) -> PanelAction? { rows.lazy.flatMap(\.actions).first { $0.mode == m } }
 
+    /// 畫花紋時站著不動，才畫得準；看背後時尾巴撇到旁邊，不要擋住背
+    static func posing(yaw: Float) -> Pose {
+        var p = Anim.stand(AnimContext()); p.tailPitch = 0.55; p.tailCurl = 0.06; p.tailYawCurl = 0
+        p.tailYaw = 1.25 * smooth(0.2, 0.9, sin(yaw)); return p
+    }
+
     /// 某個動作演到第 t 秒的姿勢
     static func pose(_ mode: Mode, t: Float, time: Float, blink: Float = 0) -> Pose {
         var c = AnimContext(); c.time = time; c.blink = blink

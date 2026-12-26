@@ -4,7 +4,8 @@ import Foundation
 struct CoatEdit: Codable, Equatable {
     var colors: [String: String] = [:]   // 欄位名見 Coat.swatches
     var hidden: [String]?                // nil = 照原本的開關
-    var isEmpty: Bool { colors.isEmpty && hidden == nil }
+    var painted: [Coat.Shape]?           // 用畫筆畫的，蓋在原本的花紋上面
+    var isEmpty: Bool { colors.isEmpty && hidden == nil && painted == nil }
 }
 
 extension Coat {
@@ -17,25 +18,40 @@ extension Coat {
         let used = Set(shapes.map(\.color)).union(["base"])
         return (Coat.fur.filter(used.contains) + Coat.details).map(Swatch.init)
     }
+    /// 畫筆可以用的毛色：原本有的，加上幾種常見的。白貓的主色跟底色一樣，畫了看不出來，不列
+    var inks: [Swatch] {
+        let used = Set(shapes.map(\.color)), same = !used.contains("main") && colors["main"] == colors["base"]
+        return CoatPaint.colors.filter { $0 == "smudge" ? used.contains($0) : $0 != "main" || !same }.map(Swatch.init)
+    }
     /// 可以開關的部位，照花紋裡出現的順序
     var groups: [String] { shapes.compactMap(\.group).reduce(into: []) { if !$0.contains($1) { $0.append($1) } } }
 
     func color(_ id: String) -> String {
-        switch id { case "eye": return eye; case "nose": return nose; case "earInner": return earInner; case "yarn": return yarn; default: return colors[id] ?? "#FF00FF" }
+        switch id { case "eye", "eyeL": return eye; case "eyeR": return eyeR ?? eye; case "nose": return nose; case "earInner": return earInner; case "yarn": return yarn; default: return colors[id] ?? CoatPaint.spare[id] ?? "#FF00FF" }
     }
     func applying(_ e: CoatEdit) -> Coat {
         var c = self
+        c.shapes += e.painted ?? []
+        for k in CoatPaint.colors where c.colors[k] == nil && (e.colors[k] != nil || e.painted?.contains { $0.color == k } == true) { c.colors[k] = CoatPaint.spare[k] }
         for (k, v) in e.colors where Coat.isHex(v) {
-            switch k { case "eye": c.eye = v; case "nose": c.nose = v; case "earInner": c.earInner = v; case "yarn": c.yarn = v; default: if c.colors[k] != nil { c.colors[k] = v } }
+            switch k { case "eye": c.eye = v; case "eyeR": c.eyeR = v; case "nose": c.nose = v; case "earInner": c.earInner = v; case "yarn": c.yarn = v; default: if c.colors[k] != nil { c.colors[k] = v } }
         }
+        if c.eyeR?.uppercased() == c.eye.uppercased() { c.eyeR = nil }
         if let h = e.hidden { c.hidden = h }
         return c
     }
     static func isHex(_ s: String) -> Bool { s.wholeMatch(of: #/#[0-9A-Fa-f]{6}/#) != nil }
 
     /// 決定花紋貼圖長相的部分；不同就要重畫貼圖（眼睛、鼻子、耳朵內側是直接給 shader 的，不用重畫）
-    struct Look: Equatable { let colors: [String: String], hidden: [String] }
-    var look: Look { Look(colors: colors, hidden: (hidden ?? []).sorted()) }
+    struct Look: Equatable {
+        let colors: [String: String], hidden: [String], shapes: [Shape]
+        /// 跟之前比，哪幾個部位要重畫
+        func parts(since old: Look) -> [Int] {
+            let same = hidden == old.hidden && old.colors.allSatisfy { colors[$0.key] == $0.value }
+            return Coat.parts.indices.filter { i in !same || shapes.filter { $0.part == Coat.parts[i] } != old.shapes.filter { $0.part == Coat.parts[i] } }
+        }
+    }
+    var look: Look { Look(colors: colors, hidden: (hidden ?? []).sorted(), shapes: shapes) }
 }
 
 /// 所有的貓：使用者自己的（存在使用者資料夾，重新打包不會不見），加上用 --cats 指定的（開發用，不能改名和刪除）。

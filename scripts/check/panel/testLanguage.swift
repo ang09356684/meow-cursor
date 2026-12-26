@@ -1,7 +1,7 @@
 import AppKit
 
 /// 只放在記憶體的 UserDefaults
-private final class Memo: UserDefaults {
+final class Memo: UserDefaults {
     var kept: [String: Any] = [:]
     override func set(_ v: Any?, forKey k: String) { kept[k] = v }
     override func object(forKey k: String) -> Any? { kept[k] }
@@ -36,7 +36,7 @@ private final class Memo: UserDefaults {
     func use(_ head: String, _ ids: [String]) { used.formUnion(ids.map { "\(head).\($0)" }) }
     use("row", PanelMotion.rows.map(\.id)); use("preset", PanelPreset.all.map(\.id)); use("shape", Physique.fields.map(\.id)); use("shape.group", Physique.groups.map(\.id))
     use("facing", PanelFacing.allCases.map(\.rawValue)); use("marker", MarkerStyle.allCases.map { "\($0)" }); use("tone", ["hue", "saturation", "brightness"])
-    use("edit", ["undo", "cut", "copy", "paste", "selectAll"])
+    use("paint.view", PaintBrush.Look.allCases.map(\.rawValue)); use("eyes", EyeSide.allCases.map { "\($0)" }); use("edit", ["undo", "cut", "copy", "paste", "selectAll"])
     let pages = PanelPage.allCases.map(\.rawValue); use("tab", pages); use("hint", pages); use("hint", pages.map { $0 + ".paused" })
     use("coat", CoatTemplates.all.map(\.id)); use("marking", CoatTemplates.all.flatMap(\.groups)); use("swatch", (CoatTemplates.all + cats).flatMap(\.swatches).map(\.id))
     for tones in [CatPalette.fur, CatPalette.eye, CatPalette.skin, CatPalette.yarn] { use("color", tones.map(\.name)) }
@@ -69,6 +69,9 @@ private final class Memo: UserDefaults {
         s.catID = "momo"; b.tap(tr("tab.actions")); look(l, tr("tab.actions"))
         b.tap(tr("tab.shape")); look(l, tr("tab.shape"))
         s.catID = c.id; pump(0.1); b.tap(tr("tab.coat")); look(l, tr("tab.coat"))
+        b.tap(tr("swatch.named", tr("swatch.eye"))); look(l, tr("swatch.eye"))
+        let row = (EyeSide.allCases.map(\.spoken) + [tr("tone.reset")]).compactMap { b[$0]?.frame }
+        ok(row.count == 4 && zip(row, row.dropFirst()).allSatisfy { $0.maxX <= $1.minX } && row.allSatisfy { $0.height < 60 }, "\(l.name)：兩眼、左眼、右眼、還原排成一列，沒有疊在一起 \(row.map { "\(Int($0.minX))–\(Int($0.maxX))×\(Int($0.height))" })")
         b.tap(tr("delete.cat")); ok(b.has(tr("delete.named", c.name)), "\(l.name) 刪除會先問"); look(l, tr("delete")); b.tap(tr("cancel"))
         b.tap(tr("cat.add")); pump(0.1); look(l, tr("cat.add")); b.tap(tr("cancel")); b.tap(tr("tab.actions"))
     }

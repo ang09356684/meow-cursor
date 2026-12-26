@@ -20,6 +20,7 @@
 | Windows 版要怎麼做、兩個系統的差異 | `09_mac_windows.md` |
 | 多語言 | `10_languages.md` |
 | 匯出與匯入貓咪 | `11_share_cats.md` |
+| 用畫筆改花紋 | `12_paint_coat.md` |
 
 ## 流程
 

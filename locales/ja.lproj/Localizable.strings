@@ -132,6 +132,9 @@
 "swatch.nose" = "鼻";
 "swatch.earInner" = "耳の内側";
 "swatch.yarn" = "毛糸玉";
+"eyes.both" = "両目";
+"eyes.left" = "左目";
+"eyes.right" = "右目";
 "swatch.named" = "%@の色";
 "swatch.changed" = "変更済み";
 "swatch.original" = "元のまま";
@@ -146,6 +149,21 @@
 "markings.hint" = "クリックで表示を切り替え。大きいねこがその面を向きます。";
 "on" = "オン";
 "off" = "オフ";
+
+/* 畫花紋 */
+"paint" = "模様を描く";
+"paint.note" = "ブラシで猫に直接描いて、好きな場所に模様をつけられます。";
+"paint.start" = "描く";
+"paint.hint" = "左の猫に直接描けます。猫の横をドラッグすると向きが変わります。";
+"paint.size" = "太さ";
+"paint.view" = "見る場所";
+"paint.view.whole" = "全身";
+"paint.view.head" = "頭";
+"paint.view.body" = "体";
+"paint.undo" = "元に戻す";
+"paint.clear" = "描いた模様を消す";
+"paint.done" = "完了";
+"paint.full" = "これ以上は描けません。先に少し消してください。";
 
 /* 第一次打開的引導 */
 "welcome" = "最初のねこを作ろう";

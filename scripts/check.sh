@@ -8,7 +8,7 @@ set -e
 cd "$(dirname "$0")/.."
 out=.build/check; mkdir -p "$out"
 S=Sources/CatCursor
-src=($S/{Animations,Brain,Coat,CoatTemplates,CatLibrary,CatFile,L10n,Contracts,Pose,Renderer,Rig,Shader,Physique,Sim,Preview,Marker,Effects}.swift)
+src=($S/{Animations,Brain,Coat,CoatPaint,CoatSkin,CoatTemplates,CatLibrary,CatFile,L10n,Contracts,Pose,Renderer,Rig,Shader,Physique,Sim,Preview,Marker,Effects}.swift)
 swiftc -O "${src[@]}" scripts/check/main.swift -o "$out/check" & a=$!
 swiftc -O "${src[@]}" $S/Settings.swift scripts/check/coat/main.swift -o "$out/coat" & b=$!
 swiftc -O $S/DesktopGuard.swift scripts/check/guard/main.swift -o "$out/guard" & g=$!

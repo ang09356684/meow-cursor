@@ -50,7 +50,7 @@ W=preview/new-cat/<id>      # preview/ 不進 git
 
 ## 4. 對照照片手動修
 
-改 `$W/<id>.json` 的 `shapes`。座標說明在 `docs/02_architecture.md` 的「花紋座標」，寫法範例看 `cats/heitang.json` 和 `cats/fenyuan.json`，這兩隻是手描的，主人確認過。
+改 `$W/<id>.json` 的 `shapes`。座標說明在 `docs/02_architecture.md` 的「花紋座標」，寫法範例看 `cats/juzi.json`，各種寫法（輪廓、線條、正面座標、透明度）都有。
 
 照第 2 步的清單一項一項修，由大到小：背鞍和側身 → 頭和後腦 → 後頸 → 腳和尾巴 → 鼻子嘴邊。
 
@@ -90,6 +90,6 @@ W=preview/new-cat/<id>      # preview/ 不進 git
 
 - 之後的顏色、體型、名字，都可以在控制面板調，不會動到這個檔。
 - 要更新已經放進去的貓：重新匯出再匯入，會變成新的一隻，請使用者確認後再刪舊的。
-- 不要放進專案的 `cats/`：app 不附任何貓，那裡只有開發和測試用的黑糖、粉圓。
+- 不要放進專案的 `cats/`：app 不附任何貓，那裡只有開發和測試用的範例貓。
 
 最後把這隻貓的特徵清單和用了哪些照片（只寫檔名）記進 `$W/notes.md`，之後才有依據可以修。

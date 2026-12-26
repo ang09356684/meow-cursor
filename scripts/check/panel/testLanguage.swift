@@ -66,7 +66,7 @@ private final class Memo: UserDefaults {
         guard let m = NSMenu.popped, let i = m.items.firstIndex(where: { $0.title == l.name }) else { ok(false, "語言選單沒有\(l.name)"); continue }
         ok(m.items.filter { $0.state == .on }.map(\.title) == [L10n.language.name], "語言選單勾在現在的語言")
         m.performActionForItem(at: i); ok(s.language == l && L10n.language == l && b.has(tr("tab.actions")) && b.has(tr("pause")), "換成\(l.name)，面板馬上跟著換")
-        s.catID = "heitang"; b.tap(tr("tab.actions")); look(l, tr("tab.actions"))
+        s.catID = "momo"; b.tap(tr("tab.actions")); look(l, tr("tab.actions"))
         b.tap(tr("tab.shape")); look(l, tr("tab.shape"))
         s.catID = c.id; pump(0.1); b.tap(tr("tab.coat")); look(l, tr("tab.coat"))
         b.tap(tr("delete.cat")); ok(b.has(tr("delete.named", c.name)), "\(l.name) 刪除會先問"); look(l, tr("delete")); b.tap(tr("cancel"))
@@ -78,7 +78,7 @@ private final class Memo: UserDefaults {
     let t = Settings(store: nil), panel = ControlPanel(library: library, renderer: renderer, settings: t) { _ in }; t.language = .en; pump(0.1)
     let menu = FakeItem.last!.menu!; menu.delegate?.menuNeedsUpdate?(menu)
     ok(menu.items.suffix(5).map(\.title) == ["Pause and Use the Normal Pointer", "Open Control Panel…", "Language", "", "Quit"], "選單列選單換成英文 \(menu.items.suffix(5).map(\.title))")
-    ok(FakeItem.last!.fake.toolTip == "黑糖 is your pointer", "圖示說明換成英文，貓名不翻譯"); panel.show(); pump(0.2)
+    ok(FakeItem.last!.fake.toolTip == "墨墨 is your pointer", "圖示說明換成英文，貓名不翻譯"); panel.show(); pump(0.2)
     let mine = { app.windows.filter(\.isVisible).map(\.title) }; ok(mine().contains("Meow Cursor"), "視窗名稱換成英文")
     let sub = menu.items[menu.items.count - 3].submenu!; sub.performActionForItem(at: sub.items.firstIndex { $0.title == "日本語" }!); pump(0.1)
     ok(t.language == .ja && mine().contains("ねこカーソル"), "從選單列換成日文，開著的視窗也換"); app.windows.forEach { if $0.title == "ねこカーソル" { $0.performClose(nil) } }

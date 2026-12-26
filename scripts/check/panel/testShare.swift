@@ -50,17 +50,17 @@ private struct Dice: RandomNumberGenerator { var s: UInt64; mutating func next()
     answer = [desk.appendingPathComponent("沒有這個資料夾/x.meowcat")]; b.tap("匯出\(me.name)"); ok(b.says("沒有匯出成功"), "存不進去時會說"); b.tap("知道了"); b.close()
 
     // 家人第一次打開就匯入：直接換掉先放的三花
-    let hei = put("黑糖.meowcat", try! CatFile.data(cats[0])), fen = put("粉圓.json", try! CatFile.data(cats[1]))
+    let hei = put("墨墨.meowcat", try! CatFile.data(cats[0])), fen = put("橘子.json", try! CatFile.data(cats[1]))
     let f1 = temp.appendingPathComponent("family"), l = CatLibrary(builtIn: [], folder: f1), c = Bench(l, draft: CatDraft(template: CatLibrary.firstPick.id)), id = l.cats[0].id
     for x in Language.allCases { c.settings.language = x; pump(0.15); c.straight("引導匯入-\(x.rawValue)") }
     c.settings.language = .zh; pump(0.2); answer = [hei, fen]; c.tap("匯入…")
-    ok(l.cats.map(\.name) == ["黑糖", "粉圓"] && l.cats[0].id == id && l.starter == nil, "引導頁一次匯入兩隻，三花換成黑糖 \(l.cats.map(\.name))")
-    ok(c.settings.catID == id && c.stage.coat.look == cats[0].look && c.has("左手拍"), "指標變成黑糖，並到動作頁")
+    ok(l.cats.map(\.name) == ["墨墨", "橘子"] && l.cats[0].id == id && l.starter == nil, "引導頁一次匯入兩隻，三花換成墨墨 \(l.cats.map(\.name))")
+    ok(c.settings.catID == id && c.stage.coat.look == cats[0].look && c.has("左手拍"), "指標變成墨墨，並到動作頁")
     ok((asked.last as? NSOpenPanel)?.allowsMultipleSelection == true, "可以一次選好幾個檔")
     ok(CatLibrary(builtIn: [], folder: f1).cats.map(\.look) == [cats[0].look, cats[1].look], "重開之後都還在")
 
     // 同一隻再匯入一次
-    c.tap("新增貓咪"); answer = [fen]; c.tap("匯入…"); ok(l.cats.count == 2 && l[c.settings.catID]?.name == "粉圓" && !c.says("還沒新增"), "已經有的不會重複加，只是換成那隻")
+    c.tap("新增貓咪"); answer = [fen]; c.tap("匯入…"); ok(l.cats.count == 2 && l[c.settings.catID]?.name == "橘子" && !c.says("還沒新增"), "已經有的不會重複加，只是換成那隻")
 
     // 壞掉的檔案
     var json = try! JSONSerialization.jsonObject(with: CatFile.data(cats[0])) as! [String: Any]
@@ -104,9 +104,9 @@ private struct Dice: RandomNumberGenerator { var s: UInt64; mutating func next()
     // 在 Finder 連按兩下：面板沒開也會打開並加入
     let k = CatLibrary(builtIn: [], folder: temp.appendingPathComponent("open")), set = Settings(store: nil), panel = ControlPanel(library: k, renderer: renderer, settings: set) { _ in }
     func close() { app.windows.first { $0.isVisible && $0.title == "貓滑鼠指標" }?.performClose(nil); pump(0.1) }
-    panel.take([hei]); ok(k.cats.map(\.name) == ["黑糖"] && set.catID == k.cats[0].id, "第一次打開就是連按兩下檔案：直接是黑糖")
-    panel.take([fen]); ok(k.cats.count == 2 && k[set.catID]?.name == "粉圓", "面板開著時再打開一個檔"); close()
-    panel.take([hei]); ok(k.cats.count == 2 && k[set.catID]?.name == "黑糖", "面板關著時打開已經有的貓，換成牠"); close()
+    panel.take([hei]); ok(k.cats.map(\.name) == ["墨墨"] && set.catID == k.cats[0].id, "第一次打開就是連按兩下檔案：直接是墨墨")
+    panel.take([fen]); ok(k.cats.count == 2 && k[set.catID]?.name == "橘子", "面板開著時再打開一個檔"); close()
+    panel.take([hei]); ok(k.cats.count == 2 && k[set.catID]?.name == "墨墨", "面板關著時打開已經有的貓，換成牠"); close()
 
     // 隨機改壞：不是擋下來，就是畫得出來，而且不會太久（主執行緒卡 6 秒 app 會自己結束）
     var dice = Dice(s: 7), passed = 0, slow = 0.0; let raw = [UInt8](try! CatFile.data(cats[1])), marks = [UInt8]("0123456789-.,[]{}\"eE".utf8)

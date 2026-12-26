@@ -9,8 +9,8 @@ import simd
     let miss = actions.filter { a in b.played = []; b.tap(a.title); return !wait { b.played == [a.mode] && st.playing == a.mode } }
     ok(miss.isEmpty, "\(actions.count) 個動作按了，桌面和大貓都會做 \(miss.map(\.title))")
 
-    b.tap("選粉圓"); ok(s.catID == "fenyuan" && st.coat.id == "fenyuan", "換成粉圓")
-    b.tap("選黑糖"); ok(s.catID == "heitang" && st.coat.id == "heitang", "換回黑糖")
+    b.tap("選橘子"); ok(s.catID == "juzi" && st.coat.id == "juzi", "換成橘子")
+    b.tap("選墨墨"); ok(s.catID == "momo" && st.coat.id == "momo", "換回墨墨")
     let marks = MarkerStyle.allCases.reversed().filter { m in b.tap("點擊記號：\(m.title)"); return !wait { s.marker == m } }
     ok(marks.isEmpty, "\(MarkerStyle.allCases.count) 種點擊記號都選得到 \(marks)")
     b.tap("特效"); b.tap("休息"); ok(!s.effects && !s.rest && b["特效"]?.value == "0", "關掉特效和休息")
@@ -60,16 +60,16 @@ import simd
         if wait(0.2, { (s.catID, s.marker, s.effects, s.rest, s.scale) != (was.0, was.1, was.2, was.3, was.4) || b.played.count != was.5 }) { worked.insert(n) }
     }
     ok(Set(b.played).count == actions.count, "鍵盤按得到 \(actions.count) 個動作，實際 \(Set(b.played).count)")
-    let want = ["選粉圓", "滑桿"] + MarkerStyle.allCases.dropFirst().map { "點擊記號：\($0.title)" }
+    let want = ["選橘子", "滑桿"] + MarkerStyle.allCases.dropFirst().map { "點擊記號：\($0.title)" }
     ok(want.allSatisfy(worked.contains), "鍵盤可以換貓、調大小、換記號 \(want.filter { !worked.contains($0) })")
     ok(worked.contains { $0.hasPrefix("特效") } && worked.contains { $0.hasPrefix("休息") }, "鍵盤可以切特效和休息")
     ok(Set(PanelFacing.allCases.map { "看\($0.title)" }).union(PanelPage.allCases.map(\.title)).union(["新增貓咪", "暫停"]).isSubset(of: been), "走得到方向、分頁、新增、暫停")
     ok(b.input.keyboard, "用鍵盤時會顯示目前在哪一個")
 
-    b.tap("調整體型"); s.catID = "heitang"; var moved = Set<String>(); let titles = Set(Physique.fields.map(\.title))
+    b.tap("調整體型"); s.catID = "momo"; var moved = Set<String>(); let titles = Set(Physique.fields.map(\.title))
     b.tour { n in
         guard n == nil else { return }
-        let was = s.physiques["heitang"] ?? Physique(); b.right(); wait(0.3) { (s.physiques["heitang"] ?? Physique()) != was }; let now = s.physiques["heitang"] ?? Physique()
+        let was = s.physiques["momo"] ?? Physique(); b.right(); wait(0.3) { (s.physiques["momo"] ?? Physique()) != was }; let now = s.physiques["momo"] ?? Physique()
         for f in Physique.fields where was[keyPath: f.path] != now[keyPath: f.path] { moved.insert(f.title) }
     }
     ok(moved == titles, "鍵盤調得到 \(moved.count) 條體型滑桿 \(titles.subtracting(moved))")

@@ -18,11 +18,11 @@ private func megabytes() -> Double {
 
     // 選單
     ok(open().filter { !$0.isSeparatorItem }.map(\.title) == cats.map(\.name) + ["暫停，換回原本的指標", "打開控制面板…", "語言", "結束"] && item.fake.image != nil, "選單的項目，圖示有貓臉")
-    let icon = item.fake.image; pick("粉圓"); ok(s.catID == "fenyuan" && open().first { $0.state == .on }?.title == "粉圓" && item.fake.image !== icon, "從選單換粉圓，圖示跟著換")
-    pick("暫停，換回原本的指標"); ok(s.paused && item.fake.appearsDisabled && item.fake.toolTip?.contains("粉圓") == true, "從選單暫停，圖示變淡")
-    pick("讓粉圓繼續"); ok(!s.paused && !item.fake.appearsDisabled, "從選單繼續"); pick("黑糖")
+    let icon = item.fake.image; pick("橘子"); ok(s.catID == "juzi" && open().first { $0.state == .on }?.title == "橘子" && item.fake.image !== icon, "從選單換橘子，圖示跟著換")
+    pick("暫停，換回原本的指標"); ok(s.paused && item.fake.appearsDisabled && item.fake.toolTip?.contains("橘子") == true, "從選單暫停，圖示變淡")
+    pick("讓橘子繼續"); ok(!s.paused && !item.fake.appearsDisabled, "從選單繼續"); pick("墨墨")
     let a = faces(), c = try! library.add(calico, name: "麻糬"); wait { faces()["麻糬"] != nil }; let n = faces(); ok(n["麻糬"] != nil && n.count == a.count + 1, "新增後選單馬上有麻糬")
-    s.paint(c, "eye", "#0000FF"); pump(0.5); let d = faces(); ok(d["麻糬"] !== n["麻糬"] && d["黑糖"] === n["黑糖"], "改眼睛後只重畫麻糬的臉")
+    s.paint(c, "eye", "#0000FF"); pump(0.5); let d = faces(); ok(d["麻糬"] !== n["麻糬"] && d["墨墨"] === n["墨墨"], "改眼睛後只重畫麻糬的臉")
     s.flip(c, c.groups[0]); pump(0.5); ok(faces()["麻糬"] !== d["麻糬"], "關掉花色後重畫")
     try! library.rename(c.id, to: "阿花"); pump(0.1); ok(faces()["阿花"] != nil && faces()["麻糬"] == nil, "改名後選單跟著改")
     try! library.remove(c.id); s.forget(c.id); pump(0.1); ok(faces()["阿花"] == nil, "刪除後選單拿掉")

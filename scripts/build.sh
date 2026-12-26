@@ -16,7 +16,7 @@ echo "2/5 組裝"
 NEW="$WORK/CatCursor.app"
 mkdir -p "$NEW/Contents/MacOS" "$NEW/Contents/Resources"
 cp "$BIN" "$NEW/Contents/MacOS/CatCursor"
-# 不附任何貓：cats/ 裡的是作者自己的貓，使用者第一次打開會做自己的
+# 不附任何貓：cats/ 裡的是開發用的範例，使用者第一次打開會做自己的
 cp -R "$ROOT"/locales/*.lproj "$NEW/Contents/Resources/"
 cat > "$NEW/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -59,8 +59,8 @@ PLIST
 plutil -lint -s "$NEW/Contents/Info.plist"
 
 echo "3/5 圖示"
-"$BIN" --cats "$ROOT/cats" --panel-shot "$WORK/AppIcon.iconset"
-iconutil -c icns "$WORK/AppIcon.iconset" -o "$NEW/Contents/Resources/AppIcon.icns"
+# 要用自己的貓重做：CatCursor --cats <資料夾> --panel-shot x.iconset，再 iconutil -c icns x.iconset -o assets/AppIcon.icns
+cp "$ROOT/assets/AppIcon.icns" "$NEW/Contents/Resources/"
 
 echo "4/5 簽章"
 xattr -cr "$NEW"

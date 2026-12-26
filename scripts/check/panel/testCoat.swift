@@ -9,13 +9,13 @@ import Combine
     let b = Bench(CatLibrary(builtIn: cats, folder: folder)), s = b.settings, st = b.stage, library = b.library
 
     // 新增
-    b.tap("新增貓咪"); pump(0.3); ok(st.coat.id == "panel-draft" && s.catID == "heitang", "按＋先看樣子，桌面還是黑糖")
+    b.tap("新增貓咪"); pump(0.3); ok(st.coat.id == "panel-draft" && s.catID == "momo", "按＋先看樣子，桌面還是墨墨")
     ok(b.field == nil, "游標沒有自己跑進名字框"); b.straight("新增頁")
     let miss = CoatTemplates.all.filter { t in b.tap(t.name); return !wait { st.coat.look == t.look } }
     ok(miss.isEmpty, "\(CoatTemplates.all.count) 種基本毛色都點得到 \(miss.map(\.name))"); b.tap(calico.name)
     b.tap("名字"); ok(b.type("一二三四五六七八九十甲乙丙丁戊己庚辛") && b.says("只留前 16 字") && b.has("新增一二三四五六七八九十甲乙丙丁戊己"), "名字最多 16 個字，超過會說明"); b.straight("新增頁長名字"); b.type("麻糬")
     locked(true); b.tap("新增麻糬"); ok(b.says("麻糬沒有新增成功") && b.has("知道了"), "存不進去會說明原因")
-    ok(library.cats.count == cats.count && s.catID == "heitang" && st.coat.id == "panel-draft", "沒有多一隻貓，留在原頁"); b.straight("新增失敗")
+    ok(library.cats.count == cats.count && s.catID == "momo" && st.coat.id == "panel-draft", "沒有多一隻貓，留在原頁"); b.straight("新增失敗")
     b.tap("知道了"); ok(!b.has("知道了"), "訊息關得掉"); locked(false); b.tap("新增麻糬")
     guard library.cats.count == cats.count + 1, let c = library.cats.last else { ok(false, "新增麻糬"); return }
     let file = folder.appendingPathComponent(c.id + ".json"); pump(0.3)
@@ -56,7 +56,7 @@ import Combine
     locked(true); b.tap("刪除這隻貓"); b.tap("確定刪除阿花"); ok(library[c.id] != nil && s.coatEdits[c.id] != nil && b.has("知道了"), "刪不掉時貓和設定都還在，會說明原因")
     locked(false); if !b.has("確定刪除阿花") { b.tap("刪除這隻貓") }; b.tap("確定刪除阿花")
     ok(library[c.id] == nil && !fm.fileExists(atPath: file.path) && trashed == [file.lastPathComponent], "刪除，檔案移到垃圾桶")
-    ok(s.catID == "heitang" && st.coat.id == "heitang" && s.coatEdits.isEmpty && s.physiques.isEmpty, "選回第一隻，牠的設定清掉")
+    ok(s.catID == "momo" && st.coat.id == "momo" && s.coatEdits.isEmpty && s.physiques.isEmpty, "選回第一隻，牠的設定清掉")
     pump(0.3); b.tap("左手拍"); ok(b.played == [.pawL], "回到動作頁")
 
     b.tap("調整毛色"); ok(!b.has("改名") && !b.has("刪除這隻貓"), "內建的貓不能改名、不能刪"); b.straight("內建貓毛色頁"); b.close()

@@ -26,7 +26,8 @@
 - `L10n.swift`＋`locales/`：六種語言的介面文字，見 `10_languages.md`。
 - `CatFile.swift`：匯出、匯入貓咪檔，見 `11_share_cats.md`。
 - `ReadmeArt.swift`＋`scripts/readme.sh`：README 的動畫和截圖。改了貓、動作或面板之後跑一次。
-- `cats/`：黑糖和粉圓，作者自己的貓。開發、測試和 app 圖示用，**不會打包進 app**。
+- `cats/`：墨墨和橘子，開發和測試用的範例貓，**不會打包進 app**。截圖和圖示裡的黑糖、粉圓是作者自己的貓，設定檔不在這個 repo。
+- `assets/AppIcon.icns`：app 圖示。
 - `Coat.swift`＋`cats/*.json`：一隻貓的長相。`shapes` 是照片描下來的輪廓，載入時畫成每個部位一張貼圖（共 9 張）給 shader 取樣。
 - `CoatTemplates.swift`：快速新增用的 13 種基本毛色。`CatLibrary.swift`：貓的清單（使用者自己的）、第一次打開時先放的那隻、改毛色的資料，做法見 `05_base_coats.md`。
 - `PhotoCoat.swift`：照片 → `cats/<id>.json` 的工具（macOS Vision 去背與抓關節點，本機執行）。

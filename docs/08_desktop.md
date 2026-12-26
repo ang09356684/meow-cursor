@@ -120,7 +120,7 @@
 - `physiques`、`coatEdits`：每隻貓調過的體型、毛色，存成 JSON。
 - 使用者的貓都存在 `~/Library/Application Support/CatCursor/cats/`。
 
-`scripts/build.sh` 產生 `dist/CatCursor.app`：編譯 → 組裝（執行檔、`locales/*.lproj`、Info.plist）→ 產生圖示 → 簽章 → 離開專案資料夾跑一次，確認畫得出引導頁。`cats/` 不會放進去，作者自己的貓不隨 app 發佈。全部成功才換掉舊的。
+`scripts/build.sh` 產生 `dist/CatCursor.app`：編譯 → 組裝（執行檔、`locales/*.lproj`、Info.plist）→ 複製圖示 → 簽章 → 離開專案資料夾跑一次，確認畫得出引導頁。`cats/` 的範例貓不會放進去。全部成功才換掉舊的。
 
 - Info.plist 登記了 `.meowcat` 檔，在 Finder 連按兩下會用這個 app 打開。
 - 識別碼 `local.catcursor`，最低 macOS 14.0，只有這台電腦的架構（arm64）。沒有「開機自動啟動」。

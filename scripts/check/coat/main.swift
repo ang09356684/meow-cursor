@@ -8,7 +8,7 @@ func shot(_ c: Coat) -> Data { let g = Rig(pose: Anim.stand(AnimContext()), yaw:
 ok(s.marker == .laser && MarkerStyle.allCases.first == .laser, "點擊標記預設是雷射點")
 ok(Set(CoatTemplates.all.map(\.id)).count == CoatTemplates.all.count, "\(CoatTemplates.all.count) 種基本毛色、id 不重複")
 let t = CoatTemplates.all.first { $0.id == "calico" }!, c = try! lib.add(t, name: "  花花\n ")
-ok(c.name == "花花" && lib.isMine(c.id) && !lib.isMine("heitang"), "新增三花並清理名字：\(c.name)")
+ok(c.name == "花花" && lib.isMine(c.id) && !lib.isMine("momo"), "新增三花並清理名字：\(c.name)")
 ok(shot(c) == shot(t), "新增的貓跟範本畫面相同")
 try! lib.rename(c.id, to: "小花"); let again = CatLibrary(builtIn: base, folder: dir)
 ok(again[c.id]?.name == "小花" && again.cats.count == base.count + 1 && shot(again[c.id]!) == shot(t), "重新載入後還在、改名有存、畫面相同")
@@ -16,8 +16,8 @@ for k in base + [again[c.id]!] {
     let before = shot(s.dressed(k)); s.coatEdits[k.id] = CoatEdit(colors: ["base": "#88CCFF", "eye": "#FF0000", "main": "不是顏色"], hidden: k.groups)
     let mid = shot(s.dressed(k)); s.forget(k.id); ok(before != mid && shot(s.dressed(k)) == before && s.dressed(k).colors == k.colors, "\(k.name)：改色後畫面有變，還原後逐點相同")
 }
-ok(c.groups.count >= 7, "三花可以個別開關的部位：\(c.groups.joined(separator: "、"))"); print("可調顏色：", c.swatches.map(\.title).joined(separator: "、"), "／黑糖：", base[0].swatches.map(\.title).joined(separator: "、"))
-let mem = CatLibrary(builtIn: base, folder: nil), m = try! mem.add(t, name: ""); ok(m.name == t.name, "沒取名字就用毛色名"); try! mem.remove(m.id); try! mem.remove("heitang"); ok(mem.cats.count == base.count, "可刪自己新增的，內建的刪不掉")
+ok(c.groups.count >= 7, "三花可以個別開關的部位：\(c.groups.joined(separator: "、"))"); print("可調顏色：", c.swatches.map(\.title).joined(separator: "、"), "／墨墨：", base[0].swatches.map(\.title).joined(separator: "、"))
+let mem = CatLibrary(builtIn: base, folder: nil), m = try! mem.add(t, name: ""); ok(m.name == t.name, "沒取名字就用毛色名"); try! mem.remove(m.id); try! mem.remove("momo"); ok(mem.cats.count == base.count, "可刪自己新增的，內建的刪不掉")
 try! "{壞掉".write(to: dir.appendingPathComponent("bad.json"), atomically: true, encoding: .utf8); ok(CatLibrary(builtIn: base, folder: dir).cats.count == base.count + 1, "壞檔不影響其他貓")
 
 // 面板上的每個開關，至少要有一個方向看得出差別，不能按了沒反應

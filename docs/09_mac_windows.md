@@ -140,6 +140,7 @@ powershell -ExecutionPolicy Bypass -File windows\package.ps1
 | 2026-12-27 | A | 畫花紋：三種體型、六個角度點 575 個地方；同一塊來回畫 400 筆 | 5 個地方差一點點；花紋穩定在 96 塊，跟 Mac 版相同。每動一下中位數 1.1 ms |
 | 2026-12-27 | A | **真的藏住游標**，重測清單 4 到 8、11 和 14 種動作（新的秒數） | 通過。正常結束 0.08 秒 |
 | 2026-12-27 | A | 記憶體（工作集）：只有貓、打開面板、關掉面板 | 109、269、220 MB。開關兩次沒有越用越多 |
+| 2026-12-27 | A | 開機自動啟動：第一次打開就登記、關掉、搬資料夾、在工作管理員關掉、自己編譯的版本不登記 | `dotnet test` 通過，用另外的登錄位置測，沒有真的重新開機 |
 | 2026-12-27 | A | 第 6 步，`package.ps1`：從 zip 解壓縮到有空白和中文的資料夾，檔案標成「從網路下載」，啟動、結束 | 通過。zip 68 MB，用的是自己帶的 .NET，執行檔裡沒有個人路徑和作者的貓 |
 
 **還沒試過的**（需要人操作，或電腦 A 沒有那個設備）：真的「允許變更」畫面和鎖定畫面、睡眠、切換使用者、縮放比例不同的螢幕、獨佔全螢幕的遊戲、用音量鍵讓貓喵、觸控板捲動、用輸入法打貓的名字、螢幕報讀、從網頁下載後第一次打開的「Windows 已保護您的電腦」（只看過另一種「無法確認發行者」的警告，按「執行」後正常）、Windows 10、ARM 電腦。六種語言裡只有 Windows 才有的句子（`MeowCursor.Core/Text/windows/`）是 Claude 寫的，沒有請母語的人看過。
@@ -266,11 +267,29 @@ Claude 看不到游標，也感覺不到手感，所以**由使用者操作、�
 | 自己新增的貓 | `~/Library/Application Support/CatCursor/cats` | `%APPDATA%\MeowCursor\cats` | 檔案格式相同，可以直接複製；`.meowcat` 也是同一種格式，兩邊可以互傳 |
 | 下載檔 | zip 裡是 `.app`，沒有公證，第一次要到系統設定允許 | zip 裡是資料夾，打開 `.exe`，不用安裝 | 兩邊沒有正式簽章都會跳出安全警告，README 要寫怎麼允許 |
 
+### 改了 Mac 的檔案，Windows 要改哪裡
+
+| Mac（`Sources/CatCursor/`） | Windows（`windows/`） |
+|---|---|
+| `Contracts`、`Brain`、`Animations`、`Pose`、`Rig`、`Physique` | `MeowCursor.Core/Motion/`，檔名大多相同；`Brain` 拆成 `Brain`、`Brain.Input`、`Brain.Place`，`Animations` 是 `Anim` 和 `Anim.Rest` |
+| `Shader.swift` | `MeowCursor/Drawing/Cat.hlsl` |
+| `Renderer.swift` | `MeowCursor/Drawing/CatRenderer.cs`、`CoatTextures.cs` |
+| `Coat.swift` | `MeowCursor.Core/Coats/Coat.cs`、`CoatOutline.cs`、`CoatLook.cs`，畫貼圖在 `MeowCursor/Drawing/CoatTextures.cs` |
+| `CoatTemplates.swift` | 不用改。讀 `windows/golden/templates/`，在 Mac 跑 `scripts/golden.sh` 就會更新 |
+| `CoatSkin.swift`、`CoatPaint.swift` | `MeowCursor.Core/Coats/CoatSkin.cs`、`CoatSkin.Dab.cs`、`CoatBrush.cs`、`CoatArea.cs` |
+| `CatFile.swift`、`CatLibrary.swift` | `MeowCursor.Core/Coats/CatFile.cs`、`CatLibrary.cs`、`CoatEdit.cs`；設定在 `MeowCursor.Core/Settings/` |
+| `Marker.swift`、`Effects.swift` | `MeowCursor/Drawing/MarkerArt.cs`、`EffectArt.cs` |
+| `Desktop*.swift` | `MeowCursor/Desktop/`、`Safety/`、`MeowCursor.Guard/`。做法不同，只對照行為 |
+| `Panel*.swift`、`ControlPanel.swift` | `MeowCursor/Panel/`；不碰畫面的算法在 `MeowCursor.Core/Panel/` |
+| `App.swift` | `MeowCursor/Program.cs`、`Tray/TrayApp.cs` |
+| `locales/`、`my-cats/`、`windows/golden/` | 兩邊讀同一份。提到 Mac 操作的句子，Windows 另外寫在 `MeowCursor.Core/Text/windows/`，六種語言都要改 |
+
 ### Windows 版跟 Mac 版不一樣的地方
 
 | 項目 | Windows 版 | 為什麼 |
 |---|---|---|
 | 連按兩下 `.meowcat` | 沒有登記，要拖進面板、按「匯入…」，或把檔案拖到 `MeowCursor.exe` 上 | 不用安裝的程式不該改使用者的系統設定 |
+| 開機自動啟動 | 預設打開，在右鍵選單和「試試動作」頁可以關掉。Mac 版沒有 | 使用者要求的。寫在 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`，見 `StartupEntry.cs`；在工作管理員關掉的也會尊重。自己編譯的版本不會主動登記 |
 | 畫花紋時轉動貓 | 滾輪也可以轉 | Mac 是兩指左右滑 |
 | 復原 | Ctrl+Z | |
 | 匯入的檔案多兩個上限（`CatFile.MaxStripes`、`MaxClipping`） | 特別寬又特別長的條紋、特別多層的遮罩會被拒絕 | Direct2D 畫這種圖要十幾秒，看守程式會以為主程式卡死。上限是現有的貓的二十倍以上 |

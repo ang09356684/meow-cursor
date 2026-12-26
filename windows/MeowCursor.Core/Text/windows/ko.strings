@@ -10,3 +10,8 @@
 "win.refused" = "Windows가 원래 포인터를 숨기도록 허용하지 않아 둘 다 보여요.";
 "win.failed" = "고양이를 표시할 수 없어 프로그램을 끝내요. 원래 포인터로 돌아왔어요.";
 "win.files" = "고양이 파일";
+
+"startup" = "자동 시작";
+"startup.note" = "로그인하면 고양이가 나타나요";
+"startup.hint" = "다음부터 Windows에 로그인하면 고양이가 나타나요. 고양이를 만든 뒤 패널 아래쪽에서 끌 수 있어요.";
+"startup.failed" = "Windows에서 허용하지 않아 자동 시작을 바꾸지 못했어요.";

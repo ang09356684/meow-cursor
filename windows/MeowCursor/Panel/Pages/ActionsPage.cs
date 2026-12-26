@@ -26,7 +26,7 @@ internal static class ActionsPage
             line.Margin = new Thickness(0, 0, 0, 6);
             page.Children.Add(line);
         }
-        page.Children.Add(ui.Divider(10, 16));
+        page.Children.Add(ui.Divider(4, 8));
         page.Children.Add(Size(ui));
         page.Children.Add(Tuning(ui));
         return page;
@@ -60,11 +60,12 @@ internal static class ActionsPage
     {
         var markers = Ui.Column(ui.Label(ui["marker"]), Ui.At(Ui.Row([.. Enum.GetValues<MarkerChoice>().Select(m => Marker(ui, m))]), new Thickness(0, 4, 0, 0)));
         var switches = Ui.Column(
-            Switch(ui, "effects", s => s.Effects, (s, on) => s with { Effects = on }),
-            Switch(ui, "rest", s => s.Rest, (s, on) => s with { Rest = on }));
+            Switch(ui, "effects", () => ui.Context.Settings.Effects, on => ui.Context.Change(s => s with { Effects = on })),
+            Switch(ui, "rest", () => ui.Context.Settings.Rest, on => ui.Context.Change(s => s with { Rest = on })),
+            Switch(ui, "startup", () => ui.Context.StartsWithWindows, on => ui.Context.StartsWithWindows = on));
         switches.Margin = new Thickness(24, 0, 0, 0);
         DockPanel.SetDock(markers, Dock.Left);
-        return new DockPanel { Margin = new Thickness(0, 8, 0, 0), Children = { markers, switches } };
+        return new DockPanel { Children = { markers, switches } };
     }
 
     private static UIElement Marker(Ui ui, MarkerChoice choice)
@@ -80,11 +81,10 @@ internal static class ActionsPage
         return ui.Pick(ui.Context.Texts.Format("marker.named", title), content, () => ui.Context.Change(s => s with { Marker = choice }), () => ui.Context.Settings.Marker == choice, new Thickness(2));
     }
 
-    private static UIElement Switch(Ui ui, string key, Func<UserSettings, bool> read, Func<UserSettings, bool, UserSettings> write)
+    private static UIElement Switch(Ui ui, string key, Func<bool> read, Action<bool> write)
     {
         var note = ui.Note(ui[$"{key}.note"]);
         note.TextWrapping = TextWrapping.Wrap;
-        return ui.Add(new YarnToggle(ui[key], Ui.Column(ui.Label(ui[key]), note), on => ui.Context.Change(s => write(s, on))) { Margin = new Thickness(0, 0, 0, 4) },
-            t => t.Update(read(ui.Context.Settings), ui.Context.Theme));
+        return ui.Add(new YarnToggle(ui[key], Ui.Column(ui.Label(ui[key]), note), write), t => t.Update(read(), ui.Context.Theme));
     }
 }

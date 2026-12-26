@@ -128,9 +128,10 @@ Your pointer then becomes a calico, and the app asks you to pick your first cat.
 |---|---|
 | Switch cats, change colors or size | Click the cat face at the right end of the taskbar. If you can't see it, click "^" next to it first |
 | Pause or quit | Right-click the cat face |
+| Stop it from opening when you sign in | It opens by default. Right-click the cat face and untick Start with Windows. The switch is also at the bottom right of the Try moves page |
 | Get a missing pointer back | Press Ctrl+Alt+Shift+M. The cat quits and your normal pointer returns |
 | Update | Quit, then replace the old folder with the new one. Your cats and settings are kept |
-| Remove | Quit, then delete the folder. Your cats and settings are in `%APPDATA%\MeowCursor` |
+| Remove | Untick Start with Windows and quit, then delete the folder. Your cats and settings are in `%APPDATA%\MeowCursor` |
 
 While Windows asks for permission to make changes, or while the Start menu is open, you see your normal pointer. The cat comes back afterwards.
 

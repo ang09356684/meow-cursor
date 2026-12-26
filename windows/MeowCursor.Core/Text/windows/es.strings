@@ -10,3 +10,8 @@
 "win.refused" = "Windows no permite ocultar el puntero del sistema, así que verás los dos.";
 "win.failed" = "No se pudo dibujar el gato y el programa se cerrará. El puntero del sistema ha vuelto.";
 "win.files" = "Archivos de gato";
+
+"startup" = "Inicio automático";
+"startup.note" = "El gato aparece al iniciar sesión";
+"startup.hint" = "El gato también aparecerá cada vez que inicies sesión en Windows. Puedes desactivarlo abajo en el panel cuando hayas creado tu gato.";
+"startup.failed" = "Windows no permite cambiar el inicio automático.";

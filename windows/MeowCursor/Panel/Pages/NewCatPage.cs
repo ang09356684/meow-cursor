@@ -33,6 +33,7 @@ internal static class NewCatPage
         if (first)
         {
             page.Children.Add(Hint(ui, Lettering.Taskbar, ui["welcome.menu"], 8));
+            page.Children.Add(Hint(ui, Lettering.Power, ui["startup.hint"], 8));
             page.Children.Add(Hint(ui, Lettering.Warning, ui["win.rescue"], 8));
         }
         return page;

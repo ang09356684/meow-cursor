@@ -26,6 +26,7 @@ internal sealed class TrayApp : IDisposable
     private readonly SettingsStore store;
     private readonly CatLibrary library;
     private readonly DesktopLoop loop;
+    private readonly IStartupEntry startup;
     private readonly Forms.NotifyIcon tray;
     private readonly DispatcherTimer iconTimer = new() { Interval = IconDelay };
     private Icon icon;
@@ -39,6 +40,8 @@ internal sealed class TrayApp : IDisposable
         this.app = app;
         this.options = options;
         store = new SettingsStore(Path.Combine(dataFolder, "settings.json"));
+        startup = StartupFor(options);
+        startup.Agree(store.Current.StartsWithWindows);
         CatLibrary.Trouble += Log.Write;
         library = new CatLibrary(Path.Combine(dataFolder, "cats"), Texts.Kind(CoatTemplates.FirstPick), Discard);
 
@@ -69,8 +72,17 @@ internal sealed class TrayApp : IDisposable
         if (library.Starter is not null || !store.Current.LaunchedOnce)
         {
             store.Update(s => s with { LaunchedOnce = true });
-            ShowPanel();
+            // Nobody asked for a window when Windows opened the program.
+            if (!options.AtSignIn) ShowPanel();
         }
+    }
+
+    private static IStartupEntry StartupFor(TestOptions options)
+    {
+        if (options.DataFolder is not null) return new PretendStartupEntry();
+        // Only the copy people download has its own .NET next to it.
+        var isInstalled = Directory.Exists(Path.Combine(AppContext.BaseDirectory, "runtime"));
+        return new StartupEntry(Environment.ProcessPath!, Registry.CurrentUser, isInstalled);
     }
 
     private static int IconSide => Forms.SystemInformation.SmallIconSize.Width;
@@ -132,7 +144,7 @@ internal sealed class TrayApp : IDisposable
     {
         if (window is null)
         {
-            panel = new PanelContext(library, store, IsDark, loop.Play, loop.SetAside);
+            panel = new PanelContext(library, store, IsDark, loop.Play, loop.SetAside, startup);
             window = new PanelWindow(panel);
             window.Closed += (_, _) =>
             {
@@ -158,6 +170,7 @@ internal sealed class TrayApp : IDisposable
         var paused = store.Current.Paused;
         menu.Items.Add(Escape(paused ? texts.Format("menu.resume", Cat.Name) : texts["menu.pause"]), null, (_, _) => store.Update(s => s with { Paused = !paused }));
         menu.Items.Add(texts["menu.panel"], null, (_, _) => ShowPanel());
+        menu.Items.Add(new Forms.ToolStripMenuItem(texts["startup"], null, (_, _) => SwitchStartup()) { Checked = startup.IsOn });
         var languages = new Forms.ToolStripMenuItem($"{texts["language"]} (Language)");   // can be found in any language
         void AddLanguage(string title, Language? language) =>
             languages.DropDownItems.Add(new Forms.ToolStripMenuItem(title, null, (_, _) => store.Update(s => s with { Language = language })) { Checked = store.Current.Language == language });
@@ -169,6 +182,13 @@ internal sealed class TrayApp : IDisposable
         menu.Items.Add(texts["menu.quit"], null, (_, _) => app.Shutdown());
 
         static string Escape(string text) => text.Replace("&", "&&");   // a single one would underline the next letter
+    }
+
+    private void SwitchStartup()
+    {
+        var on = !startup.IsOn;
+        if (startup.TrySet(on)) store.Update(s => s with { StartsWithWindows = on });
+        else tray.ShowBalloonTip(10_000, Texts["app.name"], Texts["startup.failed"], Forms.ToolTipIcon.Warning);
     }
 
     private void Pick(string id)

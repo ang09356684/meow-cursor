@@ -10,3 +10,8 @@
 "win.refused" = "Windows 不讓程式藏起系統游標，所以會同時看到兩個。";
 "win.failed" = "貓的畫面出了問題，程式會結束。系統游標已經還原。";
 "win.files" = "貓咪檔";
+
+"startup" = "開機自動啟動";
+"startup.note" = "登入 Windows 後貓自己出現";
+"startup.hint" = "開機後貓會自己出現。不想要的話，做好貓之後在面板下方關掉。";
+"startup.failed" = "沒辦法改開機自動啟動，Windows 不允許。";

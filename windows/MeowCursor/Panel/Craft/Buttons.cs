@@ -208,7 +208,7 @@ internal sealed class YarnToggle : ToggleButton
         HorizontalContentAlignment = HorizontalAlignment.Left;
         Content = label;
         Padding = new Thickness(0, 0, TrackWidth + 16, 0);
-        MinHeight = 48;
+        MinHeight = 44;
         Cursor = Cursors.Hand;
         AutomationProperties.SetName(this, title);
         MouseEnter += (_, _) => InvalidateVisual();

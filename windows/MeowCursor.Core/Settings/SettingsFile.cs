@@ -22,6 +22,7 @@ public static class SettingsFile
         ["coatEdits"] = JsonSerializer.SerializeToNode(s.CoatEdits, CoatFile.Options),
         ["panelSize"] = s.PanelSize is { } size ? new JsonArray(size.Width, size.Height) : null,
         ["launchedOnce"] = s.LaunchedOnce,
+        ["startsWithWindows"] = s.StartsWithWindows,
     }, new JsonSerializerOptions(CoatFile.Options) { WriteIndented = true });
 
     public static UserSettings FromJson(ReadOnlySpan<byte> json) => TryFromJson(json) ?? new UserSettings();
@@ -53,6 +54,7 @@ public static class SettingsFile
             CoatEdits = ReadEach<CoatEdit>(file, "coatEdits").ToDictionary(e => e.Key, e => OnlyDrawable(e.Value)),
             PanelSize = Read<double[]>(file, "panelSize") is [var width and > 0 and < 10_000, var height and > 0 and < 10_000] ? (width, height) : null,
             LaunchedOnce = Read<bool?>(file, "launchedOnce") ?? defaults.LaunchedOnce,
+            StartsWithWindows = Read<bool?>(file, "startsWithWindows") ?? defaults.StartsWithWindows,
         };
     }
 

@@ -26,6 +26,7 @@ internal sealed class PanelContext
     private readonly SettingsStore store;
     private readonly Action<Mode> playOnDesktop;
     private readonly Action<bool> stepAside;
+    private readonly IStartupEntry startup;
     private bool dark, dragging;
     private Coat? held;
 
@@ -34,12 +35,14 @@ internal sealed class PanelContext
     /// <param name="dark">Dark colours.</param>
     /// <param name="playOnDesktop">Lets the cat on the desktop show a motion.</param>
     /// <param name="stepAside">Hides the cat on the desktop, or it would cover the place that is painted.</param>
-    public PanelContext(CatLibrary library, SettingsStore store, bool dark, Action<Mode> playOnDesktop, Action<bool> stepAside)
+    /// <param name="startup">Opens the cat when the user signs in.</param>
+    public PanelContext(CatLibrary library, SettingsStore store, bool dark, Action<Mode> playOnDesktop, Action<bool> stepAside, IStartupEntry startup)
     {
         this.store = store;
         this.dark = dark;
         this.playOnDesktop = playOnDesktop;
         this.stepAside = stepAside;
+        this.startup = startup;
         Library = library;
         Texts = new Texts(SystemLanguage.Resolve(store.Current.Language));
         // The very first time the page for a new cat is open already, with one coat picked.
@@ -114,6 +117,22 @@ internal sealed class PanelContext
     }
 
     public void Change(Func<UserSettings, UserSettings> change) => store.Update(change);
+
+    /// <summary>What will really happen, also when it was switched off in the task manager.</summary>
+    public bool StartsWithWindows
+    {
+        get => startup.IsOn;
+        set
+        {
+            if (startup.TrySet(value))
+            {
+                Change(s => s with { StartsWithWindows = value });
+                return;
+            }
+            Notice = Texts["startup.failed"];
+            Notify();
+        }
+    }
 
     // ---- What the user does ----
 

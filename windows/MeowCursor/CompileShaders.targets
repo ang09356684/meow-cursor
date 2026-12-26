@@ -68,19 +68,19 @@
 
   <PropertyGroup>
     <CatShaderSource>$(MSBuildThisFileDirectory)Drawing\Cat.hlsl</CatShaderSource>
-    <CatVertexCode>$(MSBuildProjectDirectory)\$(IntermediateOutputPath)Cat.vertex.cso</CatVertexCode>
-    <CatPixelCode>$(MSBuildProjectDirectory)\$(IntermediateOutputPath)Cat.pixel.cso</CatPixelCode>
   </PropertyGroup>
 
-  <Target Name="CompileCatShader" BeforeTargets="AssignTargetPaths" Inputs="$(CatShaderSource);$(MSBuildThisFileFullPath)" Outputs="$(CatVertexCode);$(CatPixelCode)">
-    <CompileShader Source="$(CatShaderSource)" Entry="VMain" Profile="vs_5_0" Target="$(CatVertexCode)" />
-    <CompileShader Source="$(CatShaderSource)" Entry="PMain" Profile="ps_5_0" Target="$(CatPixelCode)" />
+  <!-- $(IntermediateOutputPath) is still empty while the project file is read, so it is only used inside the targets. -->
+  <Target Name="CompileCatShader" BeforeTargets="AssignTargetPaths" Inputs="$(CatShaderSource);$(MSBuildThisFileFullPath)"
+          Outputs="$(IntermediateOutputPath)Cat.vertex.cso;$(IntermediateOutputPath)Cat.pixel.cso">
+    <CompileShader Source="$(CatShaderSource)" Entry="VMain" Profile="vs_5_0" Target="$(MSBuildProjectDirectory)\$(IntermediateOutputPath)Cat.vertex.cso" />
+    <CompileShader Source="$(CatShaderSource)" Entry="PMain" Profile="ps_5_0" Target="$(MSBuildProjectDirectory)\$(IntermediateOutputPath)Cat.pixel.cso" />
   </Target>
 
   <Target Name="EmbedCatShader" AfterTargets="CompileCatShader" BeforeTargets="AssignTargetPaths">
     <ItemGroup>
-      <EmbeddedResource Include="$(CatVertexCode)" LogicalName="Cat.vertex.cso" />
-      <EmbeddedResource Include="$(CatPixelCode)" LogicalName="Cat.pixel.cso" />
+      <EmbeddedResource Include="$(IntermediateOutputPath)Cat.vertex.cso" LogicalName="Cat.vertex.cso" />
+      <EmbeddedResource Include="$(IntermediateOutputPath)Cat.pixel.cso" LogicalName="Cat.pixel.cso" />
     </ItemGroup>
   </Target>
 </Project>

@@ -10,3 +10,8 @@
 "win.refused" = "Windows does not allow hiding the system pointer, so you will see both.";
 "win.failed" = "The cat could not be drawn, so the program will close. The system pointer is back.";
 "win.files" = "Cat files";
+
+"startup" = "Start with Windows";
+"startup.note" = "The cat appears when you sign in";
+"startup.hint" = "The cat will also appear every time you sign in to Windows. You can switch that off at the bottom of the panel once you have made your cat.";
+"startup.failed" = "Windows does not allow changing what starts when you sign in.";

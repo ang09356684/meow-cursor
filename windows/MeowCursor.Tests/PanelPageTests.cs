@@ -14,6 +14,7 @@ namespace MeowCursor.Tests;
 public sealed class PanelPageTests : IDisposable
 {
     private readonly string folder = Path.Combine(Path.GetTempPath(), "MeowCursor.Tests", Guid.NewGuid().ToString("N"));
+    private readonly PretendStartupEntry startup = new();
 
     public void Dispose()
     {
@@ -48,7 +49,7 @@ public sealed class PanelPageTests : IDisposable
         var store = new SettingsStore(Path.Combine(folder, "settings.json"));
         store.Update(s => s with { Language = Language.Chinese });
         var played = new List<Mode>();
-        var context = new PanelContext(library, store, dark: false, played.Add, _ => { });
+        var context = new PanelContext(library, store, dark: false, played.Add, _ => { }, startup);
         store.Changed += context.Refresh;
         library.Changed += context.Refresh;
         return (context, library, store, played);
@@ -97,6 +98,9 @@ public sealed class PanelPageTests : IDisposable
         static void Check(PanelContext context, Language language, string page)
         {
             var view = Lay(context);
+            // At the usual size nobody should have to scroll.
+            var scroll = All(view).OfType<ScrollViewer>().Single(s => s.VerticalScrollBarVisibility == ScrollBarVisibility.Auto);
+            Assert.True(scroll.ScrollableHeight < 1, $"{language} {page}: {scroll.ScrollableHeight:0} too high");
             foreach (var text in All(view).OfType<TextBlock>().Where(t => t.IsVisible || t.ActualWidth > 0))
             {
                 Assert.DoesNotContain("%@", text.Text);
@@ -223,6 +227,17 @@ public sealed class PanelPageTests : IDisposable
         Assert.Equal("#00FF00", CatFile.Load(copy).Eye);
         context.Export(Path.Combine(folder, "no such folder", "x.meowcat"));
         Assert.Contains("沒有匯出成功", context.Notice);
+    });
+
+    [Fact]
+    public void The_start_with_Windows_can_be_switched_in_the_panel() => OnUiThread(() =>
+    {
+        var (context, _, store, _) = Open();
+        Assert.True(store.Current.StartsWithWindows);          // wanted from the start
+        context.StartsWithWindows = false;
+        Assert.False(startup.IsOn || store.Current.StartsWithWindows || context.StartsWithWindows);
+        context.StartsWithWindows = true;
+        Assert.True(startup.IsOn && store.Current.StartsWithWindows);
     });
 
     [Fact]

@@ -32,6 +32,9 @@ public sealed record UserSettings
     public (double Width, double Height)? PanelSize { get; init; }
     public bool LaunchedOnce { get; init; }
 
+    /// <summary>The cat appears when the user signs in. What Windows really does is in its own list, see StartupEntry.</summary>
+    public bool StartsWithWindows { get; init; } = true;
+
     /// <summary>The cat with all changes of the user. Always draw this one.</summary>
     public Coat Dressed(Coat cat)
     {

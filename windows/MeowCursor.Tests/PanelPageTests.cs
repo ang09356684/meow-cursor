@@ -274,8 +274,15 @@ public sealed class PanelPageTests : IDisposable
 
         // And for a short time only.
         var held = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.None);
-        using var free = new Timer(_ => held.Dispose(), null, 250, Timeout.Infinite);
+        // A thread of its own: on a busy computer a timer may come much too late.
+        var release = new Thread(() =>
+        {
+            Thread.Sleep(250);
+            held.Dispose();
+        });
+        release.Start();
         Assert.Equal(130, new SettingsStore(path).Current.Scale);
+        release.Join();
     });
 
     [Fact]

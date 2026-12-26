@@ -250,7 +250,7 @@ public sealed class PaintingTests(ITestOutputHelper output) : IDisposable
         {
             ("many points", [Patch(19_900)], false), ("long patch", [Patch(2_800)], true),
             ("thin stripe", [Stripe(2_800, 0.02f)], true), ("wide stripe", [Stripe(180, 1)], true), ("very wide stripe", [Stripe(2_800, 1)], false),
-            ("clipped", [Patch(120), .. Clipped(290)], true), ("clipped to a long patch", [Patch(2_500), .. Clipped(290)], false),
+            ("clipped", [Patch(30), .. Clipped(290)], true), ("clipped to a long patch", [Patch(2_500), .. Clipped(290)], false),
         })
         {
             var data = JsonSerializer.SerializeToUtf8Bytes(Blank with { Shapes = shapes.ToList() }, CoatFile.Options);

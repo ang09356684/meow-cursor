@@ -25,9 +25,10 @@ public static class CatFile
 
     /// <summary>
     /// Two more limits than on the Mac: here very wide lines, and lines clipped to a very long outline, take many seconds to
-    /// draw. The guard would think the program hangs. The stripiest real cat has 4 and 150.
+    /// draw. The guard would think the program hangs. The stripiest real cat has 4 and 150, and at
+    /// these limits a slow computer still needs less than a second.
     /// </summary>
-    private const double MaxStripes = 100, MaxClipping = 20_000, UsualWidth = 0.02;
+    private const double MaxStripes = 100, MaxClipping = 5_000, UsualWidth = 0.02;
 
     /// <summary>
     /// Only the looks: number and order belong to each user, and the notes of the patches mention photos.

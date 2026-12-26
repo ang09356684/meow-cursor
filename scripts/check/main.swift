@@ -100,6 +100,21 @@ if only == "all" || only == "slip" {
     // 朝向最多轉到 62 度，差 0.2 弧度以內也不轉，沒對準時腳會往旁邊滑。每 10 度量一次，列出超過 15% 的
     for d in stride(from: -90.0, through: 90, by: 10) { let v = limit(d) / 2, k = slip(v, d); if k > 0.15 { print("   朝向沒對準", say(v, d, k)) } }
 }
+if only == "all" || only == "ground" {
+    // 每個動作（翻身、滾動除外）的身體、手肘、膝蓋、腳掌都不能低於地面；趴和睡還要真的貼在地上
+    print("== 貼地")
+    let parts = [("臀", 6), ("腰", 7), ("胸", 8), ("左前肘", 15), ("左前掌", 16), ("右前肘", 18), ("右前掌", 19), ("左後膝", 21), ("左後掌", 22), ("右後膝", 24), ("右後掌", 25)]
+    var sunk: [String] = []
+    for m in Mode.allCases { let q = Run(); q.go(0.5); q.b.play(m); q.go(0.3); var low = [Float](repeating: 9, count: parts.count), rest = low   // 開頭的過場、演完切回去的過場都不算
+        q.go(2.1, each: { o, _ in guard o.mode == m, abs(o.pose.roll) < 0.05, abs(o.pose.pitch) < 0.05 else { return }
+            let u = Rig(pose: o.pose, yaw: o.yaw, coat: coat, pixels: V2(1, 1), unitsPerPixel: 1, ink: 0, border: 0, time: 0).uniforms
+            rest = parts.map { u[$0.1].z - u[$0.1].w + o.pose.lift }; for i in parts.indices { low[i] = min(low[i], rest[i]) } })
+        for i in parts.indices where low[i] < -0.03 { sunk.append("\(m) \(parts[i].0) " + String(format: "%.3f", low[i])) }
+        if m == .lie || m == .sleep { // 腰和膝蓋本來就離地；腿短到伸直才碰得到腳掌時，手肘也彎不到地上
+            let skip = shape.leg < 0.9 ? [1, 3, 5, 7, 9] : [1, 7, 9], off = parts.indices.filter { !skip.contains($0) && abs(rest[$0]) > 0.03 }.map { parts[$0].0 + String(format: " %+.3f", rest[$0]) }
+            check(off.isEmpty, "\(m)：肚子、手肘、腳掌都貼著地面 \(off)") } }
+    check(sunk.isEmpty, "沒有部位陷進地面 \(sunk)")
+}
 if only == "all" || only == "false" {
     print("== 正常移動誤判晃動（模擬 40 分鐘）")
     var g = Rng(s: 11), wrong: [String: Int] = [:], secs = 0.0; let q = Run()

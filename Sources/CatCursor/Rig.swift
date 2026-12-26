@@ -49,7 +49,7 @@ struct Rig {
         let H = fit(b.head, 0.3), W = fit(b.girth, 0.4), L = fit(b.leg), B = fit(b.length), N = fit(b.neck), TH = b.legThick
         let source = p; var p = source
         // 腿長、胖瘦：站著時身體跟著升降，趴著時只讓開變胖的厚度
-        func rise(_ z: Float, _ top: Float) -> Float { (L - 1) * max(0, min(z, top) - 0.06) + 0.12 * (W - 1) * (1 - smooth(0.16, 0.32, z)) }
+        func rise(_ z: Float, _ top: Float) -> Float { (L - 1) * max(0, min(z, top) - 0.06) * smooth(0.13, 0.17, z) + 0.12 * (W - 1) * (1 - smooth(0.16, 0.32, z)) }
         p.hip.z += rise(p.hip.z, 0.45); p.chest.z += rise(p.chest.z, 0.42)
         // 身體長度：前半身不動（手要拍得到點擊點），往後、往上延伸
         let longer = (source.chest - source.hip) * (B - 1)
@@ -88,10 +88,14 @@ struct Rig {
         let fs = p.chest + sd * 0.02 - up * 0.05, hs = p.hip - sd * 0.02 - up * 0.04
         let hindBend = simd_normalize(V3(1, 0, 0) + V3(-0.4, 0, 1.4) * p.kneeUp)
         let paws = [p.pawFL, p.pawFR, p.pawHL, p.pawHR]
+        // 手肘和膝蓋不會彎到地面以下，趴著時前臂才會平貼地面；翻身、滾動時不管
+        let level = (1 - smooth(0.25, 0.6, abs(p.roll))) * (1 - smooth(0.2, 0.5, abs(p.pitch)))
         for i in 0..<4 {
             let side: Float = i % 2 == 0 ? 1 : -1, front = i < 2
             let s = (front ? fs : hs) + left * (side * (front ? 0.070 : 0.075) * (1 + 0.6 * (W - 1)))
-            let k = Rig.ik(s, paws[i], (front ? 0.18 : 0.19) * L, (front ? 0.18 : 0.19) * L, front ? V3(-1, 0, 0) : hindBend)
+            var k = Rig.ik(s, paws[i], (front ? 0.18 : 0.19) * L, (front ? 0.18 : 0.19) * L, front ? V3(-1, 0, 0) : hindBend)
+            let ground = (front ? 0.045 : 0.054) * TH - p.lift
+            if k.z < ground { k.z = lerp(k.z, ground, level) }
             u[14 + i * 3] = V4(s, (front ? 0.060 : 0.086) * TH)
             u[15 + i * 3] = V4(k, (front ? 0.045 : 0.054) * TH)
             u[16 + i * 3] = V4(paws[i], 0.041 * TH)

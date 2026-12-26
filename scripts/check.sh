@@ -30,9 +30,9 @@ ng() { # 檔案 說明
 echo "[毛色] $(grep -c '^OK' "$out/coat.txt") 項通過"; ng "$out/coat.txt" coat
 
 shapes=("$@"); [ $# -eq 0 ] && shapes=(std max min)
-# cover 點擊點有沒有被貓擋住、touch 手碰不碰得到、edge 有沒有超出畫布、slip 滑步、drag 毛線球、wild 極端輸入
+# cover 點擊點有沒有被貓擋住、touch 手碰不碰得到、edge 有沒有超出畫布、slip 滑步、ground 手腳有沒有陷進地面、drag 毛線球、wild 極端輸入
 # false 正常移動會不會誤判成晃動、human 不規則的晃動、react 點擊能不能打斷與特效收尾
-items=(cover touch edge slip drag wild false human react)
+items=(cover touch edge slip drag wild ground false human react)
 run() { local f="$out/$1-$2-$3.txt"; nice -n 10 "$out/check" "$1" "$2" "$3" --cats cats > "$f" 2>&1 || echo "  NG   $1 中途停掉" >> "$f"; }
 for s in "${shapes[@]}"; do for z in ${SIZES:-58 91}; do
     jobs=(); for k in "${items[@]}"; do run "$k" "$s" "$z" & jobs+=($!); done; wait "${jobs[@]}"

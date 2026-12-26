@@ -177,13 +177,14 @@ enum Anim {
     static func lie(_ c: AnimContext) -> Pose {
         var p = stand(c)
         let br = sin(c.time * 1.7)
-        p.hip = V3(-0.21, 0, 0.145 + br * 0.004); p.chest = V3(0.12, 0, 0.155 + br * 0.006)
-        p.head = V3(0.24, 0, 0.39 + br * 0.008)
-        p.pawFL = V3(0.27, 0.075, pawZ); p.pawFR = V3(0.27, -0.075, pawZ)
-        p.pawHL = V3(-0.04, 0.155, pawZ); p.pawHR = V3(-0.04, -0.155, pawZ)
-        p.kneeUp = 1; p.girth = 0.012
+        // 肚子貼地、前臂平放、後腳收在身體旁。手腳離身體太遠時，鏡頭從上往下看會像踩在更低的地方
+        p.hip = V3(-0.21, 0, 0.122 + br * 0.003); p.chest = V3(0.12, 0, 0.128 + br * 0.005)
+        p.head = V3(0.24, 0, 0.36 + br * 0.008)
+        p.pawFL = V3(0.29, 0.06, pawZ); p.pawFR = V3(0.29, -0.06, pawZ)
+        p.pawHL = V3(0.03, 0.11, pawZ); p.pawHR = V3(0.03, -0.11, pawZ)
+        p.kneeUp = 0.3; p.girth = 0.012
         p.tailPitch = -0.50; p.tailCurl = 0.08 // 往下垂到地上，不然會浮在半空
-        p.tailYaw = 0.5 * c.side; p.tailYawCurl = (0.27 + sin(c.time * 0.9) * 0.05) * c.side
+        p.tailYaw = 0.10 * c.side; p.tailYawCurl = (0.10 + sin(c.time * 0.9) * 0.05) * c.side
         p.eyeOpen = min(p.eyeOpen, 0.72)
         return p
     }
@@ -191,13 +192,15 @@ enum Anim {
     static func sleep(_ c: AnimContext) -> Pose {
         var p = lie(c)
         let br = sin(c.time * 1.25)
-        p.hip = V3(-0.17, 0.02 * c.side, 0.15 + br * 0.006); p.chest = V3(0.10, 0.02 * c.side, 0.145 + br * 0.008)
-        p.head = V3(0.24, 0.05 * c.side, 0.20 + br * 0.006)
-        p.pawFL = V3(0.36, 0.05 * c.side + 0.075, pawZ); p.pawFR = V3(0.36, 0.05 * c.side - 0.075, pawZ) // 下巴枕在前掌上
+        let y = 0.02 * c.side
+        p.hip = V3(-0.18, y, 0.124 + br * 0.004); p.chest = V3(0.10, y, 0.122 + br * 0.005)
+        p.head = V3(0.25, 0.05 * c.side, 0.185 + br * 0.006)
+        p.pawFL = V3(0.33, y + 0.06, pawZ); p.pawFR = V3(0.33, y - 0.06, pawZ) // 下巴枕在前掌上
+        p.pawHL = V3(0.01, y + 0.10, pawZ); p.pawHR = V3(0.01, y - 0.10, pawZ)
         p.headPitch = -0.22; p.headRoll = 0.16 * c.side
-        p.girth = 0.016 + br * 0.006
+        p.girth = 0.022 + br * 0.004
         p.eyeOpen = 0; p.earBack = 0.12
-        p.tailYaw = 0.7 * c.side; p.tailYawCurl = 0.36 * c.side
+        p.tailYaw = 0.30 * c.side; p.tailYawCurl = 0.46 * c.side
         return p
     }
 

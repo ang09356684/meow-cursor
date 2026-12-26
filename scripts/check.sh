@@ -16,7 +16,8 @@ wait $a; wait $b; wait $g
 # 卡死保護：真的卡住要會結束，沒卡住不能誤判。跟下面的檢查同時跑
 { "$out/guard" > "$out/guard.txt" 2>&1 || echo "NG 卡死保護檢查中途停掉" >> "$out/guard.txt"; } & guard=$!
 # 新增貓、改毛色、還原；只寫暫存資料夾，不碰使用者的貓和設定
-tmp="$(mktemp -d)"; "$out/coat" --cats cats "$tmp" > "$out/coat.txt" 2>/dev/null || echo "NG 毛色檢查中途停掉" >> "$out/coat.txt"
+tmp="$(mktemp -d)"; trap 'chmod -R u+w "$tmp"; rm -rf "$tmp"' EXIT
+"$out/coat" --cats cats "$tmp" > "$out/coat.txt" 2>/dev/null || echo "NG 毛色檢查中途停掉" >> "$out/coat.txt"
 # 列出沒過的項目，跟 known 完全一樣的才標「已知」；數字變差就不會符合
 known='^cover .*忙：1/180 load 90°×1 *$|^edge max 58 .*：."paw[LR]": 1.0, "paw[LR]": 1.0.$'
 bad=0; old=0

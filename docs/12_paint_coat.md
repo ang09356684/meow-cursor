@@ -136,7 +136,7 @@ Settings.coatEdits[貓].painted    存檔，桌面的貓、貓臉、匯出都用
 | 筆的粗細範圍、一開始多粗 | `CoatPaint.sizes`、`CoatPaint.size` |
 | 多一種顏色 | `CoatPaint.colors` 和 `spare`，再加翻譯 `swatch.<名稱>` |
 | 拉近的位置和大小 | `PanelStage.zoom()` |
-| 介面的字 | `locales/*/Localizable.strings` 的 `paint.*`，六種語言都要改 |
+| 介面的字 | `locales/*/Localizable.strings` 的 `paint.*`，七種語言都要改 |
 
 **改了 `Shader.swift` 的身體形狀或 `coat()`，`CoatSkin.swift` 要跟著改；改了 `Coat.canvas` 或 `margins`，兩邊都要改。** 改完一定要跑下一節的 `brush`，再跑 `scripts/golden.sh`。
 

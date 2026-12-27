@@ -13,6 +13,7 @@ enum Marker {
         if frame.yarn { ball(ctx, frame, yarn, scale); return }
         guard style != .none else { return }
         ripple(in: ctx, age: frame.clickAge)
+        if style == .arrow { return }   // 箭頭是系統畫的
         // 按下的瞬間縮一下
         let k = frame.clickAge >= 0 && frame.clickAge < 0.18 ? CGFloat(1 - 0.22 * bump(frame.clickAge / 0.18)) : 1
         ctx.saveGState(); ctx.scaleBy(x: k, y: k)

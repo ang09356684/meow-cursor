@@ -88,6 +88,7 @@
 "marker.named" = "クリックの印：%@";
 "marker.laser" = "レーザー";
 "marker.paw" = "肉球";
+"marker.arrow" = "矢印";
 "marker.none" = "なし";
 "effects" = "エフェクト";
 "effects.note" = "ハート、Zzz、星";
@@ -95,6 +96,7 @@
 "rest.note" = "止まると座って眠る";
 "capture" = "スクショに写さない";
 "capture.note" = "画面共有でポインタも消える";
+"capture.note.arrow" = "画面共有では矢印だけ見える";
 "startup" = "自動で起動";
 "startup.note" = "ログインするとねこが登場";
 "startup.hint" = "ログインするとねこが自動で現れます。あとで「うごき」ページでオフにできます。";

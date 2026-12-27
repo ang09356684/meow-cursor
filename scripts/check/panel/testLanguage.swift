@@ -21,6 +21,9 @@ final class Memo: UserDefaults {
         ok(plist?["CFBundleDisplayName"] as? String == "Meow Cursor" && t["app.name"] == "Meow Cursor", "\(l.name) app 名稱都是 Meow Cursor")
     }
 
+    let kept = L10n.tables[.hans]!.filter { k, v in let m = NSMutableString(string: v); CFStringTransform(m, nil, "Hant-Hans" as CFString, false); return m as String != v }
+    ok(kept.isEmpty, "简体中文裡沒有繁體字 \(kept)")
+
     // 程式用到的鍵。固定的從原始碼找，會變的照資料列出來
     var used = Set<String>(), left: [String] = []
     for f in try! FileManager.default.contentsOfDirectory(atPath: "Sources/CatCursor") where f.hasSuffix(".swift") {
@@ -47,7 +50,7 @@ final class Memo: UserDefaults {
     // README：每種語言一份，名稱跟翻譯檔一樣，圖和連結沒有斷
     let base = URL(fileURLWithPath: "."), files = Language.allCases.map { $0 == .en ? "README.md" : "README.\($0.rawValue).md" }
     var shape: [String] = []   // 圖和檔案的順序，每份都要跟第一份一樣
-    // 最上面的下載連結直接給檔案，網址有版本號：發新版時六份都要改
+    // 最上面的下載連結直接給檔案，網址有版本號：發新版時每一份都要改
     func version(_ f: String, _ r: Regex<(Substring, Substring)>) -> String { ((try? String(contentsOf: base.appendingPathComponent(f), encoding: .utf8)) ?? "").firstMatch(of: r).map { String($0.1) } ?? "?" }
     let mac = version("scripts/build.sh", #/VERSION="([^"]+)"/#), win = version("windows/Directory.Build.props", #/<Version>([^<]+)</#)
     let zips = ["/releases/download/v\(mac)/Meow-Cursor-\(mac).zip)", "/releases/download/v\(win)/Meow-Cursor-\(win)-Windows-x64.zip)"]
@@ -66,7 +69,7 @@ final class Memo: UserDefaults {
     }
 
     // 跟著系統
-    let cases: [([String], Language)] = [(["zh-Hant-TW"], .zh), (["zh-Hans-CN"], .zh), (["en-GB"], .en), (["ja-JP"], .ja), (["th-TH"], .th), (["ko-KR"], .ko), (["es-MX"], .es), (["fr-FR", "es-ES"], .es), (["fr-FR"], .en), ([], .en)]
+    let cases: [([String], Language)] = [(["zh-Hant-TW"], .zh), (["zh-TW"], .zh), (["zh-HK"], .zh), (["zh-Hans-CN"], .hans), (["zh-CN"], .hans), (["zh-Hans-HK", "en-HK"], .hans), (["en-GB"], .en), (["ja-JP"], .ja), (["th-TH"], .th), (["ko-KR"], .ko), (["es-MX"], .es), (["fr-FR", "es-ES"], .es), (["fr-FR"], .en), ([], .en)]
     let off = cases.filter { Language.match($0.0) != $0.1 }; ok(off.isEmpty, "\(cases.count) 種系統語言都對到該用的 \(off)")
 
     // 面板：從語言按鈕換，每一頁都看過
@@ -78,7 +81,7 @@ final class Memo: UserDefaults {
         let edge = all.filter { $0.frame.minX < -1 || $0.frame.maxX > PanelView.size.width + 1 || $0.frame.maxY > PanelView.size.height + 1 }.map(\.label)
         ok(edge.isEmpty, "\(l.name) \(page)：都在面板裡面 \(edge)")
         // 貓名是使用者取的，拿掉再看有沒有漏翻的中文
-        guard l != .zh, l != .ja else { return }
+        guard l != .zh, l != .hans, l != .ja else { return }
         let missed = all.map { p in names.reduce(p.label) { $0.replacingOccurrences(of: $1, with: "") } }.filter { $0.contains(han) }
         ok(missed.isEmpty, "\(l.name) \(page)：沒有漏翻的字 \(missed)")
     }
@@ -92,6 +95,8 @@ final class Memo: UserDefaults {
         let flips = [["effects"], ["rest", "capture", "startup"]].map { $0.compactMap { b[tr($0)]?.frame } }, cells = flips.flatMap { $0 }
         ok(flips.map(\.count) == [1, 3] && cells.allSatisfy { $0.height < 51 && abs($0.width - cells[0].width) < 1 } && flips.allSatisfy { c in c.allSatisfy { abs($0.minX - c[0].minX) < 1 } } && flips[0].map(\.minY) == flips[1].dropFirst(2).map(\.minY),
            "\(l.name)：四個開關都放得下、對得齊 \(cells.map { "\(Int($0.minX)),\(Int($0.minY)) \(Int($0.width))×\(Int($0.height))" })")
+        let high = b[tr("capture")]?.frame.height ?? 0; s.marker = .arrow; pump(0.1)
+        ok(abs((b[tr("capture")]?.frame.height ?? 0) - high) < 1 && b.parts.contains { $0.label.contains(tr("capture.note.arrow")) || $0.label == tr("capture") }, "\(l.name)：選箭頭時，截圖的說明換一句，也放得下"); s.marker = .laser; pump(0.1)
         b.tap(tr("tab.shape")); look(l, tr("tab.shape"))
         s.catID = c.id; pump(0.1); b.tap(tr("tab.coat")); look(l, tr("tab.coat"))
         b.tap(tr("swatch.named", tr("swatch.eye"))); look(l, tr("swatch.eye"))

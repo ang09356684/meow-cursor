@@ -88,6 +88,7 @@
 "marker.named" = "Marca del clic: %@";
 "marker.laser" = "Láser";
 "marker.paw" = "Huella";
+"marker.arrow" = "Flecha";
 "marker.none" = "Ninguna";
 "effects" = "Efectos";
 "effects.note" = "Corazones, Zzz, estrellas";
@@ -95,6 +96,7 @@
 "rest.note" = "Quieto, se sienta y duerme";
 "capture" = "Ocultar en capturas";
 "capture.note" = "Al compartir, sin puntero";
+"capture.note.arrow" = "Al compartir, solo flecha";
 "startup" = "Inicio automático";
 "startup.note" = "El gato aparece solo";
 "startup.hint" = "El gato también aparecerá al iniciar sesión. Puedes desactivarlo después en «Gestos».";

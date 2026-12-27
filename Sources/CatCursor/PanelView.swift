@@ -420,7 +420,7 @@ struct PanelView: View {
                 }
                 VStack(spacing: 0) {
                     toggle(tr("rest"), tr("rest.note"), $settings.rest)
-                    toggle(tr("capture"), tr("capture.note"), $settings.capture)
+                    toggle(tr("capture"), tr(settings.marker == .arrow ? "capture.note.arrow" : "capture.note"), $settings.capture)
                     toggle(tr("startup"), tr("startup.note"), Binding { startup.on } set: { startup.set($0) })
                 }
             }
@@ -431,7 +431,7 @@ struct PanelView: View {
     private var markers: some View {
         VStack(alignment: .leading, spacing: PanelGap.xs) {
             Text(tr("marker")).font(PanelType.label)
-            HStack(spacing: PanelGap.xs) { ForEach(MarkerStyle.allCases, id: \.self, content: markerButton) }
+            HStack(spacing: 0) { ForEach(MarkerStyle.allCases, id: \.self, content: markerButton) }
         }
         .frame(maxWidth: .infinity, alignment: .leading).frame(height: 88, alignment: .top)
     }
@@ -439,7 +439,7 @@ struct PanelView: View {
         let on = settings.marker == m, pick = { settings.marker = m }
         return Button(action: pick) {
             VStack(spacing: -4) { MarkerIcon(style: m); Text(m.title).font(PanelType.note.weight(on ? .semibold : .regular)) }
-                .padding(.bottom, 4).frame(width: 76, height: 64).overlay(YarnLoop(shown: on).padding(1))
+                .lineLimit(1).minimumScaleFactor(0.85).padding(.bottom, 4).padding(.horizontal, 5).frame(width: 61, height: 64).overlay(YarnLoop(shown: on).padding(1))
         }
         .buttonStyle(StickerStyle()).keyOperable(pick)
         .accessibilityLabel(tr("marker.named", m.title)).accessibilityAddTraits(on ? .isSelected : [])

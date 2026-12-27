@@ -1,7 +1,7 @@
 import AppKit
 
 extension Same {
-    /// 桌面層該收起、該還原游標時有沒有做到。貓放在螢幕外，畫面上看不到東西；用法：scripts/check/perf.sh same state（約 8 秒）
+    /// 桌面層該收起、該還原游標時有沒有做到。貓放在螢幕外，畫面上看不到東西；用法：scripts/check/perf.sh same state（約 12 秒）
     static func state(_ start: Same, _ coat: Coat) throws -> Never {
         var s = start
         // 測的時候會藏系統游標。貓正在跑、游標本來就藏著才測，使用者才不會突然找不到滑鼠
@@ -11,7 +11,7 @@ extension Same {
         let d = Desktop(renderer: try Renderer(), brain: Brain()); d.coat = coat
         var watching = false
         d.readPointer = { CGPoint(x: -9000, y: -9000) }; d.pointerOnly = true; d.isBlocked = { false }; d.isWatching = { _ in watching }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 20) { print("NG 逾時"); exit(3) }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 30) { print("NG 逾時"); exit(3) }
         d.start(); spin(0.3); s.ok(!d.suspended && d.cursor.hidden, "平常：貓在，系統游標藏著")
         watching = true; spin(0.8); s.ok(d.suspended && !d.cursor.hidden, "全螢幕播影片：貓收起，系統游標還原")
         watching = false; spin(0.8); s.ok(!d.suspended && d.cursor.hidden, "影片停了：貓回來")
@@ -19,6 +19,14 @@ extension Same {
         let far: (pid_t) -> String = { _ in "UURemoteServer" }
         d.remote.moved(by: 5, now: 1, name: far); spin(0.7); s.ok(!d.suspended && !d.cursor.hidden, "遠端控制：系統游標看得到，貓還在")
         d.remote.moved(by: 0, now: 9, name: far); s.ok(d.cursor.hidden, "換回自己的滑鼠：再藏起來")
+
+        var over = false
+        d.isCovered = { id, p in over || DesktopCover.covered(id, at: p) }; spin(0.7); s.ok(d.cursor.hidden, "沒被蓋住：系統游標藏著")
+        over = true; spin(0.7); s.ok(!d.suspended && !d.cursor.hidden, "貓被蓋住：系統游標看得到")
+        over = false; spin(0.7); s.ok(d.cursor.hidden, "沒被蓋住了：再藏起來")
+        d.markerStyle = .arrow; s.ok(!d.suspended && !d.cursor.hidden, "選「箭頭」：系統游標看得到，貓還在")
+        spin(0.7); s.ok(!d.cursor.hidden, "過一會兒還是看得到")
+        d.markerStyle = .laser; s.ok(d.cursor.hidden, "換回雷射點：再藏起來")
 
         // 不看 sharingType：改回來之後系統讀到的還是舊的，要真的拍一張才準
         let wins = app.windows.compactMap { $0 as? DesktopWindow }
@@ -37,7 +45,9 @@ extension Same {
         own.backgroundColor = NSColor(white: 0.5, alpha: 0.06); own.isOpaque = false; own.hasShadow = false; own.level = .floating; own.ignoresMouseEvents = false
         own.orderFrontRegardless(); spin(0.4); s.ok(Desktop.ownWindow(at: corner), "控制面板這種自己的視窗：認得")
         let cat = DesktopWindow(above: 0); cat.setFrame(box, display: false); cat.orderFrontRegardless(); own.orderOut(nil); spin(0.2)
-        s.ok(!Desktop.ownWindow(at: corner), "貓的視窗：不算"); cat.orderOut(nil)
+        s.ok(!Desktop.ownWindow(at: corner), "貓的視窗：不算")
+        s.ok(!DesktopCover.covered(cat.windowNumber, at: corner), "真的問系統：在最上面"); cat.orderOut(nil); spin(0.2)
+        s.ok(DesktopCover.covered(cat.windowNumber, at: corner), "真的問系統：視窗被藏起來")
 
         d.remote.moved(by: 5, now: 20, name: far); d.stop(); s.ok(!d.cursor.hidden && !d.remote.active, "停止：系統游標還原")
         finish(s)

@@ -87,7 +87,8 @@
 "marker" = "Click marker";
 "marker.named" = "Click marker: %@";
 "marker.laser" = "Laser";
-"marker.paw" = "Paw print";
+"marker.paw" = "Paw";
+"marker.arrow" = "Arrow";
 "marker.none" = "None";
 "effects" = "Effects";
 "effects.note" = "Hearts, Zzz, stars";
@@ -95,6 +96,7 @@
 "rest.note" = "Sits, grooms, naps if idle";
 "capture" = "Hide cat in screenshots";
 "capture.note" = "No pointer in screen shares";
+"capture.note.arrow" = "Shares show only the arrow";
 "startup" = "Open at Login";
 "startup.note" = "The cat appears by itself";
 "startup.hint" = "The cat also opens at login. You can turn that off later under “Try moves”.";

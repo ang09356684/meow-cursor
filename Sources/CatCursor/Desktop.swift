@@ -5,7 +5,7 @@ import QuartzCore
 final class Desktop: NSObject {
     private let renderer: Renderer, brain: Brain
     var coat: Coat? { didSet { redraw = true } }
-    var markerStyle: MarkerStyle = .laser
+    var markerStyle: MarkerStyle = .laser { didSet { if markerStyle != oldValue { showOrHideCursor() } } }
     var effectsEnabled = true { didSet { redraw = true } }
     /// 截圖、錄影、分享畫面時拍不到貓
     var hiddenFromCapture = false { didSet { if hiddenFromCapture != oldValue { share() } } }
@@ -19,6 +19,9 @@ final class Desktop: NSObject {
     var isBlocked: () -> Bool = Desktop.sessionBlocked
     /// 正在全螢幕看影片：貓收起來，換回系統游標
     var isWatching: (CGPoint) -> Bool = DesktopVideo.playing
+    /// 貓被系統的畫面藏起來或蓋住：換回系統游標，貓照樣跟著
+    var isCovered: (Int, CGPoint) -> Bool = DesktopCover.covered
+    private var covered = false
     /// 滑鼠在這裡時貓先讓開，只留游標（控制面板畫花紋時，貓會擋住要畫的地方）
     var aside: (CGPoint) -> Bool = { _ in false }
     private(set) var away = false
@@ -96,7 +99,14 @@ final class Desktop: NSObject {
         // 螢幕保護結束的通知若漏掉，滑鼠一動就當作結束
         if screensaver, suspended, readPointer() != lastPointer { screensaver = false }
         remote.look(now: CACurrentMediaTime())
-        if isBlocked() || screensaver || isWatching(readPointer()) { suspend() } else { resume(); cursor.enforce() }
+        if isBlocked() || screensaver || isWatching(readPointer()) { suspend(); return }
+        // 剛放上去的視窗，系統要過一下才查得到，下一次再看有沒有被蓋住
+        if suspended { resume() } else { look() }
+        cursor.enforce()
+    }
+    private func look() {
+        let now = isCovered(markerWindow.windowNumber, readPointer())
+        if now != covered { covered = now; showOrHideCursor() }
     }
     private static func sessionBlocked() -> Bool {
         if NSScreen.screens.isEmpty || CGDisplayIsAsleep(CGMainDisplayID()) != 0 { return true }
@@ -115,10 +125,10 @@ final class Desktop: NSObject {
         resetCounters(); step(now, period: 1 / 60)   // 先把貓放到定位再藏游標，中間不會兩個都看不到
         front(); showOrHideCursor(); watchdog.start(); wake()
     }
-    private func showOrHideCursor() { if suspended || remote.active { cursor.show() } else { cursor.hide() } }
+    private func showOrHideCursor() { if suspended || remote.active || covered || markerStyle == .arrow { cursor.show() } else { cursor.hide() } }
     private func suspend() {
         guard !suspended else { return }
-        suspended = true
+        suspended = true; covered = false
         link?.invalidate(); link = nil; idleTimer?.invalidate(); idleTimer = nil; idle = false
         nap.drop(); metal.isHidden = false
         cursor.show(); watchdog.stop(); lastPointer = readPointer()
@@ -300,7 +310,7 @@ final class Desktop: NSObject {
         let rippling = f.clickAge >= 0 && f.clickAge < Marker.rippleTime
         let key = MarkerKey(style: markerStyle, yarn: f.yarn ? (coat?.yarn ?? "#F08DB3") : nil, angle: f.yarn ? Int(f.yarnAngle * 60) : 0, yaw: f.yarn ? Int(f.yaw * 40) : 0,
                             age: rippling ? Int(f.clickAge * 240) : -1, cursor: cursor.version, scale: scale, backing: markerWindow.backingScaleFactor)
-        let shape = cursor.kind == .image ? cursor.image : nil, hot = cursor.hotSpot
+        let shape = cursor.kind == .image && markerStyle != .arrow ? cursor.image : nil, hot = cursor.hotSpot
         if key != markerKey {
             markerKey = key
             // 原本的游標圖可能比標記大，熱點也不一定在中間
@@ -324,7 +334,7 @@ final class Desktop: NSObject {
     }
     /// 一般標記；游標是手指（可以點）時放大並加一圈
     static func pointer(_ c: CGContext, _ f: CatFrame, _ style: MarkerStyle, hand: Bool, _ scale: CGFloat) {
-        guard hand else { return Marker.draw(in: c, frame: f, style: style, yarn: Sticker.red, scale: scale) }
+        guard hand, style != .arrow else { return Marker.draw(in: c, frame: f, style: style, yarn: Sticker.red, scale: scale) }
         let r: CGFloat = 11, ring = CGPath(ellipseIn: CGRect(x: -r, y: -r, width: r * 2, height: r * 2), transform: nil)
         Sticker.stroke(c, ring, Sticker.color(0x33292A, 0.8), 4.4); Sticker.stroke(c, ring, Sticker.white, 3.2); Sticker.stroke(c, ring, Sticker.red, 1.6)
         var still = f; still.clickAge = -1

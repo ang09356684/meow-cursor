@@ -44,4 +44,5 @@ struct CatFrame {
     var nap: (side: Float, time: Double, puff: Double)?
 }
 
-enum MarkerStyle: String, CaseIterable, Codable { case laser, paw, none }
+/// arrow：系統游標留著，不畫標記
+enum MarkerStyle: String, CaseIterable, Codable { case laser, paw, arrow, none }

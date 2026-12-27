@@ -127,7 +127,7 @@ app 不附任何貓。`CatLibrary` 發現一隻都沒有時：
 **新增一個分頁**
 
 1. `PanelView.swift` 的 `PanelPage` 加一個 case，標題寫在翻譯檔的 `tab.<case>`。
-2. 補上 `right`（內容）、`restore`（右上角按鈕）兩個 `switch`，漏掉會編譯失敗；說明寫在翻譯檔的 `hint.<case>` 和 `hint.<case>.paused`，六種語言都要。
+2. 補上 `right`（內容）、`restore`（右上角按鈕）兩個 `switch`，漏掉會編譯失敗；說明寫在翻譯檔的 `hint.<case>` 和 `hint.<case>.paused`，七種語言都要。
 3. 內容寫成新的 `PanelXxx.swift`。有滑桿就接 `dragging: drag`，拖曳時才不會一直重畫小圖。
 4. `ControlPanel.snapshot` 加一行 `save(...)` 出截圖。
 5. 右頁內寬只有 512 pt，超過會把整個面板推歪。目前三個分頁加「恢復」按鈕已接近滿，第四個放不下，要先縮短名稱或移走按鈕。

@@ -127,8 +127,8 @@ public sealed partial class PanelStage
         }
     }
 
-    /// <summary>The cat of this moment, with the body shape on its way.</summary>
-    public Coat Shown => coat with { Physique = Shape, Shapes = Wet.Count == 0 ? coat.Shapes : [.. coat.Shapes, .. Wet] };
+    /// <summary>The cat of this moment, with the body shape on its way. A collar would cover what the brush should reach.</summary>
+    public Coat Shown => coat with { Physique = Shape, Collar = Brush is null ? coat.Collar : null, Shapes = Wet.Count == 0 ? coat.Shapes : [.. coat.Shapes, .. Wet] };
 
     /// <summary>Something moves that needs the full frame rate.</summary>
     public bool IsLively => Wet.Count > 0 || IsZooming || Playing is not null || Shape != coat.Home() || framing || held || aim is not null || MathF.Abs(spin) > 0.02f || since < BlendSeconds;

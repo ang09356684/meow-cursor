@@ -95,12 +95,14 @@ public sealed class ThriftTests : IDisposable
 
     // ---- Pictures that look the same ----
 
-    [Fact]
-    public void A_picture_that_is_not_drawn_again_would_have_looked_the_same()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_picture_that_is_not_drawn_again_would_have_looked_the_same(bool wearsCollar)
     {
         const int side = 272;
         const float span = Rig.CanvasSpan, limit = 0.25f;
-        var coat = Calico();
+        var coat = Calico() with { Collar = wearsCollar ? "#2050FF" : null, Bell = wearsCollar };
         var brain = new Brain { Scale = 87 };
         (Rig Rig, PixelPicture Picture)? last = null;
         int kept = 0, drawn = 0;

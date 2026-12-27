@@ -23,6 +23,21 @@ public static class Maths
     /// <summary>How far to go in this frame. Never overshoots, and does nothing when dt is 0.</summary>
     public static float Ease(float dt, float tau) => 1 - MathF.Exp(-dt / tau);
 
+    /// <summary>The smaller of two distances, with a soft seam where they are about the same. "smin" in the shader.</summary>
+    public static float Melt(float a, float b, float k)
+    {
+        var h = MathF.Max(k - MathF.Abs(a - b), 0) / k;
+        return MathF.Min(a, b) - h * h * k * 0.25f;
+    }
+
+    /// <summary>One bone: the distance to it, and how far along it is (0 to 1). "cap" in the shader.</summary>
+    public static (float Far, float Along) Capsule(Vector3 p, Vector3 a, float ra, Vector3 b, float rb)
+    {
+        Vector3 pa = p - a, ba = b - a;
+        var h = Clamp01(Vector3.Dot(pa, ba) / MathF.Max(Vector3.Dot(ba, ba), 1e-6f));
+        return ((pa - ba * h).Length() - Lerp(ra, rb, h), h);
+    }
+
     /// <summary>The same angle between -pi and pi.</summary>
     public static float WrapPi(float a) => a - MathF.Tau * MathF.Floor((a + MathF.PI) / MathF.Tau);
 

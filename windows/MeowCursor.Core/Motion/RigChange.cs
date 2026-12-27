@@ -9,15 +9,15 @@ namespace MeowCursor.Core.Motion;
 public static class RigChange
 {
     // How far the outermost points of a part are from its middle, in units: turning by one radian moves them this much.
-    private const float HeadReach = 0.30f, EyeHeight = 0.062f, MouthHeight = 0.036f, GirthReach = 0.10f, LegReach = 0.08f;
+    private const float HeadReach = 0.30f, EyeHeight = 0.062f, MouthHeight = 0.036f, GirthReach = 0.10f, LegReach = 0.08f, NeckReach = 0.20f, BellReach = 0.06f;
 
     // Where the shader switches to another drawing of the eyes and the mouth.
-    private const float ClosedEye = 0.22f, OpenMouth = 0.08f, Yes = 0.5f;
+    private const float ClosedEye = 0.22f, OpenMouth = 0.08f, Yes = 0.5f, HasBell = 1.5f;
 
     /// <summary>How far the part that moved most is from where it was, in units. Infinite when something else changed, for example a colour.</summary>
     public static float Between(Rig a, Rig b)
     {
-        ReadOnlySpan<Vector4> u = a.Uniforms, v = b.Uniforms;
+        ReadOnlySpan<Vector4> u = a.AllUniforms, v = b.AllUniforms;
         if (IsAnotherPicture(u, v)) return float.PositiveInfinity;
         float most = 0;
         void See(float moved) => most = Math.Max(most, moved);
@@ -38,6 +38,17 @@ public static class RigChange
         See(Math.Abs(u[52].W - v[52].W) * LegReach);
         See(Math.Abs(u[53].Y - v[53].Y) * HeadReach);
         See(Math.Abs(u[53].Z - v[53].Z) * GirthReach);
+        if (u[55].W > Yes)
+        {
+            // The collar lies on the body, which was looked at above, so only its own place and size are left.
+            See((a.InWorld(56) - b.InWorld(56)).Length() + Math.Abs(u[56].W - v[56].W));
+            See((a.Turned(57) - b.Turned(57)).Length() * NeckReach + Math.Abs(u[57].W - v[57].W) + Math.Abs(u[59].W - v[59].W));
+        }
+        if (u[55].W > HasBell)
+        {
+            See((a.InWorld(58) - b.InWorld(58)).Length() + Math.Abs(u[58].W - v[58].W));
+            See((a.Turned(59) - b.Turned(59)).Length() * BellReach);
+        }
         return float.IsFinite(most) ? most : float.PositiveInfinity;
     }
 
@@ -51,6 +62,6 @@ public static class RigChange
         if (u[5].W < ClosedEye != v[5].W < ClosedEye || u[11].W > OpenMouth != v[11].W > OpenMouth) return true;
         for (var i = 42; i < 46; i++)
             if (u[i] != v[i]) return true;                                                                // colours
-        return u[54] != v[54];
+        return u[54] != v[54] || u[55] != v[55] || u[61] != v[61];                                        // the other eye, collar, bell
     }
 }

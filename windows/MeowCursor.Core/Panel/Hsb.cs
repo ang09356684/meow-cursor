@@ -67,12 +67,17 @@ public static class CatPalette
         new("sky", "#8CC8EE"), new("blue", "#5B8DD6"), new("purple", "#B79BE0"), new("beige", "#E9D9C0"), new("gray", "#9BA0A8"),
     ];
 
+    /// <summary>Three metals, and the colours of yarn that are not nearly the same.</summary>
+    private static readonly Tone[] Bell =
+        [new("gold", CoatParts.BellGold), new("silver", "#CDD2DA"), new("copper", "#D08A5B"), .. Yarn.Where(t => t.Name is not ("yellow" or "beige" or "gray"))];
+
     /// <summary>The suggestions for one of the swatches of a cat.</summary>
     public static IReadOnlyList<Tone> For(string swatch) => swatch switch
     {
         "eye" => Eye,
         "nose" or "earInner" => Skin,
-        "yarn" => Yarn,
+        "yarn" or "collar" => Yarn,
+        "bell" => Bell,
         _ => Fur,
     };
 }

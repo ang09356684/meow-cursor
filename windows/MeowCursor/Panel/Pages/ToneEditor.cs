@@ -69,7 +69,7 @@ internal static class ToneEditor
 
     private static string NameOf(Ui ui, string part, string hex, bool isOriginal)
     {
-        if (isOriginal) return ui["tone.original"];
+        if (isOriginal && part != "collar") return ui["tone.original"];   // next to the choice of a collar it would sound as if that was meant
         return CatPalette.For(part).FirstOrDefault(t => t.Hex == hex) is { Name: { } name } ? ui[$"color.{name}"] : ui["tone.custom"];
     }
 
@@ -90,9 +90,14 @@ internal static class ToneEditor
         field.Left += Commit;
         var reset = ui.Seam(ui["tone.reset"], () => paint(null), changed);
         reset.Margin = new Thickness(8, 0, 0, 0);
-        FrameworkElement title = part == "eye" ? (FrameworkElement)PaintTools.Eyes(ui) : ui.Hand(ui[$"swatch.{part}"], 16);
+        var title = part switch
+        {
+            "eye" => (FrameworkElement)PaintTools.Eyes(ui),
+            "collar" => (FrameworkElement)PaintTools.Collar(ui),
+            _ => ui.Hand(ui[$"swatch.{part}"], 16),
+        };
         DockPanel.SetDock(title, Dock.Left);
-        return Ui.Ends(Ui.At(new DockPanel { Children = { Ui.At(title, new Thickness()), Ui.At(name, new Thickness(part == "eye" ? 2 : 8, 2, 4, 0)) } }, new Thickness()), Ui.Row(field, reset));
+        return Ui.Ends(Ui.At(new DockPanel { Children = { Ui.At(title, new Thickness()), Ui.At(name, new Thickness(part is "eye" or "collar" ? 2 : 8, 2, 4, 0)) } }, new Thickness()), Ui.Row(field, reset));
     }
 
     /// <summary>Sewing buttons in the usual colours of cats.</summary>

@@ -4,6 +4,7 @@ using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
+using MeowCursor.Core.Coats;
 using MeowCursor.Core.Panel;
 using MeowCursor.Core.Text;
 using MeowCursor.Panel.Craft;
@@ -94,7 +95,7 @@ internal sealed class PanelView : Grid
         left.Update();
         // Another page is built; the same page is only brought up to date.
         var key = (context.Page, context.Draft is not null, context.Library.Starter is not null, context.Cat.Id, context.Cat.Name, context.Library.Cats.Count,
-            context.Texts.Language, context.Page == PanelPage.Coat ? (context.Swatch, context.Eyes, context.Stage.Brush?.Color) : default, context.Notice);
+            context.Texts.Language, context.Page == PanelPage.Coat ? (context.Swatch, context.Eyes, context.Stage.Brush?.Color, context.Dressed.Wears() == CollarWear.Bell) : default, context.Notice);
         if (!key.Equals(builtFor))
         {
             var samePage = builtFor is not null && scroll is not null && (context.Page, context.Draft is null) == shownPage;

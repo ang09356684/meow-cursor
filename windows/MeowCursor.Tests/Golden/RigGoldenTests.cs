@@ -23,17 +23,28 @@ public class RigGoldenTests(ITestOutputHelper output)
             var rig = Rig.Build(pose, row.GetProperty("yaw").GetSingle(), coat,
                 new RigView(new Vector2(320, 320), Rig.CanvasSpan / 320, Ink: 0.0164f, Border: 0.0328f, Time: row.GetProperty("time").GetSingle()));
 
-            var uniforms = row.GetProperty("uniforms");
-            Assert.Equal(uniforms.GetArrayLength(), rig.Uniforms.Length);
-            for (var i = 0; i < rig.Uniforms.Length; i++)
-                for (var j = 0; j < 4; j++)
-                    Check(uniforms[i][j].GetDouble() - rig.Uniforms[i][j], $"{where}, uniform {i}.{j}");
+            CheckAll(row.GetProperty("uniforms"), rig, where);
             Check(row.GetProperty("head")[0].GetDouble() - rig.HeadScreen.X, $"{where}, head x");
             Check(row.GetProperty("head")[1].GetDouble() - rig.HeadScreen.Y, $"{where}, head y");
             count++;
         }
         output.WriteLine($"{count} rigs, largest difference {worst:0.######}");
         Assert.True(count > 200);
+
+        // Collar and bell: sitting, lying, asleep, half a ball, a ball, the largest and the smallest body.
+        foreach (var cat in GoldenCollars.All)
+        {
+            var rig = Rig.Build(cat.Pose, cat.Yaw, cat.Coat, new RigView(new Vector2(320, 320), Rig.CanvasSpan / 320, Ink: 0.0164f, Border: 0.0328f, Time: 0));
+            CheckAll(cat.Uniforms, rig, cat.Name);
+        }
+
+        void CheckAll(System.Text.Json.JsonElement uniforms, Rig rig, string where)
+        {
+            Assert.Equal(uniforms.GetArrayLength(), rig.Uniforms.Length);
+            for (var i = 0; i < rig.Uniforms.Length; i++)
+                for (var j = 0; j < 4; j++)
+                    Check(uniforms[i][j].GetDouble() - rig.Uniforms[i][j], $"{where}, uniform {i}.{j}");
+        }
 
         void Check(double difference, string what)
         {

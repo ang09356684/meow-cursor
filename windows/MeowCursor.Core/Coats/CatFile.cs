@@ -103,7 +103,7 @@ public static class CatFile
     }
 
     /// <summary>For colours a cat can do without.</summary>
-    private static string? HexOrNothing(string? color) => color is not null && CoatParts.IsHex(color) ? color : null;
+    internal static string? HexOrNothing(string? color) => color is not null && CoatParts.IsHex(color) ? color : null;
 
     private sealed record Head
     {

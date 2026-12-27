@@ -2,10 +2,10 @@
 // one ray. Coats live on the body parts, not on the screen, so they follow any pose. Port of Shader.swift: same names, same
 // order. The numbers come from Rig.cs; both have to change together.
 
-cbuffer Uniforms : register(b0) { float4 u[56]; };
+cbuffer Uniforms : register(b0) { float4 u[62]; };
 // The parts as seen from the camera, from RigReach.cs. A line: start and direction; 1 / length^2, lean, thickness and how it
 // grows; depth, how it grows, 1 / length. A dot: middle, depth, thickness.
-cbuffer Reach : register(b1) { float4 Lines[20 * 3], Dots[9]; };
+cbuffer Reach : register(b1) { float4 Lines[20 * 3], Dots[11]; };
 Texture2DArray<float4> Coats : register(t0);
 SamplerState Smooth : register(s0);
 
@@ -31,6 +31,13 @@ SamplerState Smooth : register(s0);
 #define U_BODY 52
 #define U_BODY2 53
 #define U_EYER 54
+// The collar (Collar.cs). All 0 for a cat without one.
+#define U_COLLAR 55
+#define U_BAND 56
+#define U_BANDN 57
+#define U_BELL 58
+#define U_BELLF 59
+#define U_BELLC 61
 #define TAILN 8
 
 static const float DEGREES = 180.0 / 3.14159265358979;
@@ -109,6 +116,17 @@ float dEar(float3 p, int i) {
     return min(tri(p, A, M, T), tri(p, M, B, T)) - 0.028;
 }
 
+// The collar: a ring that is everywhere as far from the head, and bulges out along the skin. It is as wide as the body, so it
+// never floats. "under" is the distance to what it lies on.
+float dBand(float3 p, float under) {
+    float r = u[U_BELLF].w * 0.75;
+    float2 q = float2(under - u[U_BELLF].w, abs(length(p - u[U_BAND].xyz) - u[U_BAND].w) - u[U_BANDN].w) + r;
+    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+}
+// It lies on the torso and the shoulders. An arm away from the torso does not count, or a lifted one would wear a collar too.
+float dUnder(float torso, float body) { return max(body, torso - 0.045); }
+float dBell(float3 p) { return u[U_COLLAR].w > 1.5 ? length(p - u[U_BELL].xyz) - u[U_BELL].w : 1e3; }
+
 // ---- Which parts a ray can come near to ----
 // Not in the Mac version. A part that is too far away cannot change a pixel, so its distance does not have to be calculated.
 #define ON_SPINE 1
@@ -117,6 +135,7 @@ float dEar(float3 p, int i) {
 #define ON_SKULL 64
 #define ON_EAR 128    // times 1, 2
 #define ON_HEAD (ON_SKULL | ON_EAR * 3)
+#define ON_COLLAR 512
 
 // What a ray finds out before it starts. All distances are never more than the real ones.
 struct Ahead {
@@ -170,6 +189,14 @@ Ahead lookAhead(float2 s, float band, float ground) {
     if (tail < count) r.on |= ON_TAIL;
     if (tail < countGround) r.onGround |= ON_TAIL;
     body = min(body, smin(torso, tail, 0.035));
+    [branch] if (u[U_COLLAR].w > 0.5) {
+        float worn = dotAt(9, s, 1, reach, r.range);
+        [branch] if (u[U_COLLAR].w > 1.5) worn = min(worn, dotAt(10, s, 1, reach, r.range));
+        // Its shape depends on the torso.
+        if (worn < count) r.on |= ON_COLLAR | ON_SPINE;
+        if (worn < countGround) r.onGround |= ON_COLLAR | ON_SPINE;
+        body = min(body, worn);
+    }
     float skull = smin(dotAt(4, s, 0.95, reach, r.range), min(dotAt(5, s, 1, reach, r.range), dotAt(6, s, 1, reach, r.range)), 0.07 * u[U_BODY].x);
     skull = smin(skull, min(dotAt(7, s, 1, reach, r.range), dotAt(8, s, 1, reach, r.range)), 0.055 * u[U_BODY].x);
     float2 ears = float2(lineAt(18, s, reach, r.range), lineAt(19, s, reach, r.range));
@@ -186,7 +213,9 @@ float mapNear(float3 p, uint on) {
     [loop] for (int i = 0; i < 4; i++) {
         [branch] if (on & (ON_LEG << (uint)i)) body = min(body, smin(torso, dLeg(p, i, t), 0.05));
     }
+    float under = body;
     [branch] if (on & ON_TAIL) body = min(body, smin(torso, dTail(p, t), 0.035));
+    [branch] if (on & ON_COLLAR) body = min(body, min(dBand(p, dUnder(torso, under)), dBell(p)));
     float nearest = body;
     [branch] if ((on & ON_HEAD) && length(p - u[U_HEAD].xyz) - u[U_BODY2].x <= body) {
         float head = 1e3, ears = 1e3;
@@ -279,6 +308,26 @@ float3 earColour(float3 p, int s, float lod) {
     return lerp(ec, u[U_EARIN].rgb, inner);
 }
 
+// Collar and bell on top of the coat.
+float3 collar(float3 c, float3 p, float px, float under) {
+    // A ray stops a little before the surface, so everything within 0.003 counts as touched.
+    float aa = max(px, 0.002), band = dBand(p, under) - 0.003, bell = dBell(p) - 0.003;
+    // Darker at both edges, so that it looks like a thick ribbon.
+    float h = abs(length(p - u[U_BAND].xyz) - u[U_BAND].w) / u[U_BANDN].w;
+    c = lerp(c, u[U_COLLAR].rgb * lerp(1.0, 0.62, smoothstep(0.62, 0.95, h)), 1.0 - smoothstep(0.0, aa, band));
+    [branch] if (bell < aa) {
+        // f is where the opening looks, n is up.
+        float3 q = (p - u[U_BELL].xyz) / u[U_BELL].w, f = u[U_BELLF].xyz, s = normalize(cross(u[U_BANDN].xyz, f)), n = cross(f, s);
+        float up = dot(q, n);
+        float2 e = float2(max(abs(dot(q, s)) - 0.40, 0.0), up + 0.24);
+        float3 gold = u[U_BELLC].rgb;
+        gold = lerp(pow(abs(gold), 1.6) * 0.9, gold, smoothstep(-0.7, 0.2, up));   // the lower half is darker
+        gold = lerp(gold, float3(0.25, 0.15, 0.10), (1.0 - smoothstep(-aa, aa, (length(e) - 0.16) * u[U_BELL].w)) * step(0.0, dot(q, f)));
+        c = lerp(c, gold, 1.0 - smoothstep(0.0, aa, bell));
+    }
+    return c;
+}
+
 // How far a point on a round end is from the start of the bone: 0 is the rim, 1 the very end.
 float capAt(float3 p, float3 a, float3 b) { return saturate(dot(normalize(a - p), normalize(b - a))); }
 
@@ -301,11 +350,12 @@ float3 material(float3 p, float px) {
     r -= ax * dot(r, ax);
     float3 c = coat(0, float2(us, atan2(dot(r, lf), dot(r, up)) * DEGREES), lod);
 
-    float bl = 1e9, bu = 0;
+    float bl = 1e9, bu = 0, trunk = dT;
     int bi = 0;
     [loop] for (int i = 0; i < 4; i++) {
         float t, d = dLeg(p, i, t);
         if (d < bl) { bl = d; bu = t; bi = i; }
+        trunk = min(trunk, smin(dT, d, 0.05));
     }
     if (bl < dT + 0.02) {
         int o = U_LEG + bi * 3, lower = bu > 0.5 ? 1 : 0;
@@ -332,6 +382,7 @@ float3 material(float3 p, float px) {
         if (de < dh + 0.01) hc = lerp(hc, earColour(p, de0 < de1 ? 0 : 1, lod), smoothstep(-0.008, 0.004, dh - de));
         c = lerp(c, hc, smoothstep(-0.006, 0.004, body - min(dh, de)));
     }
+    [branch] if (u[U_COLLAR].w > 0.5) c = collar(c, p, px, dUnder(dT, trunk));
     return c;
 }
 

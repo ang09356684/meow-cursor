@@ -90,6 +90,12 @@ public sealed class PanelPageTests : IDisposable
             }
             context.PickSwatch("eye");
             Check(context, language, "eyes");
+            context.PickSwatch("collar");
+            Check(context, language, "without a collar");
+            context.Change(s => s.Wear(context.Cat, CollarWear.Bell));
+            Check(context, language, "collar");
+            context.PickSwatch("bell");
+            Check(context, language, "bell");
             context.StartPainting();
             Check(context, language, "painting");
             context.Art.Dispose();

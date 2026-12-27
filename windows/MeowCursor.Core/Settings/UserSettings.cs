@@ -75,7 +75,12 @@ public sealed record UserSettings
             "eyeR" => e.Colors.With("eyeR", hex ?? cat.ColorOf("eyeR")),
             _ => e.Colors.With(id, hex),
         },
+        // Picking a colour for a collar means that the cat should wear it.
+        Wear = id == "collar" && hex is not null && (e.Wear ?? cat.Wears()) == CollarWear.Off ? CollarWear.Band : e.Wear,
     });
+
+    /// <summary>Puts a collar on, with or without a bell, or takes it off. The cat has to be the original one.</summary>
+    public UserSettings Wear(Coat cat, CollarWear wear) => Edit(cat, e => e with { Wear = wear });
 
     /// <summary>Replaces everything that was painted with the brush. The cat has to be the original one.</summary>
     public UserSettings Draw(Coat cat, IReadOnlyList<CoatShape> painted) => Edit(cat, e => e with { Painted = painted });
@@ -102,6 +107,7 @@ public sealed record UserSettings
         var right = cat.EyeR ?? edit.Colors.GetValueOrDefault("eye") ?? cat.Eye;
         edit = edit with { Colors = edit.Colors.Where(c => !string.Equals(c.Value, c.Key == "eyeR" ? right : cat.ColorOf(c.Key), StringComparison.OrdinalIgnoreCase)).ToDictionary() };
         if (edit.Painted is { Count: 0 }) edit = edit with { Painted = null };
+        if (edit.Wear == cat.Wears()) edit = edit with { Wear = null };
         if (edit.Hidden is { } hidden && hidden.ToHashSet().SetEquals(cat.Hidden ?? [])) edit = edit with { Hidden = null };
         return this with { CoatEdits = CoatEdits.With(cat.Id, edit.IsEmpty ? null : edit) };
     }

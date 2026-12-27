@@ -14,8 +14,8 @@ public sealed class RigReach
     /// <summary>Back and neck, four legs, tail, two ears, in this order.</summary>
     public const int LineCount = 3 + 4 * 2 + 7 + 2;
 
-    /// <summary>Four paws, then the skull: the whole, both cheeks, both sides of the muzzle.</summary>
-    public const int DotCount = 4 + 5;
+    /// <summary>Four paws, then the skull: the whole, both cheeks, both sides of the muzzle. Then collar and bell, for cats that wear them.</summary>
+    public const int DotCount = 4 + 5 + 2;
 
     public const int ValueCount = LineCount * 3 + DotCount;
 
@@ -53,7 +53,7 @@ public sealed class RigReach
     public Vector2 Low { get; }
     public Vector2 High { get; }
 
-    public static RigReach Of(Rig rig) => new(rig.Uniforms);
+    public static RigReach Of(Rig rig) => new(rig.AllUniforms);
 
     private void AddLines(ReadOnlySpan<Vector4> u)
     {
@@ -87,6 +87,8 @@ public sealed class RigReach
         AddDot(InHead(0.060f, -0.066f, -0.055f), 0.104f * headSize, 1);
         AddDot(InHead(0.166f, 0.022f, -0.070f), 0.058f * headSize, 1);
         AddDot(InHead(0.166f, -0.022f, -0.070f), 0.058f * headSize, 1);
+        if (u[55].W > 0.5f) AddDot(Xyz(u[60]), u[60].W, 1);
+        if (u[55].W > 1.5f) AddDot(Xyz(u[58]), u[58].W, 1);
     }
 
     /// <summary>The fourth number of an end is its thickness.</summary>

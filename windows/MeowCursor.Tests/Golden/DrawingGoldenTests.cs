@@ -59,6 +59,19 @@ public sealed class DrawingGoldenTests(ITestOutputHelper output) : IDisposable
         Assert.Equal(15, index);
     }
 
+    [Fact]
+    public void Collar_and_bell_look_like_on_the_Mac()
+    {
+        var expected = PixelPicture.Load(Path.Combine(GoldenFiles.Folder, "collar.png"));
+        using var renderer = new CatRenderer(graphics);
+        using var picture = new Picture(graphics, Side, Side);
+        var all = GoldenCollars.All;
+        Assert.Equal(10, all.Count);
+        // A collar is small: without it only one pixel in 500 is different, so this is much stricter than the others.
+        for (var i = 0; i < all.Count; i++)
+            Judge($"collar-{i}", expected.Cell(i % 5, i / 5, Side), Draw(renderer, picture, all[i].Pose, all[i].Yaw, all[i].Coat), average: 0.05, noticeable: 0.0003);
+    }
+
     [Theory]
     [InlineData("calico")]
     [InlineData("heitang")]

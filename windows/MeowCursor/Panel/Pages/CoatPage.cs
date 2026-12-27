@@ -40,17 +40,18 @@ internal static class CoatPage
     {
         var context = ui.Context;
         var title = ui[$"swatch.{id}"];
-        bool Changed() => IsChanged(context, id);
+        bool Changed() => IsChanged(context, id) || id == "collar" && context.Dressed.Wears() != context.Cat.Wears();
         var patch = ui.Drawn((d, size, theme) =>
         {
             // Face to face, the right eye of the cat is on the left.
             var colour = Coat.Rgb(context.Dressed.ColorOf(id));
-            Fabric(d, new Rect(size), id == "eye" ? Coat.Rgb(context.Dressed.ColorOf("eyeR")) : colour, colour, theme);
+            if (id == "collar" && context.Dressed.Collar is null) d.DrawRoundedRectangle(Brushes.Transparent, Paint.Seam(theme.Soft, 1.5, 4, 4), new Rect(size).Inset(0.75), 9, 9);
+            else Fabric(d, new Rect(size), id == "eye" ? Coat.Rgb(context.Dressed.ColorOf("eyeR")) : colour, colour, theme);
             if (Changed()) d.DrawEllipse(Paint.Brush(theme.Ink), Paint.Line(theme.Page, 1.5), new Point(size.Width - 7, 7), 4, 4);
         });
-        (patch.Width, patch.Height) = (42, 36);
         // The loop of yarn goes around the name too.
         var margin = room > 80 ? 8 : room > 60 ? 6 : 3;
+        (patch.Width, patch.Height) = (Math.Min(42, room - margin * 2), 36);
         var label = ui.Note(title, t => t.Ink);
         if (on) label.FontWeight = FontWeights.SemiBold;
         var content = Ui.Column(patch, Ui.Fit(label, Math.Min(66, room - margin * 2)));

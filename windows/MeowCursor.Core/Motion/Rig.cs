@@ -26,7 +26,10 @@ public readonly record struct RigView(Vector2 Pixels, float UnitsPerPixel, float
 /// </summary>
 public sealed class Rig
 {
-    public const int UniformCount = 56;
+    /// <summary>With a collar; the last ones are only used by cats that wear one.</summary>
+    public const int UniformCount = Collar.First + Collar.Count;
+
+    private const int WithoutCollar = Collar.First + 1;
 
     /// <summary>The side of the square picture, in units.</summary>
     public const float CanvasSpan = 2.5f;
@@ -42,10 +45,14 @@ public sealed class Rig
     private const float ShadowDarkness = 0.26f;
 
     private readonly Vector4[] u = new Vector4[UniformCount];
+    private bool wearsCollar;
 
     private Rig() { }
 
-    public ReadOnlySpan<Vector4> Uniforms => u;
+    public ReadOnlySpan<Vector4> Uniforms => u.AsSpan(0, wearsCollar ? UniformCount : WithoutCollar);
+
+    /// <summary>As many as the shader has room for. Without a collar the last ones are 0.</summary>
+    public ReadOnlySpan<Vector4> AllUniforms => u;
 
     /// <summary>The middle of the head on the screen, in units from the feet, y up.</summary>
     public Vector2 HeadScreen { get; private set; }
@@ -79,6 +86,8 @@ public sealed class Rig
         var head = Xyz(u[9]);
         for (var i = 6; i < 34; i++)
             if (i is <= 8 or >= 14) u[i] = new Vector4(head + new Vector3(-0.05f, 0, i % 3 * 0.01f), 0.03f);
+        Array.Clear(u, Collar.First, Collar.Count);   // there is no neck left
+        wearsCollar = false;
     }
 
     /// <summary>The factors of one body shape. As a ball the differences shrink, or the ball would not be round.</summary>
@@ -119,6 +128,8 @@ public sealed class Rig
         PlaceColours(coat);
         var tipReach = PlaceEars(p, head, body);
         PlaceBounds(shape, body, tipReach);
+        if (coat.Collar is { } collar)
+            wearsCollar = Collar.Put(u, Coat.Rgb(collar), coat.Bell == true ? Coat.Rgb(coat.ColorOf("bell")) : null, body.Ball, Uprightness(p), inverse * -Vector3.UnitY);
 
         HeadScreen = Project(rz * (rpr * (head - Centre) + Centre) + lift);
     }
@@ -183,7 +194,7 @@ public sealed class Rig
         var hindBend = Normalize(Vector3.UnitX + new Vector3(-0.4f, 0, 1.4f) * p.KneeUp);
         ReadOnlySpan<Vector3> paws = [p.PawFL, p.PawFR, p.PawHL, p.PawHR];
         // Elbows and knees never go below the ground, except when the cat rolls or lies on its side.
-        var level = (1 - Smooth(0.25f, 0.6f, Abs(p.Roll))) * (1 - Smooth(0.2f, 0.5f, Abs(p.Pitch)));
+        var level = Uprightness(p);
         for (var i = 0; i < 4; i++)
         {
             var front = i < 2;
@@ -197,6 +208,9 @@ public sealed class Rig
             u[16 + i * 3] = new Vector4(paws[i], 0.041f * b.LegThick);
         }
     }
+
+    /// <summary>1 on its feet, 0 while the cat rolls or lies on its side.</summary>
+    private static float Uprightness(in Pose p) => (1 - Smooth(0.25f, 0.6f, Abs(p.Roll))) * (1 - Smooth(0.2f, 0.5f, Abs(p.Pitch)));
 
     /// <summary>The joint between two points for two given lengths. Too far apart, the leg gets longer instead of breaking.</summary>
     private static Vector3 Bend(Vector3 from, Vector3 to, float l1, float l2, Vector3 bend)

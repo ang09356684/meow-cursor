@@ -202,6 +202,11 @@ public class CatFileTests
             library.Rename(id, "renamed");
             var cat = new CatLibrary(folder, "first", _ => { }).Find(id)!;
             Assert.Equal(("renamed", "#E2574C", true), (cat.Name, cat.Collar, cat.Bell));
+
+            // Somebody may have changed the file by hand. A colour that is none would be drawn in the colour for mistakes.
+            var path = Path.Combine(folder, $"{id}.json");
+            File.WriteAllText(path, File.ReadAllText(path).Replace("#E2574C", "red"));
+            Assert.Null(new CatLibrary(folder, "first", _ => { }).Find(id)!.Collar);
         }
         finally
         {

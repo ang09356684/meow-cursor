@@ -64,7 +64,7 @@ internal sealed class CatRenderer : IDisposable
         var reach = RigReach.Of(rig);
         var context = graphics.Context;
         context.ClearRenderTargetView(target, new Color4(0, 0, 0, 0));
-        context.UpdateSubresource(MemoryMarshal.AsBytes(rig.Uniforms), uniforms);
+        context.UpdateSubresource(MemoryMarshal.AsBytes(rig.AllUniforms), uniforms);
         context.UpdateSubresource(MemoryMarshal.AsBytes(reach.Values), reaches);
         context.RSSetViewport(area);
         context.RSSetState(cut);

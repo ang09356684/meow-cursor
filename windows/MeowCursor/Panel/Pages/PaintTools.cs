@@ -48,7 +48,7 @@ internal static class PaintTools
     }
 
     /// <summary>One of a few choices in a row: a solid line around the current one, stitches around the others.</summary>
-    private static StickerButton Choice(this Ui ui, string title, double height, double padding, Func<bool> selected, Action pick, string? spoken = null)
+    public static StickerButton Choice(this Ui ui, string title, double height, double padding, Func<bool> selected, Action pick, string? spoken = null)
     {
         var frame = ui.Drawn((d, size, theme) =>
         {
@@ -63,6 +63,11 @@ internal static class PaintTools
             AutomationProperties.SetItemStatus(b, selected() ? ui["on"] : "");
         });
     }
+
+    /// <summary>No collar, a collar, or one with a bell.</summary>
+    public static UIElement Collar(Ui ui) => Ui.Row([.. Enum.GetValues<CollarWear>().Select(wear => (UIElement)Ui.At(
+        ui.Choice(ui[$"collar.{wear.ToString().ToLowerInvariant()}"], 34, 10, () => ui.Context.Dressed.Wears() == wear, () => ui.Context.Change(s => s.Wear(ui.Context.Cat, wear))),
+        new Thickness(0, 0, 6, 0)))]);
 
     /// <summary>Both eyes, or one of them.</summary>
     public static UIElement Eyes(Ui ui) => Ui.Row([.. Enum.GetValues<EyeSide>().Select(side =>

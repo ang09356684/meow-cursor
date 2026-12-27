@@ -38,20 +38,6 @@ public sealed partial class CoatSkin(Rig rig)
 
     private Vector3 At(int i) => new(u[i].X, u[i].Y, u[i].Z);
 
-    private static float Melt(float a, float b, float k)
-    {
-        var h = Math.Max(k - MathF.Abs(a - b), 0) / k;
-        return Math.Min(a, b) - h * h * k * 0.25f;
-    }
-
-    /// <summary>One bone: the distance, and how far along it is (0 to 1).</summary>
-    private static (float Far, float Along) Capsule(Vector3 p, Vector3 a, float ra, Vector3 b, float rb)
-    {
-        Vector3 pa = p - a, ba = b - a;
-        var h = Clamp01(Vector3.Dot(pa, ba) / Math.Max(Vector3.Dot(ba, ba), 1e-6f));
-        return ((pa - ba * h).Length() - Lerp(ra, rb, h), h);
-    }
-
     private (float Far, float Along) Bone(Vector3 p, int i) => Capsule(p, At(i), u[i].W, At(i + 1), u[i + 1].W);
 
     private Vector3 NeckEnd => At(9) - (At(10) + At(12)) * (0.07f * HeadSize);

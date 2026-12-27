@@ -64,7 +64,7 @@ internal sealed class PanelArt : IDisposable
 
     /// <summary>Everything that changes how a cat looks.</summary>
     public static string LookOf(Coat c, bool withShape = true) => string.Join('|', [
-        .. c.Colors.OrderBy(p => p.Key, StringComparer.Ordinal).Select(p => p.Value), c.Eye, c.ColorOf("eyeR"), c.Nose, c.EarInner, c.Yarn, PaintOf(c), .. (c.Hidden ?? []).Order(StringComparer.Ordinal),
+        .. c.Colors.OrderBy(p => p.Key, StringComparer.Ordinal).Select(p => p.Value), c.Eye, c.ColorOf("eyeR"), c.Nose, c.EarInner, c.Yarn, c.Collar ?? "", c.Wears() == CollarWear.Bell ? c.ColorOf("bell") : "", PaintOf(c), .. (c.Hidden ?? []).Order(StringComparer.Ordinal),
         .. withShape ? Physique.Fields.Select(f => f.Get(c.Home()).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)) : []]);
 
     /// <summary>The traced patches of a cat never change, the painted ones do.</summary>

@@ -2,23 +2,25 @@
 
 # Meow Cursor
 
-Convierte el puntero del ratón de tu Mac o PC con Windows en un gatito animado. Persigue un punto láser rojo, y ese punto es donde haces clic.
+Convierte el puntero del ratón en un gato, en Mac y Windows.
 
-**[Descargar para Mac](https://github.com/ang09356684/meow-cursor/releases/latest)** · macOS 14 o posterior, chip de Apple · [Cómo instalarlo](#instalación)
+Mueve el ratón y el gato corre detrás. Haz clic y da un toque con la pata. En lugar de la flecha verás un punto láser rojo: donde está el punto, ahí haces clic.
+
+**[Descargar para Mac](https://github.com/ang09356684/meow-cursor/releases/latest)** · macOS 14 o posterior, chip de Apple · [Cómo instalarlo](#instalación-en-mac)
 
 **[Descargar para Windows](https://github.com/ang09356684/meow-cursor/releases)** · Windows 11 de 64 bits · [Cómo instalarlo](#instalación-en-windows)
 
 ![Un gato calicó camina por el escritorio, pulsa un botón, hace rodar un ovillo y se marea](docs/images/readme/hero.gif)
 
-- 14 gestos que responden cuando mueves el ratón, haces clic, arrastras, giras la rueda o cambias el volumen.
-- 13 pelajes básicos. Cambia cualquier color (cada ojo puede tener el suyo), pinta manchas directamente sobre el gato y ajusta su cuerpo.
-- Crea tu propio gato a partir de fotos, o guarda un gato en un archivo y envíaselo a un amigo.
-- No se conecta a la red ni necesita permisos del sistema.
-- Disponible en español, inglés, chino tradicional, japonés, tailandés y coreano. Usa el idioma del sistema.
+- 14 gestos. El gato reacciona de forma distinta cuando haces clic, arrastras, giras la rueda o cambias el volumen. Si dejas quieto el ratón, se sienta, se lame y acaba durmiéndose.
+- 13 pelajes incluidos. Puedes cambiar los colores, las manchas y el cuerpo, poner cada ojo de un color o pintar tus propias manchas con un pincel.
+- Crea un gato como el tuyo a partir de fotos y guárdalo en un archivo para compartirlo con tus amigos.
+- No necesita conexión a internet ni pide permisos del sistema.
+- Disponible en seis idiomas: español, inglés, chino tradicional, japonés, tailandés y coreano. Al principio usa el idioma del sistema, y puedes cambiarlo.
 
 ## Gestos
 
-**Clic**
+**Clic y arrastre**
 
 <table>
 <tr>
@@ -29,7 +31,7 @@ Convierte el puntero del ratón de tu Mac o PC con Windows en un gatito animado.
 </tr>
 </table>
 
-**Mover**
+**Rueda, sacudidas y más**
 
 <table>
 <tr>
@@ -41,7 +43,7 @@ Convierte el puntero del ratón de tu Mac o PC con Windows en un gatito animado.
 </tr>
 </table>
 
-**Quieto**
+**Con el ratón quieto**
 
 <table>
 <tr>
@@ -53,7 +55,7 @@ Convierte el puntero del ratón de tu Mac o PC con Windows en un gatito animado.
 </tr>
 </table>
 
-Camina y corre según la dirección y la velocidad del ratón. Sobre algo en lo que se puede hacer clic, el punto láser crece y aparece un anillo. Sobre un texto, ves el cursor de texto normal.
+El gato camina hacia donde mueves el ratón, y corre si lo mueves rápido. Sobre un botón o un enlace, el punto láser crece y aparece un anillo a su alrededor. Sobre un texto, vuelve el cursor de texto normal.
 
 ## Pelajes
 
@@ -79,24 +81,26 @@ Camina y corre según la dirección y la velocidad del ratón. Sobre algo en lo 
 </tr>
 </table>
 
-Son solo el punto de partida. Después de elegir uno, puedes cambiar el color de la base, las manchas, los ojos y la nariz, y activar o quitar cada mancha.
+Elige el más parecido de los 13 pelajes y ajústalo a tu gusto. Puedes cambiar el color de la base, las manchas, los ojos y la nariz, y mostrar u ocultar cada mancha.
+
+**También puedes pintar tú todas las manchas.** Empieza con cualquier gato, haz clic en «Empezar» en la página «Pelaje» y elige un color y el grosor del pincel. Pinta directamente sobre el gato para añadir manchas o tapar las que tiene. Puedes girarlo para llegar al lomo y a los lados, acercarte para los detalles y deshacer los errores.
 
 ## Panel de control
 
-Ábrelo desde la cara del gato: en la barra de menús del Mac, o a la derecha de la barra de tareas en Windows. El panel toma los colores del gato que elijas.
+Abre el panel de control desde la cara del gato. En un Mac está en la barra de menús; en Windows, a la derecha de la barra de tareas. Los colores del panel cambian según el gato que elijas.
 
 <table>
 <tr>
-<td align="center"><img src="docs/images/readme/panel/es-actions.jpg" width="410" alt="Gestos"><br><b>Gestos</b><br>Haz clic para ver cada gesto. El tamaño y los efectos también están aquí</td>
-<td align="center"><img src="docs/images/readme/panel/es-shape.jpg" width="410" alt="Cuerpo"><br><b>Cuerpo</b><br>4 estilos y 11 controles</td>
+<td align="center"><img src="docs/images/readme/panel/es-actions.jpg" width="410" alt="Gestos"><br><b>Gestos</b><br>Haz clic para ver cada gesto, cambia el tamaño y activa o quita los efectos</td>
+<td align="center"><img src="docs/images/readme/panel/es-shape.jpg" width="410" alt="Cuerpo"><br><b>Cuerpo</b><br>4 cuerpos ya preparados y 11 controles</td>
 </tr>
 <tr>
-<td align="center"><img src="docs/images/readme/panel/es-coat.jpg" width="410" alt="Pelaje"><br><b>Pelaje</b><br>Cambia colores, pinta manchas y exporta</td>
-<td align="center"><img src="docs/images/readme/panel/es-new.jpg" width="410" alt="Añadir un gato"><br><b>Añadir un gato</b><br>Elige un pelaje y un nombre, o importa un gato</td>
+<td align="center"><img src="docs/images/readme/panel/es-coat.jpg" width="410" alt="Pelaje"><br><b>Pelaje</b><br>Cambia colores, pinta manchas y exporta a un archivo</td>
+<td align="center"><img src="docs/images/readme/panel/es-new.jpg" width="410" alt="Añadir un gato"><br><b>Añadir un gato</b><br>Elige un pelaje y un nombre, o importa el gato de otra persona</td>
 </tr>
 </table>
 
-## Instalación
+## Instalación en Mac
 
 Necesitas macOS 14 o posterior y un Mac con chip de Apple.
 
@@ -104,9 +108,9 @@ Necesitas macOS 14 o posterior y un Mac con chip de Apple.
 2. Abre la app. No está certificada por Apple, así que macOS la bloquea la primera vez.
 3. Ve a Ajustes del Sistema → Privacidad y seguridad, baja y haz clic en «Abrir igualmente». Solo tienes que hacerlo una vez.
 
-El puntero se convierte en un gato calicó y la app te pide que elijas tu primer gato. Para pausar, cambiar de gato o salir, haz clic en la cara del gato en la barra de menús. Al salir vuelve tu puntero normal.
+La primera vez que la abres, el puntero se convierte en un gato calicó y la app te pide que elijas tu primer gato. Para pausar, cambiar de gato o salir, haz clic en la cara del gato en la barra de menús. Al salir vuelve tu puntero normal.
 
-A partir de entonces, el gato aparece solo cada vez que inicias sesión. Si no lo quieres, haz clic en la cara del gato en la barra de menús y desmarca «Inicio automático». El interruptor también está abajo a la derecha en la página «Gestos».
+A partir de entonces, el gato aparece solo cada vez que inicias sesión. Si no lo quieres, haz clic en la cara del gato en la barra de menús y desmarca «Inicio automático», o desactívalo abajo a la derecha en la página «Gestos».
 
 También puedes compilarla tú en un minuto más o menos, con Xcode o las Command Line Tools (`xcode-select --install`):
 
@@ -118,20 +122,20 @@ open "dist/Meow Cursor.app"
 
 ## Instalación en Windows
 
-Necesitas Windows 11 de 64 bits. En Windows 10 también debería funcionar, pero nadie lo ha probado todavía. No hace falta instalar nada más.
+Necesitas Windows 11 de 64 bits, y no hace falta instalar nada más. En Windows 10 también debería funcionar, pero nadie lo ha probado todavía.
 
 1. Descarga `Meow-Cursor-…-Windows-x64.zip` desde [Releases](https://github.com/ang09356684/meow-cursor/releases), haz clic derecho en el archivo y elige «Extraer todo».
 2. Abre la carpeta extraída y haz doble clic en `MeowCursor.exe`.
-3. La app no tiene una firma digital de pago, así que Windows te avisa la primera vez. Si dice «Windows protegió su PC», haz clic en «Más información» y luego en «Ejecutar de todas formas». Si dice que no se puede comprobar quién la publica, haz clic en «Ejecutar».
+3. La app no tiene firma digital, así que Windows te avisa la primera vez. Si dice «Windows protegió su PC», haz clic en «Más información» y luego en «Ejecutar de todas formas». Si dice que no se puede comprobar quién la publica, haz clic en «Ejecutar».
 
-El puntero se convierte en un gato calicó y la app te pide que elijas tu primer gato.
+La primera vez que la abres, el puntero se convierte en un gato calicó y la app te pide que elijas tu primer gato.
 
 | Qué quieres hacer | Cómo se hace |
 |---|---|
 | Cambiar de gato, de color o de tamaño | Haz clic en la cara del gato, a la derecha de la barra de tareas. Si no la ves, haz clic antes en «^» |
 | Pausar o salir | Haz clic derecho en la cara del gato |
-| Que no se abra al iniciar sesión | De entrada se abre sola. Haz clic derecho en la cara del gato y desmarca «Inicio automático». El interruptor también está abajo a la derecha en la página «Gestos» |
-| Recuperar el puntero si desaparece | Pulsa Ctrl+Alt+Shift+M. El gato se cierra y vuelve tu puntero normal |
+| Que no se abra al iniciar sesión | Haz clic derecho en la cara del gato y desmarca «Inicio automático», o desactívalo abajo a la derecha en la página «Gestos» |
+| Recuperar el puntero si desaparece | Pulsa Ctrl+Alt+Shift+M para cerrar la app. Vuelve tu puntero normal |
 | Actualizar | Sal de la app y sustituye la carpeta antigua por la nueva. Tus gatos y ajustes se conservan |
 | Eliminar | Desmarca «Inicio automático», sal de la app y borra la carpeta. Tus gatos y ajustes están en `%APPDATA%\MeowCursor` |
 
@@ -146,16 +150,16 @@ powershell -ExecutionPolicy Bypass -File windows\package.ps1
 
 ## Comparte tu gato
 
-1. En la página «Pelaje», haz clic en «Exportar…» para obtener un archivo `.meowcat`. Ocupa solo unos KB.
-2. Envíalo. La otra persona lo arrastra al panel de control y tiene el mismo gato. En un Mac también basta con hacer doble clic. Los gatos pueden pasar de Mac a Windows y al revés.
+1. En la página «Pelaje», haz clic en «Exportar…» para guardar el gato en un archivo `.meowcat` de solo unos KB.
+2. Envía el archivo a un amigo. Al arrastrarlo al panel de control, tendrá el mismo gato. En un Mac también basta con hacer doble clic en el archivo. Los gatos se pueden compartir entre Mac y Windows.
 
-El archivo solo contiene el nombre, los colores, la forma de las manchas y el cuerpo. No incluye fotos.
+El archivo solo contiene el nombre, los colores, las manchas y el cuerpo del gato. No incluye fotos.
 
 ## Crea tu gato a partir de fotos
 
-Una herramienta traza las manchas de tus fotos en un primer borrador, que luego corriges comparándolo con las fotos. Todo se hace en tu Mac.
+Una herramienta traza las manchas de tus fotos en un primer borrador. Después se corrige comparándolo con las fotos hasta que se parezca.
 
-Necesitas al menos estos cuatro ángulos, con 2 o 3 fotos de cada uno. Izquierda y derecha son las del propio gato, y los dos lados suelen ser distintos.
+Necesitas estos cuatro ángulos, con 2 o 3 fotos de cada uno. Izquierda y derecha son las del propio gato, y las manchas de los dos lados suelen ser distintas.
 
 | Ángulo | Cómo hacer la foto |
 |---|---|
@@ -166,7 +170,9 @@ Necesitas al menos estos cuatro ángulos, con 2 o 3 fotos de cada uno. Izquierda
 
 Lo más fácil es abrir [Claude Code](https://claude.com/claude-code) en esta carpeta y decirle «añade un gato nuevo con las fotos de esta carpeta». La skill `new-cat` incluida revisa las fotos, hace el borrador, lo corrige y te pide que lo confirmes.
 
-También puedes ejecutarla tú:
+La herramienta en sí solo procesa las fotos en tu Mac. Con Claude Code, Claude necesita ver las fotos, así que se le envían.
+
+También puedes ejecutar los comandos tú:
 
 ```bash
 swift build -c release
@@ -201,4 +207,4 @@ scripts/readme.sh          # rehace las imágenes de esta página (necesita ffmp
 
 ## Licencia
 
-[MIT](LICENSE)
+[MIT](LICENSE). Puedes usarla, modificarla y compartirla libremente, siempre que conserves el aviso de licencia.

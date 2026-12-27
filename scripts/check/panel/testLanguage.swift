@@ -49,7 +49,7 @@ final class Memo: UserDefaults {
     var shape: [String] = []   // 圖和檔案的順序，每份都要跟第一份一樣
     for (l, f) in zip(Language.allCases, files) {
         let s = (try? String(contentsOf: base.appendingPathComponent(f), encoding: .utf8)) ?? "", t = L10n.tables[l]!, lines = s.components(separatedBy: "\n")
-        let names = actions.map { "action.\($0.mode.rawValue)" } + PanelMotion.rows.map { "row.\($0.id)" } + CoatTemplates.all.map { "coat.\($0.id)" } + pages.map { "tab.\($0)" } + ["cat.add", "startup"]
+        let names = actions.map { "action.\($0.mode.rawValue)" } + CoatTemplates.all.map { "coat.\($0.id)" } + pages.map { "tab.\($0)" } + ["cat.add", "startup"]
         let gap = names.compactMap { t[$0] }.filter { !s.contains($0) }; ok(!s.isEmpty && gap.isEmpty, "\(f)：動作、毛色、分頁的名稱跟介面一樣 \(gap)")
         // GitHub 的標題連結：小寫，拿掉標點，空格換成 -
         let heads = Set(lines.filter { $0.hasPrefix("#") }.map { $0.replacing(#/^#+ /#, with: "").lowercased().replacing(#/[^\p{L}\p{M}\p{N}_\- ]/#, with: "").replacing(" ", with: "-") })

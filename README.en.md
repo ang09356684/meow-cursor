@@ -2,23 +2,25 @@
 
 # Meow Cursor
 
-Turns the mouse pointer of your Mac or Windows PC into a little animated cat. It chases a red laser dot, and the dot is where you click.
+Turns your mouse pointer into a cat, on Mac and Windows.
 
-**[Download for Mac](https://github.com/ang09356684/meow-cursor/releases/latest)** · macOS 14 or later, Apple silicon · [How to install](#install)
+Move the mouse and the cat runs after it. Click, and it reaches out and taps with a paw. A red laser dot replaces the arrow, and wherever the dot is, that is where you click.
+
+**[Download for Mac](https://github.com/ang09356684/meow-cursor/releases/latest)** · macOS 14 or later, Apple silicon · [How to install](#install-on-mac)
 
 **[Download for Windows](https://github.com/ang09356684/meow-cursor/releases)** · 64-bit Windows 11 · [How to install](#install-on-windows)
 
 ![A calico walks across the desktop, presses a button, pushes yarn and gets dizzy](docs/images/readme/hero.gif)
 
-- 14 moves that react to moving, clicking, dragging, scrolling and changing the volume.
-- 13 basic coats. Change any color (each eye can have its own), paint markings right on the cat, and adjust its body shape.
-- Make your own cat from photos, or save a cat as a file and send it to a friend.
-- No network access and no system permissions needed.
-- Available in English, Traditional Chinese, Japanese, Thai, Korean and Spanish. It follows your system language.
+- 14 moves. The cat reacts differently when you click, drag, scroll or change the volume. Leave the mouse alone and it sits down, grooms itself and finally falls asleep.
+- 13 built-in coats. You can change the colors, markings and body shape, give each eye its own color, or paint your own markings with a brush.
+- Make a cat that looks like your own from photos, then save it as a file to share with friends.
+- It needs no internet connection and asks for no system permissions.
+- Supports six languages: English, Traditional Chinese, Japanese, Thai, Korean and Spanish. It uses your system language by default, and you can change it.
 
 ## Moves
 
-**Click**
+**Click and drag**
 
 <table>
 <tr>
@@ -29,7 +31,7 @@ Turns the mouse pointer of your Mac or Windows PC into a little animated cat. It
 </tr>
 </table>
 
-**Move**
+**Scroll, shake and more**
 
 <table>
 <tr>
@@ -53,7 +55,7 @@ Turns the mouse pointer of your Mac or Windows PC into a little animated cat. It
 </tr>
 </table>
 
-Walking and running follow the direction and speed of your mouse. Over something clickable, the laser dot grows and gains a ring. Over text, you see the normal text cursor.
+The cat walks wherever you move the mouse, and runs when you move fast. Over a button or link, the laser dot grows and gets a ring around it. Over text, you get the normal text cursor back.
 
 ## Coats
 
@@ -79,24 +81,26 @@ Walking and running follow the direction and speed of your mouse. Over something
 </tr>
 </table>
 
-These are starting points. After picking one, you can recolor the base, markings, eyes and nose, and turn each patch on or off.
+Pick the closest of the 13 coats, then adjust it until you like it. You can change the color of the base, markings, eyes and nose, and turn each patch on or off.
+
+**You can also paint the markings entirely yourself.** Start from any cat, click Start painting on the Coat page, and choose a color and a brush size. Then paint right on the cat to add markings or cover the ones it has. You can turn the cat to reach its back and sides, zoom in on details, and undo mistakes.
 
 ## Control panel
 
-Open it from the cat face: in the menu bar on a Mac, at the right end of the taskbar on Windows. The panel takes its colors from the cat you pick.
+Open the control panel from the cat face. On a Mac it is in the menu bar; on Windows it is at the right end of the taskbar. The colors of the panel change with the cat you pick.
 
 <table>
 <tr>
-<td align="center"><img src="docs/images/readme/panel/en-actions.jpg" width="410" alt="Try moves"><br><b>Try moves</b><br>Click any move to see it. Size and effects are here too</td>
-<td align="center"><img src="docs/images/readme/panel/en-shape.jpg" width="410" alt="Shape"><br><b>Shape</b><br>4 presets and 11 sliders</td>
+<td align="center"><img src="docs/images/readme/panel/en-actions.jpg" width="410" alt="Try moves"><br><b>Try moves</b><br>Click any move to see it, change the size, and turn effects on or off</td>
+<td align="center"><img src="docs/images/readme/panel/en-shape.jpg" width="410" alt="Shape"><br><b>Shape</b><br>4 ready-made shapes and 11 sliders</td>
 </tr>
 <tr>
-<td align="center"><img src="docs/images/readme/panel/en-coat.jpg" width="410" alt="Coat"><br><b>Coat</b><br>Change colors, paint markings, export</td>
-<td align="center"><img src="docs/images/readme/panel/en-new.jpg" width="410" alt="Add a cat"><br><b>Add a cat</b><br>Pick a coat and a name, or import a cat</td>
+<td align="center"><img src="docs/images/readme/panel/en-coat.jpg" width="410" alt="Coat"><br><b>Coat</b><br>Change colors, paint markings, export to a file</td>
+<td align="center"><img src="docs/images/readme/panel/en-new.jpg" width="410" alt="Add a cat"><br><b>Add a cat</b><br>Pick a coat and a name, or import a cat from someone else</td>
 </tr>
 </table>
 
-## Install
+## Install on Mac
 
 You need macOS 14 or later and a Mac with Apple silicon.
 
@@ -104,9 +108,9 @@ You need macOS 14 or later and a Mac with Apple silicon.
 2. Open the app. It isn't notarized by Apple, so macOS blocks it the first time.
 3. Go to System Settings → Privacy & Security, scroll down and click Open Anyway. You only do this once.
 
-Your pointer then becomes a calico, and the app asks you to pick your first cat. To pause, switch cats or quit, click the cat face in the menu bar. Your normal pointer comes back when you quit.
+The first time you open it, your pointer becomes a calico and the app asks you to pick your first cat. To pause, switch cats or quit, click the cat face in the menu bar. Your normal pointer comes back when you quit.
 
-From then on the cat opens by itself when you log in. To stop that, click the cat face in the menu bar and untick Open at Login. The switch is also at the bottom right of the Try moves page.
+After that, the cat appears every time you log in. If you don't want that, click the cat face in the menu bar and untick Open at Login, or turn it off at the bottom right of the Try moves page.
 
 You can also build it yourself in about a minute, with Xcode or the Command Line Tools (`xcode-select --install`):
 
@@ -118,24 +122,24 @@ open "dist/Meow Cursor.app"
 
 ## Install on Windows
 
-You need 64-bit Windows 11. Windows 10 should work too, but nobody has tried it yet. There is nothing else to install.
+You need 64-bit Windows 11, and nothing else to install. Windows 10 should work too, but nobody has tried it yet.
 
 1. Download `Meow-Cursor-…-Windows-x64.zip` from [Releases](https://github.com/ang09356684/meow-cursor/releases), right-click it and choose Extract All.
 2. Open the extracted folder and double-click `MeowCursor.exe`.
-3. The app has no paid code signature, so Windows warns you the first time. If it says "Windows protected your PC", click More info, then Run anyway. If it says the publisher could not be verified, click Run.
+3. The app has no code signature, so Windows warns you the first time. If it says "Windows protected your PC", click More info, then Run anyway. If it says the publisher could not be verified, click Run.
 
-Your pointer then becomes a calico, and the app asks you to pick your first cat.
+The first time you open it, your pointer becomes a calico and the app asks you to pick your first cat.
 
 | To do this | Do that |
 |---|---|
 | Switch cats, change colors or size | Click the cat face at the right end of the taskbar. If you can't see it, click "^" next to it first |
 | Pause or quit | Right-click the cat face |
-| Stop it from opening when you sign in | It opens by default. Right-click the cat face and untick Start with Windows. The switch is also at the bottom right of the Try moves page |
-| Get a missing pointer back | Press Ctrl+Alt+Shift+M. The cat quits and your normal pointer returns |
+| Stop it from opening when you sign in | Right-click the cat face and untick Start with Windows, or turn it off at the bottom right of the Try moves page |
+| Get a missing pointer back | Press Ctrl+Alt+Shift+M to quit the app. Your normal pointer comes back |
 | Update | Quit, then replace the old folder with the new one. Your cats and settings are kept |
 | Remove | Untick Start with Windows and quit, then delete the folder. Your cats and settings are in `%APPDATA%\MeowCursor` |
 
-While Windows asks for permission to make changes, or while the Start menu is open, you see your normal pointer. The cat comes back afterwards.
+While Windows asks whether to allow changes, or while the Start menu is open, you see your normal pointer. The cat comes back when you close it.
 
 You can also build it yourself with the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0):
 
@@ -146,16 +150,16 @@ powershell -ExecutionPolicy Bypass -File windows\package.ps1
 
 ## Share your cat
 
-1. On the Coat page, click Export… to get a `.meowcat` file. It is only a few KB.
-2. Send it. The other person drags it into the control panel and gets the same cat. On a Mac, double-clicking works too. Cats can go from Mac to Windows and back.
+1. On the Coat page, click Export… to save the cat as a `.meowcat` file of just a few KB.
+2. Send the file to a friend. They drag it into the control panel and get the same cat. On a Mac, double-clicking the file works too. Cats can be shared between Mac and Windows.
 
-The file holds only the name, colors, marking shapes and body shape. It contains no photos.
+The file holds only the cat's name, colors, markings and body shape. It contains no photos.
 
 ## Make your own cat from photos
 
-A tool traces the markings from your photos into a first draft, which you then correct against the photos. Everything runs on your Mac.
+A tool traces the markings from your photos into a first draft. The draft is then corrected against the photos until it looks right.
 
-You need at least these four angles, with 2 or 3 photos of each. Left and right are the cat's own, and the two sides usually differ.
+You need these four angles, with 2 or 3 photos of each. Left and right mean the cat's own left and right, and the markings on the two sides usually differ.
 
 | Angle | How to take it |
 |---|---|
@@ -166,7 +170,9 @@ You need at least these four angles, with 2 or 3 photos of each. Left and right 
 
 The easiest way is to open [Claude Code](https://claude.com/claude-code) in this folder and say "add a new cat from the photos in this folder". The included `new-cat` skill checks the photos, makes the draft, corrects it and asks you to confirm.
 
-You can also run it yourself:
+The tool itself handles your photos only on your Mac. With Claude Code, Claude has to look at the photos, so they are sent to Claude.
+
+You can also run the commands yourself:
 
 ```bash
 swift build -c release
@@ -201,4 +207,4 @@ scripts/readme.sh          # redo the pictures on this page (needs ffmpeg)
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). Free to use, change and share, as long as you keep the license notice.

@@ -2,23 +2,25 @@
 
 # Meow Cursor
 
-把 Mac 或 Windows 的滑鼠指標換成一隻會動的貓。牠追著一個紅色雷射點跑，雷射點就是你點擊的位置。
+把滑鼠指標換成一隻貓，支援 Mac 和 Windows。
 
-**[下載 Mac 版](https://github.com/ang09356684/meow-cursor/releases/latest)** · 需要 macOS 14 以上、Apple 晶片 · [安裝步驟](#安裝)
+你移動滑鼠，貓就跟著跑；你點一下，牠就伸手拍一下。原本的箭頭會變成紅色雷射點，雷射點在哪裡，就會點到哪裡。
+
+**[下載 Mac 版](https://github.com/ang09356684/meow-cursor/releases/latest)** · 需要 macOS 14 以上、Apple 晶片 · [安裝步驟](#安裝-mac-版)
 
 **[下載 Windows 版](https://github.com/ang09356684/meow-cursor/releases)** · 需要 64 位元的 Windows 11 · [安裝步驟](#安裝-windows-版)
 
 ![三花貓在桌面上走路、按按鈕、推毛線球、被晃暈](docs/images/readme/hero.gif)
 
-- 14 種動作，跟著你移動、點擊、拖曳、捲動、調音量而變。
-- 13 種基本毛色，每個顏色都能改（左右眼可以不同色），也可以拿畫筆直接在貓身上畫花紋，體型也能調。
-- 可以用照片做出自己的貓，也可以把貓存成檔案傳給朋友。
-- 不連網路，也不需要任何系統權限。
-- 介面有繁體中文、英文、日文、泰文、韓文、西班牙文，預設跟著系統。
+- 一共有 14 種動作。點擊、拖曳、捲動、調音量時，貓的反應都不一樣；放著不動，牠會坐下、理毛，最後睡著。
+- 內建 13 種毛色。顏色、花紋、體型都能自訂，左右眼可以不同色，也可以用畫筆畫出自己的花紋。
+- 可以照著照片做出自己家的貓，再存成檔案分享給朋友。
+- 不需要連網路，也不會要求任何系統權限。
+- 支援六種語言：繁體中文、英文、日文、泰文、韓文、西班牙文。預設跟系統相同，也可以自己切換。
 
 ## 動作
 
-**按一下**
+**點擊和拖曳**
 
 <table>
 <tr>
@@ -29,7 +31,7 @@
 </tr>
 </table>
 
-**動一動**
+**捲動、晃動和其他**
 
 <table>
 <tr>
@@ -53,7 +55,7 @@
 </tr>
 </table>
 
-走路和跑步會跟著滑鼠的方向和速度。滑到可以點的東西上，雷射點會變大並多一圈；滑到文字上，會顯示系統原本的文字游標。
+滑鼠往哪裡移，貓就往哪裡走，移得快就會用跑的。滑到按鈕或連結上，雷射點會變大，外面多一個圈；滑到文字上，會換回平常的文字游標。
 
 ## 毛色
 
@@ -79,36 +81,38 @@
 </tr>
 </table>
 
-這些是起點。選好之後可以改底色、斑紋、眼睛、鼻子的顏色，也可以打開或拿掉每一塊斑。
+內建 13 種毛色，選一隻最接近的，再調成你喜歡的樣子。底色、斑紋、眼睛和鼻子的顏色都能改，每一塊斑也可以單獨打開或關掉。
+
+**花紋也可以完全自己畫。** 不管從哪一隻開始，在「調整毛色」頁按「開始畫」，選顏色和筆的粗細，就能直接在貓身上加花紋，或把原本的花紋塗掉。貓可以轉到背面和側面，也可以拉近畫細節，畫錯了能復原。
 
 ## 控制面板
 
-從貓臉打開：Mac 在螢幕上方的選單列，Windows 在工作列右邊。面板的顏色會跟著你選的貓改變。
+從貓臉打開控制面板：Mac 的貓臉在螢幕上方的選單列，Windows 的在工作列右邊。面板的顏色會跟著你選的貓改變。
 
 <table>
 <tr>
-<td align="center"><img src="docs/images/readme/panel/zh-Hant-actions.jpg" width="410" alt="試試動作"><br><b>試試動作</b><br>點一下就能看每個動作；大小和特效也在這裡</td>
-<td align="center"><img src="docs/images/readme/panel/zh-Hant-shape.jpg" width="410" alt="調整體型"><br><b>調整體型</b><br>4 種一鍵體型，11 條滑桿</td>
+<td align="center"><img src="docs/images/readme/panel/zh-Hant-actions.jpg" width="410" alt="試試動作"><br><b>試試動作</b><br>點一下就能看每個動作，也可以調整大小、開關特效</td>
+<td align="center"><img src="docs/images/readme/panel/zh-Hant-shape.jpg" width="410" alt="調整體型"><br><b>調整體型</b><br>4 種現成體型，加上 11 條滑桿</td>
 </tr>
 <tr>
-<td align="center"><img src="docs/images/readme/panel/zh-Hant-coat.jpg" width="410" alt="調整毛色"><br><b>調整毛色</b><br>改顏色、畫花紋、匯出</td>
-<td align="center"><img src="docs/images/readme/panel/zh-Hant-new.jpg" width="410" alt="新增貓咪"><br><b>新增貓咪</b><br>選毛色、取名字，或匯入別人的貓</td>
+<td align="center"><img src="docs/images/readme/panel/zh-Hant-coat.jpg" width="410" alt="調整毛色"><br><b>調整毛色</b><br>改顏色、畫花紋、匯出成檔案</td>
+<td align="center"><img src="docs/images/readme/panel/zh-Hant-new.jpg" width="410" alt="新增貓咪"><br><b>新增貓咪</b><br>選毛色、取名字，或匯入別人給的貓</td>
 </tr>
 </table>
 
-## 安裝
+## 安裝 Mac 版
 
-需要 macOS 14 以上、Apple 晶片的 Mac。
+需要 macOS 14 以上，以及 Apple 晶片的 Mac。
 
-1. 到 [Releases](https://github.com/ang09356684/meow-cursor/releases/latest) 下載 `Meow-Cursor-….zip`，解壓縮後把 app 拖到「應用程式」。
-2. 打開 app。它沒有經過 Apple 公證，第一次會被 macOS 擋下。
-3. 到「系統設定 → 隱私權與安全性」，往下捲，按「強制打開」。只要做一次。
+1. 到 [Releases](https://github.com/ang09356684/meow-cursor/releases/latest) 下載 `Meow-Cursor-….zip`，解壓縮後把 app 拖進「應用程式」。
+2. 打開 app。它沒有經過 Apple 公證，所以第一次會被 macOS 擋下來。
+3. 到「系統設定 → 隱私權與安全性」，往下捲，按「強制打開」。這個步驟只要做一次。
 
-打開後，指標會先變成一隻三花貓，並請你選第一隻貓。要暫停、換貓或結束，點選單列的貓臉。結束之後，系統原本的指標就會回來。
+第一次打開時，指標會變成一隻三花貓，並請你選第一隻貓。想暫停、換貓或結束，點選單列的貓臉就可以。結束後，原本的指標就會回來。
 
-之後每次登入，貓會自己出現。不想要的話，在選單列的貓臉取消「開機自動啟動」；面板的「試試動作」頁右下角也有開關。
+之後每次登入，貓都會自動出現。不需要的話，從選單列的貓臉取消「開機自動啟動」，或到控制面板「試試動作」頁的右下角關掉。
 
-也可以自己編譯，約一分鐘。需要 Xcode 或 Command Line Tools（`xcode-select --install`）：
+也可以自己編譯，大約一分鐘，需要 Xcode 或 Command Line Tools（`xcode-select --install`）：
 
 ```bash
 # 在這個 repo 的資料夾裡
@@ -118,24 +122,24 @@ open "dist/Meow Cursor.app"
 
 ## 安裝 Windows 版
 
-需要 64 位元的 Windows 11。Windows 10 應該也能用，但還沒有人試過。不用另外安裝任何東西。
+需要 64 位元的 Windows 11，不用另外安裝其他東西。Windows 10 應該也能用，但還沒有人試過。
 
 1. 到 [Releases](https://github.com/ang09356684/meow-cursor/releases) 下載 `Meow-Cursor-…-Windows-x64.zip`，在檔案上按右鍵，選「解壓縮全部」。
 2. 打開解壓縮後的資料夾，連按兩下 `MeowCursor.exe`。
-3. 它沒有買數位簽章，第一次 Windows 會跳出警告。如果是「Windows 已保護您的電腦」，按「其他資訊」，再按「仍要執行」；如果是「無法確認發行者」，按「執行」。
+3. 它沒有數位簽章，所以第一次會跳出警告。看到「Windows 已保護您的電腦」，按「其他資訊」，再按「仍要執行」；看到「無法確認發行者」，按「執行」。
 
-打開後，指標會先變成一隻三花貓，並請你選第一隻貓。
+第一次打開時，指標會變成一隻三花貓，並請你選第一隻貓。
 
 | 想做的事 | 怎麼做 |
 |---|---|
-| 換貓、改顏色、改大小 | 按工作列右邊的貓臉。看不到就先按旁邊的「^」 |
-| 暫停、結束 | 在貓臉上按右鍵 |
-| 開機不要自動打開 | 預設會打開。在貓臉上按右鍵，取消「開機自動啟動」；面板的「試試動作」頁右下角也有開關 |
-| 指標不見了 | 按 Ctrl+Alt+Shift+M，貓會結束，原本的指標會回來 |
+| 換貓、改顏色、改大小 | 按工作列右邊的貓臉。沒看到的話，先按旁邊的「^」 |
+| 暫停或結束 | 在貓臉上按右鍵 |
+| 不要開機自動啟動 | 在貓臉上按右鍵，取消「開機自動啟動」；控制面板「試試動作」頁的右下角也能關 |
+| 指標不見了 | 按 Ctrl+Alt+Shift+M 結束程式，原本的指標就會回來 |
 | 更新 | 先結束，再用新的資料夾換掉舊的。貓和設定都會留著 |
-| 移除 | 先取消「開機自動啟動」並結束，再刪掉資料夾。貓和設定在 `%APPDATA%\MeowCursor` |
+| 移除 | 先取消「開機自動啟動」並結束，再刪掉資料夾。貓和設定存在 `%APPDATA%\MeowCursor` |
 
-跳出「要允許變更嗎」的確認畫面、或開始功能表打開時，會先換回原本的指標，關掉後貓就回來。
+系統詢問「要允許變更嗎」，或打開開始功能表時，會暫時換回原本的指標，關掉後貓就會回來。
 
 也可以自己編譯，需要 [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)：
 
@@ -146,27 +150,29 @@ powershell -ExecutionPolicy Bypass -File windows\package.ps1
 
 ## 分享你的貓
 
-1. 在「調整毛色」頁按「匯出…」，會得到一個 `.meowcat` 檔，只有幾 KB。
-2. 把檔案傳給對方。對方拖進控制面板就有一樣的貓，在 Mac 也可以連按兩下。Mac 和 Windows 可以互傳。
+1. 到「調整毛色」頁按「匯出…」，貓會存成一個只有幾 KB 的 `.meowcat` 檔。
+2. 把檔案傳給朋友，對方拖進控制面板，就會有一隻一樣的貓。在 Mac 上也可以直接連按兩下。Mac 和 Windows 可以互傳。
 
-檔案裡只有名字、顏色、花紋形狀和體型，沒有照片。
+檔案裡只有貓的名字、顏色、花紋和體型，沒有照片。
 
 ## 用照片做自己的貓
 
-工具會從照片描出花紋，做出一份初稿，再對照照片手動修。照片全部在你的電腦上處理。
+工具會照著照片描出花紋，先做一份初稿，再對照照片修到像。
 
-最少要有這四個角度，每個 2 到 3 張。左右是貓自己的左右，兩邊花紋通常不同。
+需要下面四個角度，每個角度準備 2 到 3 張。這裡的左右是貓自己的左右，兩邊的花紋通常不一樣。
 
 | 角度 | 怎麼拍 |
 |---|---|
-| 正面臉 | 蹲到貓的高度，臉正對鏡頭，眼睛張開 |
+| 正面臉 | 蹲到跟貓一樣高，讓牠正對鏡頭、張開眼睛 |
 | 左側全身 | 貓頭朝畫面左邊，站著或走路 |
 | 右側全身 | 貓頭朝畫面右邊，站著或走路 |
-| 後上方 | 貓背對你，從後上方往下拍，兩耳到背都入鏡。最常漏拍，漏了後頸就會畫錯 |
+| 後上方 | 從貓的背後往下拍，耳朵到背都要拍到。這張最常漏拍，少了它後頸就會畫錯 |
 
-最簡單的做法是在這個資料夾打開 [Claude Code](https://claude.com/claude-code)，跟它說「用這個資料夾的照片新增一隻貓」。內建的 `new-cat` skill 會檢查照片、產生初稿、對照著修，再讓你確認。
+最簡單的做法，是在這個資料夾打開 [Claude Code](https://claude.com/claude-code)，跟它說「用這個資料夾的照片新增一隻貓」。內建的 `new-cat` skill 會檢查照片、做出初稿、對照著修，最後請你確認。
 
-也可以自己執行：
+工具本身只在你的電腦上處理照片。用 Claude Code 時，它需要看照片，所以照片會傳給 Claude。
+
+也可以自己執行指令：
 
 ```bash
 swift build -c release
@@ -175,11 +181,11 @@ swift build -c release
 .build/release/CatCursor --cats preview/mimi --export-cats ~/Desktop
 ```
 
-連按兩下桌面上的 `咪咪.meowcat` 就會加進 app。完整說明在 [docs/03_new_cat.md](docs/03_new_cat.md)。
+做好後連按兩下桌面上的 `咪咪.meowcat`，就會加進 app。完整說明在 [docs/03_new_cat.md](docs/03_new_cat.md)。
 
 ## 開發
 
-Mac 版用 Swift、AppKit、SwiftUI 和 Metal 寫成，沒有第三方套件。Windows 版在 `windows/`，用 C#、WPF 和 Direct3D 寫成。貓不是圖片，是用骨架和 shader 即時畫出來的，所以能轉到任何角度。
+Mac 版用 Swift、AppKit、SwiftUI 和 Metal 寫成，沒有用第三方套件。Windows 版在 `windows/`，用 C#、WPF 和 Direct3D 寫成。貓不是一張張圖片，而是用骨架和 shader 即時畫出來的，所以可以轉到任何角度。
 
 ![骨架](docs/images/skeleton.png)
 
@@ -199,4 +205,4 @@ scripts/readme.sh          # 重做這一頁的圖（需要 ffmpeg）
 
 ## 授權
 
-[MIT](LICENSE)。可以自由使用、修改和散布，保留授權聲明就好。
+[MIT](LICENSE)。可以自由使用、修改和散布，只要保留授權聲明。

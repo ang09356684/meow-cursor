@@ -2,7 +2,9 @@
 
 # Meow Cursor
 
-Convierte el puntero del ratón en un gato, en Mac y Windows.
+Convierte el puntero del ratón en un gato pintado por ti, en Mac y Windows.
+
+Pinta las manchas directamente sobre el gato con un pincel y haz uno como el tuyo. Si prefieres no pintar, hay 13 pelajes listos para usar.
 
 Mueve el ratón y el gato corre detrás. Haz clic y da un toque con la pata. En lugar de la flecha verás un punto láser rojo: donde está el punto, ahí haces clic.
 
@@ -12,11 +14,21 @@ Mueve el ratón y el gato corre detrás. Haz clic y da un toque con la pata. En 
 
 ![Un gato calicó se estira en el escritorio, pulsa un botón, hace rodar un ovillo, suelta corazones y al final se sienta a lamerse la pata](docs/images/readme/hero.gif)
 
-- 14 gestos. El gato reacciona de forma distinta cuando haces clic, arrastras, giras la rueda o cambias el volumen. Si dejas quieto el ratón, se sienta, se lame y acaba durmiéndose.
-- 13 pelajes incluidos. Puedes cambiar los colores, las manchas y el cuerpo, poner cada ojo de un color o pintar tus propias manchas con un pincel.
+- Pinta tus propias manchas. También puedes cambiar los colores y el cuerpo, y poner cada ojo de un color.
 - Crea un gato como el tuyo a partir de fotos y guárdalo en un archivo para compartirlo con tus amigos.
+- 14 gestos. El gato reacciona de forma distinta cuando haces clic, arrastras, giras la rueda o cambias el volumen. Si dejas quieto el ratón, se sienta, se lame y acaba durmiéndose.
 - No necesita conexión a internet ni pide permisos del sistema.
 - Disponible en siete idiomas: español, inglés, chino tradicional y simplificado, japonés, tailandés y coreano. Al principio usa el idioma del sistema, y puedes cambiarlo.
+
+## Haz tu propio gato
+
+![En el panel de control se eligen colores, se pintan manchas naranjas y negras sobre un gato blanco, se gira para pintar el otro lado y ese gato acaba siendo el puntero](docs/images/readme/paint/es.gif)
+
+Haz clic en «Empezar» en la página «Pelaje», elige un color y el grosor del pincel, y pinta directamente sobre el gato. Puedes girarlo para llegar al lomo y a los lados, acercarte para los detalles y deshacer los errores.
+
+- **Cambia los colores**: la base, las manchas, los ojos y la nariz. También puedes ponerle un collar y un cascabel.
+- **Ajusta el cuerpo**: 4 cuerpos ya preparados y 11 ajustes para personalizarlo.
+- **Compártelo**: guarda el gato en un archivo, envíalo y tus amigos tendrán el mismo. Mira [Comparte tu gato](#comparte-tu-gato).
 
 ## Gestos
 
@@ -85,9 +97,7 @@ El gato se esconde mientras ves un vídeo a pantalla completa y vuelve al pausar
 </tr>
 </table>
 
-Elige el más parecido de los 13 pelajes y ajústalo a tu gusto. Puedes cambiar el color de la base, las manchas, los ojos y la nariz, y mostrar u ocultar cada mancha. También puedes ponerle un collar y un cascabel.
-
-**También puedes pintar tú todas las manchas.** Empieza con cualquier gato, haz clic en «Empezar» en la página «Pelaje» y elige un color y el grosor del pincel. Pinta directamente sobre el gato para añadir manchas o tapar las que tiene. Puedes girarlo para llegar al lomo y a los lados, acercarte para los detalles y deshacer los errores.
+Hay 13 pelajes incluidos. Úsalos tal cual o elige el más parecido y cámbialo. Cada mancha se puede mostrar u ocultar.
 
 ## Panel de control
 

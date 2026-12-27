@@ -11,7 +11,7 @@ title() { case $1 in
   window) echo 選單與視窗;; colors) echo 顏色;; fit) echo 取景;; play) echo 播放;; language) echo 語言;; welcome) echo 第一隻貓;; share) echo 匯出匯入;; paint) echo 畫花紋;; brush) echo 筆畫的位置;; eyes) echo 左右眼;; collar) echo 項圈;; zoom) echo 放大;; startup) echo 開機自動啟動;; *) echo "$1";; esac; }
 
 src=(); for f in Sources/CatCursor/*.swift; do
-  case $(basename "$f") in main.swift|App.swift|Sim.swift|ReadmeArt.swift|Desktop*|PhotoCoat*) ;; *) src+=("$f");; esac
+  case $(basename "$f") in main.swift|App.swift|Sim.swift|ReadmeArt.swift|ReadmePaint.swift|Desktop*|PhotoCoat*) ;; *) src+=("$f");; esac
 done
 nice -n 10 swiftc -O -j 6 "${src[@]}" scripts/check/panel/*.swift -o "$out/panel"
 

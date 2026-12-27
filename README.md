@@ -2,7 +2,9 @@
 
 # Meow Cursor
 
-Turns your mouse pointer into a cat, on Mac and Windows.
+Turns your mouse pointer into a cat you paint yourself, on Mac and Windows.
+
+Paint markings right on the cat with a brush to make one that looks like yours. If you'd rather not paint, there are 13 coats ready to use.
 
 Move the mouse and the cat runs after it. Click, and it reaches out and taps with a paw. A red laser dot replaces the arrow, and wherever the dot is, that is where you click.
 
@@ -12,11 +14,21 @@ Move the mouse and the cat runs after it. Click, and it reaches out and taps wit
 
 ![A calico stretches on the desktop, presses a button, pushes yarn, purrs with hearts, then sits down and licks a paw](docs/images/readme/hero.gif)
 
-- 14 moves. The cat reacts differently when you click, drag, scroll or change the volume. Leave the mouse alone and it sits down, grooms itself and finally falls asleep.
-- 13 built-in coats. You can change the colors, markings and body shape, give each eye its own color, or paint your own markings with a brush.
+- Paint your own markings. You can also change the colors and body shape, and give each eye its own color.
 - Make a cat that looks like your own from photos, then save it as a file to share with friends.
+- 14 moves. The cat reacts differently when you click, drag, scroll or change the volume. Leave the mouse alone and it sits down, grooms itself and finally falls asleep.
 - It needs no internet connection and asks for no system permissions.
 - Supports seven languages: English, Traditional and Simplified Chinese, Japanese, Thai, Korean and Spanish. It uses your system language by default, and you can change it.
+
+## Make your own cat
+
+![Choosing colors in the control panel, painting orange and black markings on a white cat, turning it to paint the other side, and ending up with that cat as the pointer](docs/images/readme/paint/en.gif)
+
+Click Start painting on the Coat page, choose a color and a brush size, and paint right on the cat. You can turn the cat to reach its back and sides, zoom in on details, and undo mistakes.
+
+- **Change the colors**: base, markings, eyes and nose. You can also add a collar and a bell.
+- **Adjust the shape**: 4 ready-made shapes, plus 11 settings to make it your own.
+- **Share with friends**: send the cat as a file and they get the same one. See [Share your cat](#share-your-cat).
 
 ## Moves
 
@@ -85,9 +97,7 @@ The cat hides while you watch a video in full screen, and comes back when you pa
 </tr>
 </table>
 
-Pick the closest of the 13 coats, then adjust it until you like it. You can change the color of the base, markings, eyes and nose, and turn each patch on or off. You can also give the cat a collar and a bell.
-
-**You can also paint the markings entirely yourself.** Start from any cat, click Start painting on the Coat page, and choose a color and a brush size. Then paint right on the cat to add markings or cover the ones it has. You can turn the cat to reach its back and sides, zoom in on details, and undo mistakes.
+There are 13 built-in coats. Use one as it is, or pick the closest and change it. Each patch can be turned on or off.
 
 ## Control panel
 

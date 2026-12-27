@@ -33,6 +33,10 @@ if let path = arg("--templates") {
     Preview.templates(renderer, path)
     exit(0)
 }
+if let dir = arg("--readme-paint"), let l = arg("--lang").flatMap(Language.init(rawValue:)) {
+    MainActor.assumeIsolated { ReadmePaint.write(renderer, l, to: dir) }
+    exit(0)
+}
 if let dir = arg("--readme") {
     MainActor.assumeIsolated { ReadmeArt.write(renderer, to: dir) }
     exit(0)

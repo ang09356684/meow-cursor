@@ -62,7 +62,7 @@ final class Memo: UserDefaults {
         let heads = Set(lines.filter { $0.hasPrefix("#") }.map { $0.replacing(#/^#+ /#, with: "").lowercased().replacing(#/[^\p{L}\p{M}\p{N}_\- ]/#, with: "").replacing(" ", with: "-") })
         let links = s.matches(of: #/(?:\]\(|src=")([^)"]+)[)"]/#).map { String($0.1) }.filter { !$0.hasPrefix("http") }
         let cut = links.filter { $0.hasPrefix("#") ? !heads.contains(String($0.dropFirst())) : !FileManager.default.fileExists(atPath: $0) }
-        let plain = links.filter { !$0.hasPrefix("#") && !$0.hasPrefix("README") }.map { $0.replacing("panel/\(l.rawValue)-", with: "panel/") }
+        let plain = links.filter { !$0.hasPrefix("#") && !$0.hasPrefix("README") }.map { $0.replacing("panel/\(l.rawValue)-", with: "panel/").replacing("paint/\(l.rawValue).gif", with: "paint/") }
         if shape.isEmpty { shape = plain }
         ok(!plain.isEmpty && plain == shape && cut.isEmpty && Set(links).isSuperset(of: files.filter { $0 != f }) && lines[0].contains("**\(l.name)**"), "\(f)：圖和連結都在、順序跟其他份一樣，連得到其他 \(files.count - 1) 種語言 \(cut)")
         ok(zips.allSatisfy(s.contains), "\(f)：下載連結是現在的版本（Mac \(mac)、Windows \(win)）")

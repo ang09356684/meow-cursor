@@ -55,19 +55,20 @@ enum ReadmeArt {
         }
     }
 
-    // MARK: 開頭的動畫：在一個假桌面上走、點按鈕、拖東西、晃到暈
+    // MARK: 開頭的動畫：在一個假桌面上站著、伸懶腰、走過去點按鈕、把前面的視窗拖開、輕輕晃出愛心、坐下舔手。兩個視窗畫得一樣又疊在一起，才看得出拖的是視窗；拖檔案時沒有毛線球
 
-    private static let size = CGSize(width: 760, height: 380), button = CGRect(x: 118, y: 112, width: 132, height: 44), card = CGSize(width: 104, height: 76)
+    private static let size = CGSize(width: 760, height: 380), button = CGRect(x: 84, y: 138, width: 132, height: 44), card = CGSize(width: 244, height: 166)
     private static func hero(_ r: Renderer, _ dir: String) {
         let brain = Brain(), coat = template("calico"), hz = 60.0, every = Int(hz / 15)
         brain.scale = 104
-        var f = InputFrame(), tick = 0, shot = 0, pressed = 0, cardAt = CGPoint(x: 400, y: 150)
-        f.dt = Float(1 / hz); f.pointer = CGPoint(x: 690, y: 210)
+        var f = InputFrame(), tick = 0, shot = 0, pressed = 0, cardAt = CGPoint(x: 280, y: 30)
+        f.dt = Float(1 / hz); f.pointer = CGPoint(x: 628, y: 204)
+        let total = 16.45 // 秒，下面幾段加起來。頭尾讓貓和前面的視窗淡入淡出，重播時才不會突然跳位置
         func play(_ seconds: Double, _ act: (Double) -> Void) {
             for i in 0..<Int(seconds * hz) {
                 f.time = Double(tick) / hz; f.left = false; f.right = false; f.middle = false
                 act(Double(i) / hz); let o = brain.update(f); tick += 1
-                guard i % every == 0, let im = scene(r, coat, brain, f, o, pressed, cardAt) else { continue }
+                guard i % every == 0, let im = scene(r, coat, brain, f, o, pressed, cardAt, CGFloat(min(1, (f.time + 0.08) / 0.4, (total - f.time) / 0.4))) else { continue }
                 Preview.write(im, String(format: "%@/%03d.png", dir, shot)); shot += 1
             }
         }
@@ -79,26 +80,46 @@ enum ReadmeArt {
                 if hold { cardAt = CGPoint(x: f.pointer.x + grab.x, y: f.pointer.y + grab.y) }
             }
         }
-        go(to: CGPoint(x: button.midX + 22, y: button.midY), 2.6)
-        for _ in 0..<2 { play(0.5) { t in f.left = t > 0.1 && t < 0.26; pressed = f.left ? 1 : 0 } }
-        go(to: CGPoint(x: 452, y: 188), 1.3); play(0.25) { _ in f.left = true }
-        go(to: CGPoint(x: 640, y: 214), 1.7, hold: true); play(0.35) { _ in }
+        play(0.9) { _ in }; brain.play(.stretch); play(1.6) { _ in }
+        go(to: CGPoint(x: button.midX + 22, y: button.midY), 2.2)
+        for _ in 0..<2 { play(0.45) { t in f.left = t > 0.1 && t < 0.26; pressed = f.left ? 1 : 0 } }
+        go(to: CGPoint(x: 484, y: 182), 1.3); play(0.25) { _ in f.left = true }
+        go(to: CGPoint(x: 634, y: 176), 1.7, hold: true); play(0.35) { _ in }
+        // 輕輕晃 → 轉圈冒愛心，再坐下舔手
         let p = f.pointer
-        play(1.4) { t in f.pointer = CGPoint(x: p.x - 90 + cos(t * 4.2 * 2 * .pi) * 90, y: p.y + sin(t * 9) * 3) }
-        play(3.2) { _ in }
+        play(1.2) { t in f.pointer = CGPoint(x: p.x + sin(t * 2.6 * 2 * .pi) * 23, y: p.y) }
+        play(2.3) { _ in }
+        brain.play(.sit); play(0.8) { _ in }
+        brain.play(.groom); play(2.95) { _ in } // 還在舔就淡出，不等牠站起來
+        precondition(abs(Double(tick) / hz - total) < 0.05, "total 要改成 \(Double(tick) / hz)")
     }
-    private static func scene(_ r: Renderer, _ coat: Coat, _ brain: Brain, _ f: InputFrame, _ o: CatFrame, _ pressed: Int, _ cardAt: CGPoint) -> CGImage? {
+    private static func scene(_ r: Renderer, _ coat: Coat, _ brain: Brain, _ f: InputFrame, _ o: CatFrame, _ pressed: Int, _ cardAt: CGPoint, _ show: CGFloat) -> CGImage? {
         let c = Preview.context(Int(size.width), Int(size.height), CGColor(srgbRed: 0.965, green: 0.80, blue: 0.86, alpha: 1))
         func box(_ b: CGRect, _ radius: CGFloat, _ g: CGColor) { c.addPath(CGPath(roundedRect: b, cornerWidth: radius, cornerHeight: radius, transform: nil)); c.setFillColor(g); c.fillPath() }
         func hex(_ h: String) -> CGColor { let v = Coat.rgb(h); return CGColor(srgbRed: CGFloat(v.x), green: CGFloat(v.y), blue: CGFloat(v.z), alpha: 1) }
-        // 視窗：標題列、幾行字、一顆按鈕
-        let win = CGRect(x: 44, y: 44, width: 672, height: 296)
-        c.saveGState(); c.setShadow(offset: CGSize(width: 0, height: -6), blur: 18, color: CGColor(gray: 0, alpha: 0.18)); box(win, 14, hex("#FFFDFA")); c.restoreGState()
-        for (i, h) in ["#F2766B", "#F3BE4F", "#62C454"].enumerated() { c.setFillColor(hex(h)); c.fillEllipse(in: CGRect(x: win.minX + 18 + CGFloat(i) * 20, y: win.maxY - 28, width: 12, height: 12)) }
-        for (i, w) in [250.0, 210, 236].enumerated() { box(CGRect(x: 76, y: 268 - CGFloat(i) * 24, width: w, height: 10), 5, hex("#E7DED3")) }
+        /// 一個視窗：外框、標題列、三顆圓鈕
+        func window(_ w: CGRect) {
+            c.saveGState(); c.setShadow(offset: CGSize(width: 0, height: -5), blur: 16, color: CGColor(gray: 0, alpha: 0.28)); box(w, 12, hex("#FFFDFA")); c.restoreGState()
+            c.saveGState(); c.addPath(CGPath(roundedRect: w, cornerWidth: 12, cornerHeight: 12, transform: nil)); c.clip()
+            c.setFillColor(hex("#E9DFD3")); c.fill(CGRect(x: w.minX, y: w.maxY - 28, width: w.width, height: 28)); c.restoreGState()
+            for (i, h) in ["#F2766B", "#F3BE4F", "#62C454"].enumerated() { c.setFillColor(hex(h)); c.fillEllipse(in: CGRect(x: w.minX + 14 + CGFloat(i) * 18, y: w.maxY - 19.5, width: 11, height: 11)) }
+        }
+        // 後面的視窗：幾行字、一顆按鈕
+        window(CGRect(x: 40, y: 64, width: 400, height: 276))
+        for (i, w) in [250.0, 320, 210].enumerated() { box(CGRect(x: 72, y: 276 - CGFloat(i) * 24, width: w, height: 10), 5, hex("#E7DED3")) }
+        for (i, w) in [170.0, 130].enumerated() { box(CGRect(x: 72, y: 106 - CGFloat(i) * 20, width: w, height: 8), 4, hex("#E7DED3")) }
         box(button.offsetBy(dx: 0, dy: pressed > 0 ? -2 : 0), 22, hex(pressed > 0 ? "#C95B8A" : "#E57FAA"))
         box(CGRect(x: button.midX - 30, y: button.midY - 4 - (pressed > 0 ? 2 : 0), width: 60, height: 8), 4, hex("#FFFFFF"))
-        let k = CGRect(origin: cardAt, size: card); box(k, 10, hex("#BFD9E8")); box(CGRect(x: k.minX + 14, y: k.minY + 16, width: 52, height: 8), 4, hex("#FFFFFF")); box(CGRect(x: k.minX + 14, y: k.minY + 32, width: 76, height: 8), 4, hex("#FFFFFF"))
+        // 前面的視窗：一張風景照，抓著標題列移動
+        c.setAlpha(show); c.beginTransparencyLayer(auxiliaryInfo: nil)
+        let k = CGRect(origin: cardAt, size: card), photo = CGRect(x: k.minX + 12, y: k.minY + 12, width: k.width - 24, height: k.height - 52)
+        window(k)
+        c.saveGState(); c.addPath(CGPath(roundedRect: photo, cornerWidth: 6, cornerHeight: 6, transform: nil)); c.clip()
+        c.setFillColor(hex("#BFD9E8")); c.fill(photo)
+        c.setFillColor(hex("#F7D774")); c.fillEllipse(in: CGRect(x: photo.minX + 26, y: photo.maxY - 50, width: 30, height: 30))
+        for (x, w, h, g) in [(60.0, 190.0, 78.0, "#8FBF8A"), (-30, 170, 56, "#6FA873")] {
+            c.setFillColor(hex(g)); c.move(to: CGPoint(x: photo.minX + x, y: photo.minY)); c.addLine(to: CGPoint(x: photo.minX + x + w / 2, y: photo.minY + h)); c.addLine(to: CGPoint(x: photo.minX + x + w, y: photo.minY)); c.fillPath() }
+        c.restoreGState()
 
         let s = brain.scale, side = CGFloat(Rig.canvasSpan * s), n = Int(side * 2)
         let rig = Rig(pose: o.pose, yaw: o.yaw, coat: coat, pixels: V2(Float(n), Float(n)), unitsPerPixel: Rig.canvasSpan / Float(n), ink: 1.1 / s, border: 2.4 / s, time: Float(f.time))
@@ -108,6 +129,7 @@ enum ReadmeArt {
         c.saveGState(); c.translateBy(x: f.pointer.x, y: f.pointer.y); Marker.draw(in: c, frame: o, style: .laser, yarn: hex(coat.yarn), scale: CGFloat(s)); c.restoreGState()
         c.saveGState(); c.translateBy(x: o.root.x, y: o.root.y)
         Effects.draw(o.effects, in: c, head: CGPoint(x: CGFloat(rig.headScreen.x * s), y: CGFloat(rig.headScreen.y * s)), scale: CGFloat(s)); c.restoreGState()
+        c.endTransparencyLayer()
         return c.makeImage()
     }
 }

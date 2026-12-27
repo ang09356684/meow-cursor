@@ -10,6 +10,8 @@ $ErrorActionPreference = 'Stop'
 $bin = Join-Path $PSScriptRoot "MeowCursor\bin\$Platform\$Configuration\net10.0-windows"
 $mainLog = "$bin\logs\MeowCursor.log"; $guardLog = "$bin\logs\MeowCursor.Guard.log"
 $script:failed = 0
+# Windows uses process numbers again, so older lines of the logs can carry the number of a program that has just started.
+$began = [DateTime]::Now.ToString('yyyy-MM-dd HH:mm:ss.fff', [Globalization.CultureInfo]::InvariantCulture)
 $data = Join-Path ([IO.Path]::GetTempPath()) 'MeowCursor.check'   # never the settings of the user
 
 if (Get-Process MeowCursor, MeowCursor.Guard -ErrorAction SilentlyContinue) { throw 'Close Meow Cursor first.' }
@@ -17,7 +19,10 @@ Add-Type -Namespace Check -Name Native -MemberDefinition '[DllImport("user32.dll
 
 function Get-Guard { Get-Process MeowCursor.Guard -ErrorAction SilentlyContinue }
 function Test-Running([int]$Id) { [bool](Get-Process -Id $Id -ErrorAction SilentlyContinue) }
-function Test-Log([string]$Path, [string]$Pattern) { [bool](Select-String -Path $Path -Pattern $Pattern -Quiet -ErrorAction SilentlyContinue) }
+function Test-Log([string]$Path, [string]$Pattern) {
+    $found = Select-String -Path $Path -Pattern $Pattern -ErrorAction SilentlyContinue
+    [bool]($found | Where-Object { [string]::CompareOrdinal($_.Line, $began) -ge 0 })
+}
 function Measure-Until([scriptblock]$Condition, [int]$Seconds = 10) {
     $watch = [Diagnostics.Stopwatch]::StartNew()
     while ($watch.Elapsed.TotalSeconds -lt $Seconds) {

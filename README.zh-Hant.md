@@ -1,4 +1,4 @@
-[English](README.md) | **繁體中文** | [日本語](README.ja.md) | [ไทย](README.th.md) | [한국어](README.ko.md) | [Español](README.es.md)
+[English](README.md) | **繁體中文** | [简体中文](README.zh-Hans.md) | [日本語](README.ja.md) | [ไทย](README.th.md) | [한국어](README.ko.md) | [Español](README.es.md)
 
 # Meow Cursor
 
@@ -16,7 +16,7 @@
 - 內建 13 種毛色。顏色、花紋、體型都能自訂，左右眼可以不同色，也可以用畫筆畫出自己的花紋。
 - 可以照著照片做出自己家的貓，再存成檔案分享給朋友。
 - 不需要連網路，也不會要求任何系統權限。
-- 支援六種語言：繁體中文、英文、日文、泰文、韓文、西班牙文。預設跟系統相同，也可以自己切換。
+- 支援七種語言：繁體中文、簡體中文、英文、日文、泰文、韓文、西班牙文。預設跟系統相同，也可以自己切換。
 
 ## 動作
 

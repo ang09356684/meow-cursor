@@ -1,4 +1,4 @@
-[English](README.md) | [繁體中文](README.zh-Hant.md) | [日本語](README.ja.md) | [ไทย](README.th.md) | [한국어](README.ko.md) | **Español**
+[English](README.md) | [繁體中文](README.zh-Hant.md) | [简体中文](README.zh-Hans.md) | [日本語](README.ja.md) | [ไทย](README.th.md) | [한국어](README.ko.md) | **Español**
 
 # Meow Cursor
 
@@ -16,7 +16,7 @@ Mueve el ratón y el gato corre detrás. Haz clic y da un toque con la pata. En 
 - 13 pelajes incluidos. Puedes cambiar los colores, las manchas y el cuerpo, poner cada ojo de un color o pintar tus propias manchas con un pincel.
 - Crea un gato como el tuyo a partir de fotos y guárdalo en un archivo para compartirlo con tus amigos.
 - No necesita conexión a internet ni pide permisos del sistema.
-- Disponible en seis idiomas: español, inglés, chino tradicional, japonés, tailandés y coreano. Al principio usa el idioma del sistema, y puedes cambiarlo.
+- Disponible en siete idiomas: español, inglés, chino tradicional y simplificado, japonés, tailandés y coreano. Al principio usa el idioma del sistema, y puedes cambiarlo.
 
 ## Gestos
 

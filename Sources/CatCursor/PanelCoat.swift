@@ -13,7 +13,12 @@ extension Coat {
     func borrowed(_ slot: String = "panel-scratch") -> Coat { var c = self; c.id = slot; return c }
 
     /// 畫花紋時的樣子：用另一份貼圖，還沒畫完的不會影響桌面的貓。項圈先拿掉，才不會擋住要畫的地方
-    var forPainting: Coat { var c = borrowed("panel-paint"); c.collar = nil; return c }
+    var forPainting: Coat {
+        var c = borrowed("panel-paint"); c.collar = nil
+        // 這隻貓原本沒有的顏色先補上，正在畫的那一筆才找得到顏色
+        for (k, v) in CoatPaint.spare where c.colors[k] == nil { c.colors[k] = v }
+        return c
+    }
 
     func shows(_ group: String) -> Bool { !(hidden ?? []).contains(group) }
     /// 這一塊用的顏色
@@ -147,8 +152,10 @@ struct CoatPage: View {
     @Binding var dragging: Bool
     /// 正在畫花紋時拿的筆
     @Binding var brush: PaintBrush?
+    let look: PanelLook?, see: (PanelLook) -> Void
     let undoable: Bool, paint: (PaintStep) -> Void
-    let turn: (PanelFacing) -> Void, rename: (String) -> Void, remove: () -> Void, export: () -> Void
+    /// 大貓轉到哪一面；true 是放大時要先回到整隻，不然不一定看得到
+    let turn: (PanelFacing, Bool) -> Void, rename: (String) -> Void, remove: () -> Void, export: () -> Void
     var still = false
     /// 正在改哪個顏色
     @State var picked = "main"
@@ -162,13 +169,13 @@ struct CoatPage: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 0) { ForEach(swatches) { patch($0, now: now, on: $0.id == part.id, count: swatches.count).frame(maxWidth: .infinity) } }
             let eyes = part.id == "eye", key = eyes ? side.rawValue : part.id
-            ToneEditor(part: part, hex: now.color(key).uppercased(), same: !changed(key, now), side: eyes ? Binding { side } set: { pen.flush(); side = $0 } : nil,
+            ToneEditor(part: part, hex: now.color(key).uppercased(), same: !changed(key, now) || key == "collar" && now.wear == .off, side: eyes ? Binding { side } set: { pen.flush(); side = $0 } : nil,
                        wear: part.id == "collar" ? Binding { now.wear } set: { pen.flush(); settings.wear(cat, $0) } : nil,
                        dragging: $dragging, pen: pen, still: still) { settings.paint(cat, key, $0) }
                 .id(cat.id + key).padding(.top, PanelGap.s)
             seam
             if brush != nil {
-                PaintTools(brush: Binding { brush ?? PaintBrush() } set: { brush = $0 }, ink: Coat.rgb(now.color(part.id)), undoable: undoable, clearable: !settings.painted(cat).isEmpty,
+                PaintTools(brush: Binding { brush ?? PaintBrush() } set: { brush = $0 }, look: look, see: see, ink: Coat.rgb(now.color(part.id)), undoable: undoable, clearable: !settings.painted(cat).isEmpty,
                            undo: { paint(.undo) }, clear: { paint(.clear) }, done: { paint(.done) })
             } else {
                 PaintIntro { pen.flush(); paint(.start) }
@@ -195,7 +202,7 @@ struct CoatPage: View {
 
     private func patch(_ s: Coat.Swatch, now: Coat, on: Bool, count: Int) -> some View {
         let tight = count > 8, hex = now.color(s.id), bare = s.id == "collar" && now.collar == nil, changed = s.id == "collar" && now.wear != cat.wear || changed(s.id, now)
-        let go = { pen.flush(); if brush != nil { brush?.color = s.id; return }; if s.id == "eye", picked != "eye" { side = .start(now) }; picked = s.id; if ["eye", "nose", "earInner", "smudge"].contains(s.id) { turn(.front) } }
+        let go = { pen.flush(); if brush != nil { brush?.color = s.id; return }; if s.id == "eye", picked != "eye" { side = .start(now) }; picked = s.id; if ["eye", "nose", "earInner", "smudge"].contains(s.id) { turn(.front, false) } }
         return Button(action: go) {
             VStack(spacing: PanelGap.xs) {
                 // 面對面看，貓的右眼在左邊
@@ -220,7 +227,7 @@ struct CoatPage: View {
         FlowRow(gap: 6) { ForEach(cat.groups, id: \.self) { chip($0, now: now) } }.padding(.top, 6)
     }
     private func chip(_ g: String, now: Coat) -> some View {
-        let on = now.shows(g), go = { pen.flush(); settings.flip(cat, g); turn(cat.facing(g)) }
+        let on = now.shows(g), go = { pen.flush(); settings.flip(cat, g); turn(cat.facing(g), true) }
         return Button(action: go) {
             HStack(spacing: 5) {
                 Circle().fill(Color(Coat.rgb(now.hex(of: g)), on ? 1 : 0)).overlay(Circle().stroke(Color(theme.ink, on ? 0.7 : 0.5), lineWidth: 1)).frame(width: 12, height: 12)

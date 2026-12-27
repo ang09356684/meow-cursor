@@ -23,6 +23,9 @@
 "stage.resting" = "休息中，指標已換回原本的";
 "stage.draft" = "還沒新增，先看看樣子";
 "stage.drag" = "拖曳可以轉方向";
+"stage.zoom" = "兩指張開或轉滾輪可以放大";
+"zoom.in" = "放大";
+"zoom.out" = "縮小";
 "pause" = "暫停";
 "pause.hint" = "換回原本的滑鼠指標";
 "resume" = "繼續";

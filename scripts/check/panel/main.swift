@@ -24,6 +24,7 @@ MainActor.assumeIsolated {
     case "welcome": firstCat()
     case "share": sharing()
     case "paint": painting()
+    case "zoom": zooming()
     case "brush": brushwork()
     case "eyes": oddEyes()
     case "collar": collar()

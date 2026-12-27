@@ -58,7 +58,7 @@ import simd
 /// 只用鍵盤：Tab 走得到每個控制項，空白鍵和方向鍵有作用
 @MainActor func keyboard() {
     let b = Bench(CatLibrary(builtIn: cats, folder: nil)), s = b.settings
-    let stay = Set(PanelPage.allCases.map(\.title) + PanelFacing.allCases.map { "看\($0.title)" } + ["新增貓咪", "暫停", "繼續"])   // 按了會離開這一頁或只是轉方向，另外試
+    let stay = Set(PanelPage.allCases.map(\.title) + PanelFacing.allCases.map { "看\($0.title)" } + ["新增貓咪", "暫停", "繼續", "放大", "縮小"])   // 按了會離開這一頁，或只是轉方向、放大，另外試
     var worked = Set<String>()
     let been = b.tour { name in
         func now() -> [String] { [s.catID, "\(s.marker)", "\(s.scale)", "\(b.played.count)"] + [s.effects, s.rest, s.capture].map(String.init) }
@@ -71,7 +71,7 @@ import simd
     ok(want.allSatisfy(worked.contains), "鍵盤可以換貓、調大小、換記號 \(want.filter { !worked.contains($0) })")
     let flips = ["特效", "休息", "截圖時不拍到貓"]
     ok(flips.allSatisfy { f in worked.contains { $0.hasPrefix(f) } }, "鍵盤切得到 \(flips.count) 個開關 \(worked.sorted())")
-    ok(Set(PanelFacing.allCases.map { "看\($0.title)" }).union(PanelPage.allCases.map(\.title)).union(["新增貓咪", "暫停"]).isSubset(of: been), "走得到方向、分頁、新增、暫停")
+    ok(Set(PanelFacing.allCases.map { "看\($0.title)" }).union(PanelPage.allCases.map(\.title)).union(["新增貓咪", "暫停", "放大", "縮小"]).isSubset(of: been), "走得到方向、分頁、新增、暫停、放大")
     ok(b.input.keyboard, "用鍵盤時會顯示目前在哪一個")
 
     b.tap("調整體型"); s.catID = "momo"; var moved = Set<String>(); let titles = Set(Physique.fields.map(\.title))

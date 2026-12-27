@@ -178,15 +178,15 @@ final class PanelStage: ObservableObject {
     private(set) var shape = Physique()
     /// 取景：放不下時才拉遠、抬高
     private(set) var frame = Framing.home
-    var span: Float { lerp(frame.span, close.span, near) }
-    var center: V2 { frame.center + (close.at - frame.center) * near }
+    var span: Float { frame.span / lens.scale }
+    var center: V2 { lens.scale > 1 ? seen : frame.center }
 
     // MARK: 畫花紋
 
     /// 現在拿的筆；nil 是沒有在畫
     @Published var brush: PaintBrush? {
         didSet {
-            if (brush == nil) != (oldValue == nil) { blend(); playing = nil; clock = 0; wet = []; past = [] } else if brush?.size != oldValue?.size { sample = 1.2 }
+            if (brush == nil) != (oldValue == nil) { blend(); playing = nil; clock = 0; wet = []; past = []; if brush == nil { see(.whole) } } else if brush?.size != oldValue?.size { sample = 1.2 }
         }
     }
     /// 正在畫、還沒放開的這一筆
@@ -198,22 +198,52 @@ final class PanelStage: ObservableObject {
     /// 還要在畫布中間示範粗細幾秒
     private(set) var sample: Float = 0
     weak var canvas: PaintCanvas?
-    /// 拉近看：0 是整隻，1 是只看 close 那一塊
-    private var near: Float = 0, close = (at: V2(0, 0.5), span: Float(1))
-    /// 拉近時畫布上緣讓給貓名、下緣讓給角度按鈕，少用這兩段
-    static let lid: Float = 16, trim: Float = 34
 
-    private func zoom(_ dt: Float) {
-        let look = brush?.look ?? .whole
-        if look != .whole {
-            let rig = Rig(pose: pose, yaw: yaw, coat: shown, pixels: V2(1, 1), unitsPerPixel: 1, ink: 0, border: 0, time: 0), h = max(1, shape.head)
-            var to = look == .head ? (at: rig.headScreen + V2(0, 0.06 * h), span: 0.86 * h) : (at: rig.screen(7) - V2(0, 0.07), span: Float(1.02) * max(1, shape.girth, shape.length))
-            to.at.y -= (Self.trim - Self.lid) / 2 / Framing.side * to.span
-            let k = near < 0.01 ? 1 : 1 - exp(-dt * 12)
-            close = (close.at + (to.at - close.at) * k, lerp(close.span, to.span, k))
+    // MARK: 放大看
+
+    /// 現在看的是哪裡；nil 是自己放大或移動過
+    @Published private(set) var look: PanelLook? = .whole
+    /// 已經放到最大
+    @Published private(set) var closest = false
+    private var lens = PanelLens(), seen = V2()
+    private var bones: Rig { Rig(pose: pose, yaw: yaw, coat: shown, pixels: V2(1, 1), unitsPerPixel: 1, ink: 0, border: 0, time: 0) }
+
+    /// 放大或縮小，畫布上的 s 那一點不動（離中心多遠，1 是畫布的寬）。gently 是慢慢變過去
+    func zoom(by k: Float, at s: V2 = PanelLens.middle, gently: Bool = true) {
+        lens.aim(center + s * span, at: s, bones, yaw: yaw); lens.slip = V2()
+        lens.goal = min(PanelLens.most, max(1, lens.goal * k)); if !gently { lens.scale = lens.goal }
+        track(nil)
+    }
+    /// 放大之後移動，d 的單位跟骨架一樣
+    func pan(_ d: V2) {
+        guard lens.goal > 1 else { return }
+        lens.aim(center + d, at: V2(), bones, yaw: yaw); lens.slip = V2(); track(nil)
+    }
+    func see(_ l: PanelLook) {
+        let was = center, h = max(1, shape.head)
+        switch l {
+        case .whole: lens.goal = 1; return track(l)
+        case .head: lens.aim(bone: 9, up: 0.06 * h); lens.goal = frame.span / (0.86 * h)
+        case .body: lens.aim(bone: 7, up: -0.07); lens.goal = frame.span / (1.02 * max(1, shape.girth, shape.length))
         }
-        let goal: Float = look == .whole ? 0 : 1
-        near = abs(goal - near) < 0.002 ? goal : lerp(near, goal, 1 - exp(-dt * 11))
+        lens.goal = min(PanelLens.most, max(1, lens.goal))
+        lens.slip = was - lens.center(bones, yaw: yaw, span: span); track(l)
+    }
+    /// 手指放開時幾乎是整隻，就回到整隻
+    func letGo() { if lens.goal < 1.06 { see(.whole) } }
+    /// 轉動時以畫面中間為準，不是上次放大的那一點
+    private func recenter() { if lens.goal > 1 { lens.aim(center, at: V2(), bones, yaw: yaw); lens.slip = V2() } }
+    private func track(_ l: PanelLook?) {
+        let now = lens.goal == 1 ? .whole : l, top = lens.goal == PanelLens.most
+        if look != now { look = now }
+        if closest != top { closest = top }
+        gaze()
+    }
+    /// 算出畫布中心。不能移到貓的外面去，縮到最小時剛好是整隻的位置
+    private func gaze() {
+        guard lens.scale > 1 else { return }
+        let c = lens.center(bones, yaw: yaw, span: span) + lens.slip, base = frame.center, room = (frame.span - span) / 2, edge = span / Framing.side * min(1, lens.scale - 1)
+        seen = V2(min(base.x + room, max(base.x - room, c.x)), min(base.y + room + PanelLens.lid * edge, max(base.y - room - PanelLens.trim * edge, c.y)))
     }
     /// 暫停時預覽裡的貓在睡覺
     var asleep = false { didSet { if asleep != oldValue { blend(); clock = 0 } } }
@@ -291,10 +321,10 @@ final class PanelStage: ObservableObject {
     func play(_ m: Mode) { blend(); clock = 0; playing = m }
 
     /// 正在轉或正在演，需要高更新率
-    var lively: Bool { !wet.isEmpty || (near > 0 && near < 1) || playing != nil || morphing || held || aim != nil || abs(spin) > 0.02 || since < 0.24 }
+    var lively: Bool { !wet.isEmpty || lens.moving || playing != nil || morphing || held || aim != nil || abs(spin) > 0.02 || since < 0.24 }
 
-    func turn(to f: PanelFacing) { aim = f.yaw; spin = 0 }
-    func grab() { held = true; spin = 0; aim = nil }
+    func turn(to f: PanelFacing) { recenter(); aim = f.yaw; spin = 0 }
+    func grab() { recenter(); held = true; spin = 0; aim = nil }
     func drag(_ dx: Float, dt: Float) {
         yaw = PanelStage.wrap(yaw + dx); spin = dt > 0 ? min(12, max(-12, dx / dt)) : 0; note()
     }
@@ -322,7 +352,8 @@ final class PanelStage: ObservableObject {
         } else if !held, abs(spin) > 0.02 {
             yaw = PanelStage.wrap(yaw + spin * dt); spin *= exp(-dt * 5); note()
         }
-        sample = max(0, sample - dt); zoom(dt)
+        sample = max(0, sample - dt)
+        lens.step(dt); gaze()
     }
     /// 毛線球在螢幕上的位置（相對腳底，單位）與滾動角
     var ball: (at: V2, angle: Float)? {
@@ -375,11 +406,34 @@ final class CatStageView: NSView {
     override func mouseEntered(with e: NSEvent) { canvas.enter(true); canvas.follow(e) }
     override func mouseMoved(with e: NSEvent) { canvas.enter(true); canvas.follow(e) }
     override func mouseExited(with e: NSEvent) { canvas.enter(false) }
-    /// 畫花紋時兩指左右滑也能轉
+    /// 滑鼠在畫布的哪裡：離中心多遠，1 是畫布的寬
+    private func spot(_ e: NSEvent) -> V2 { let p = convert(e.locationInWindow, from: nil), w = max(1, bounds.width); return V2(Float((p.x - bounds.midX) / w), Float((p.y - bounds.midY) / w)) }
+    /// 滾輪、⌘ 加兩指滑是放大；兩指滑在放大時是移動，畫花紋又沒放大時是轉動
     override func scrollWheel(with e: NSEvent) {
-        guard stage.brush != nil, !canvas.busy else { return super.scrollWheel(with: e) }
-        stage.hold(); stage.drag(Float(e.scrollingDeltaX) * 0.012, dt: 0)
+        guard !canvas.busy else { return }
+        let x = Float(e.scrollingDeltaX), y = Float(e.scrollingDeltaY), fine = e.hasPreciseScrollingDeltas
+        if !fine || e.modifierFlags.contains(.command) {
+            guard y != 0 else { return }
+            // 不管系統的捲動方向設成哪一種，滾輪往前都是放大
+            let k = min(4, max(-4, fine ? y / 24 : y)) * (e.isDirectionInvertedFromDevice ? -1 : 1); stage.zoom(by: pow(1.18, k), at: spot(e), gently: !fine)
+        } else if stage.look != .whole { pan(x, y) } else if stage.brush != nil { stage.hold(); stage.drag(x * 0.012, dt: 0) } else { return super.scrollWheel(with: e) }
+        canvas.follow(e)
     }
+    private func pan(_ x: Float, _ y: Float) { stage.pan(V2(-x, y) / Float(unit)) }
+    /// 兩指張開、捏合
+    override func magnify(with e: NSEvent) {
+        guard !canvas.busy else { return }
+        stage.zoom(by: max(0.5, 1 + Float(e.magnification)), at: spot(e), gently: false); canvas.follow(e)
+        if e.phase == .ended || e.phase == .cancelled { stage.letGo() }
+    }
+    /// 兩指點兩下：放大那裡，再一次回到整隻
+    override func smartMagnify(with e: NSEvent) {
+        guard !canvas.busy else { return }
+        if stage.look == .whole { stage.zoom(by: 3, at: spot(e)) } else { stage.see(.whole) }
+    }
+    /// 沒有觸控板時，按住右鍵拖就是移動
+    override func rightMouseDown(with e: NSEvent) {}
+    override func rightMouseDragged(with e: NSEvent) { if !canvas.busy { pan(Float(e.deltaX), Float(e.deltaY)); canvas.follow(e) } }
     override func mouseDown(with e: NSEvent) { if !canvas.down(e) { stage.grab(); lastDrag = e.timestamp } }
     override func mouseDragged(with e: NSEvent) {
         if canvas.busy { return canvas.drag(e) }

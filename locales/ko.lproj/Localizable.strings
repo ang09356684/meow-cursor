@@ -23,6 +23,9 @@
 "stage.resting" = "쉬는 중. 원래 포인터로 돌아왔어요";
 "stage.draft" = "아직 추가 전, 미리 보는 중";
 "stage.drag" = "끌어서 돌리기";
+"stage.zoom" = "두 손가락을 벌리거나 휠을 돌리면 확대돼요";
+"zoom.in" = "확대";
+"zoom.out" = "축소";
 "pause" = "일시 정지";
 "pause.hint" = "원래 포인터로 돌아가요";
 "resume" = "계속";

@@ -1,10 +1,10 @@
 # 桌面上的改進（Mac 和 Windows 都要做）
 
-2026-12-27 整理。來源是類似專案的使用者回報，使用者看過後決定先做前五項，當天又加了第 6、7 項。
+2026-12-27 整理。來源是類似專案的使用者回報，使用者看過後決定先做前五項，當天又加了第 6 到 8 項。
 
 - Windows 的部分是在 Mac 上讀程式和文件寫的，**沒有在 Windows 電腦上跑過**。
 - 每個判斷都標了根據：**文件**是微軟或原始碼寫的，**推論**是從程式推的，**要實測**是還不知道。
-- 第 1、2 項先測，有問題才修。第 3 到 7 項是新功能。
+- 第 1、2 項先測，有問題才修。第 3 到 8 項是新功能。
 - 12/27 Windows session 在 Windows 11 上確認：`SystemExecutionState` 讀得到別的程式要求「螢幕不要關」（`0x2`）；`FindWindow` 和 `GetGUIThreadInfo` 每次不到 1 微秒。第 3、5 項建議的偵測方式都能用。
 
 | 項目 | Mac | Windows |
@@ -14,8 +14,9 @@
 | 3. 全螢幕看影片時收起貓 | 做好了（`DesktopVideo.swift`）。2026-12-27 用 Chrome 全螢幕播影片實際試過，會收起；其他播放器還沒試 | 程式寫好了。2026-12-27 用 Chrome 和 Edge 實際試過，播放時收起、暫停和離開全螢幕會回來；其他播放器還沒試 |
 | 4. 截圖不拍到貓 | 做好了（`Desktop.share`），還沒有人實際試過 | 程式寫好了，使用者試過，沒問題 |
 | 5. 拖檔案時不顯示毛線球 | 做好了（`Desktop.gather`、`Brain`），還沒有人實際試過 | 程式寫好了，使用者試過，沒問題 |
-| 6. 點擊記號選「箭頭」 | 做好了（`Desktop.showOrHideCursor`），還沒有人實際試過 | 程式寫好了，正在檢查 |
-| 7. 簡體中文 | 做好了（`locales/zh-Hans.lproj`），沒有請當地的人看過 | 程式寫好了，正在檢查 |
+| 6. 點擊記號選「箭頭」 | 做好了（`Desktop.showOrHideCursor`），還沒有人實際試過 | 做好了，在真的程式裡切換過，使用者還沒試 |
+| 7. 簡體中文 | 做好了（`locales/zh-Hans.lproj`），沒有請當地的人看過 | 做好了，只有 Windows 才有的 14 句也沒有請當地的人看過 |
+| 8. 面板的大貓可以放大 | 做好了（`PanelZoom.swift`），真的觸控板還沒試 | 未開始 |
 | 貓被蓋住時換回系統指標 | 做好了（`DesktopCover.swift`），真的系統畫面還沒試 | 本來就有（`SystemProbe.IsCovered`） |
 | 遠端桌面控制這台電腦 | 做好了（`DesktopRemote.swift`），還沒有用真的遠端軟體試過 | 沒有查 |
 
@@ -238,6 +239,18 @@ Windows 要另外排除 Alt+Tab 選視窗的畫面：它也蓋滿螢幕，影片
 - 挑語言時，中文要看用哪種字：`zh-TW`、`zh-HK`、`zh-MO`、`zh-Hant-*` 是繁體；`zh-CN`、`zh-SG`、`zh-Hans-*` 是簡體。`Languages.Match` 現在只比第一段，要改。
 - Windows 要另外寫 `Text/windows/zh-Hans.strings`，再改 `csproj`、`OwnName`、手寫字型，`package.ps1` 要留著 `zh-Hans` 的資源。
 - 用詞見 `10_languages.md`。
+
+## 8. 面板的大貓可以放大
+
+使用者要求：每一頁都能放大，畫花紋時也要；最小就是現在的樣子，最大要看得清楚要畫的細節。操作和規則寫在 [06_control_panel.md](06_control_panel.md) 的「放大看大貓」，兩邊一樣：1 到 8 倍、指著的地方不動、轉動和做動作時跟著同一個部位、不能移到貓的外面。
+
+- 算法在 `PanelZoom.swift` 的 `PanelLens` 和 `PanelStage` 的 `zoom`、`pan`、`see`、`gaze`，可以直接照搬。
+- Windows 的操作：滾輪是放大，觸控板兩指張開會送 Ctrl 加滾輪；按住右鍵拖是移動；Ctrl＋、Ctrl－、Ctrl 0。觸控板兩指滑也是滾輪事件，跟滑鼠分不出來的話，就一律當成放大。
+- 原本的「看哪裡」留著，按「頭」「身體」就放大到那裡；自己放大或移動過，三顆都不選。
+- 翻譯新增 `zoom.in`、`zoom.out`、`stage.zoom`，回到整隻用原本的 `paint.view.whole`。
+- 檢查照 `scripts/check/panel/testZoom.swift`。
+
+**同時修掉的問題，Windows 也要查**：拿貓原本沒有的顏色畫花紋（例如白貓畫橘色），畫布上會變成洋紅色。13 種毛色有 31 種組合會發生。存檔、桌面和匯出都是對的。修法是畫布那隻貓先補上 `CoatPaint.spare` 的顏色（`Coat.forPainting`）。
 
 ## 一定要在 Windows 電腦上由人測的
 

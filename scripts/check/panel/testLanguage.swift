@@ -39,7 +39,7 @@ final class Memo: UserDefaults {
     func use(_ head: String, _ ids: [String]) { used.formUnion(ids.map { "\(head).\($0)" }) }
     use("row", PanelMotion.rows.map(\.id)); use("preset", PanelPreset.all.map(\.id)); use("shape", Physique.fields.map(\.id)); use("shape.group", Physique.groups.map(\.id))
     use("facing", PanelFacing.allCases.map(\.rawValue)); use("marker", MarkerStyle.allCases.map { "\($0)" }); use("tone", ["hue", "saturation", "brightness"])
-    use("paint.view", PaintBrush.Look.allCases.map(\.rawValue)); use("eyes", EyeSide.allCases.map { "\($0)" }); use("swatch", ["bell"]); use("collar", CollarWear.allCases.map { "\($0)" }); use("edit", ["undo", "cut", "copy", "paste", "selectAll"])
+    use("paint.view", PanelLook.allCases.map(\.rawValue)); use("eyes", EyeSide.allCases.map { "\($0)" }); use("swatch", ["bell"]); use("collar", CollarWear.allCases.map { "\($0)" }); use("edit", ["undo", "cut", "copy", "paste", "selectAll"])
     let pages = PanelPage.allCases.map(\.rawValue); use("tab", pages); use("hint", pages); use("hint", pages.map { $0 + ".paused" })
     use("coat", CoatTemplates.all.map(\.id)); use("marking", CoatTemplates.all.flatMap(\.groups)); use("swatch", (CoatTemplates.all + cats).flatMap(\.swatches).map(\.id))
     for tones in [CatPalette.fur, CatPalette.eye, CatPalette.skin, CatPalette.yarn] { use("color", tones.map(\.name)) }

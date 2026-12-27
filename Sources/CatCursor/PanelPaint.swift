@@ -6,8 +6,7 @@ import SwiftUI
 
 /// 現在拿的筆
 struct PaintBrush: Equatable {
-    enum Look: String, CaseIterable { case whole, head, body; var title: String { tr("paint.view.\(rawValue)") } }
-    var color = "main", size = CoatPaint.size, look = Look.whole
+    var color = "main", size = CoatPaint.size
 
     /// 滑桿的 0–1。細的那頭要調得比較準，所以用比例算
     var knob: Double {
@@ -44,15 +43,20 @@ final class PaintCanvas {
     private func spot(_ e: NSEvent) -> V2 {
         let p = view.convert(e.locationInWindow, from: nil); return V2(Float((p.x - view.bounds.midX) / unit), Float((p.y - view.bounds.midY) / unit))
     }
+    /// 放大時框外看不到，不能畫，拖了是轉動
+    private func open(_ e: NSEvent) -> Bool {
+        guard stage.look != .whole else { return true }
+        let b = view.bounds, y = view.convert(e.locationInWindow, from: nil).y; return y > b.minY + CGFloat(PanelLens.trim) && y < b.maxY - CGFloat(PanelLens.lid)
+    }
     /// 回傳有沒有點到貓；沒有的話是要轉動
     func down(_ e: NSEvent) -> Bool {
-        guard let b = stage.brush, let rig else { return false }
+        guard let b = stage.brush, let rig, open(e) else { return false }
         let s = spot(e), skin = CoatSkin(rig)
         guard skin.hit(s) != nil else { return false }
         guard !CoatPaint.full(stage.coat) else { stage.full?(); return true }
         stage.hold(); stroke = CoatPaint.Stroke(color: b.color); last = nil; draw(to: s, skin); return true
     }
-    func drag(_ e: NSEvent) { if let rig { draw(to: spot(e), CoatSkin(rig)) }; follow(e) }
+    func drag(_ e: NSEvent) { if let rig, open(e) { draw(to: spot(e), CoatSkin(rig)) } else { last = nil }; follow(e) }
     private func draw(to s: V2, _ skin: CoatSkin) {
         guard let b = stage.brush, stroke != nil else { return }
         if stroke!.drag(skin, from: last, to: s, radius: b.size) { stage.wet = stroke!.shapes }
@@ -69,7 +73,7 @@ final class PaintCanvas {
     func enter(_ on: Bool) { inside = on; if !on, !busy { show(nil) } }
     func follow(_ e: NSEvent) {
         guard stage.brush != nil else { return }
-        let p = view.convert(e.locationInWindow, from: nil), on = busy || rig.map { CoatSkin($0).hit(spot(e)) != nil } ?? false
+        let p = view.convert(e.locationInWindow, from: nil), on = busy || open(e) && rig.map { CoatSkin($0).hit(spot(e)) != nil } ?? false
         (on ? PaintCanvas.cross : NSCursor.openHand).set(); show(on ? p : nil)
     }
     /// 每一幀呼叫。滑鼠不在貓身上時，調粗細會先把圈圈放在正中間給你看多大
@@ -115,6 +119,8 @@ struct PaintIntro: View {
 /// 畫筆工具：粗細、看哪裡、復原
 struct PaintTools: View {
     @Binding var brush: PaintBrush
+    /// 大貓現在看哪裡
+    let look: PanelLook?, see: (PanelLook) -> Void
     let ink: V3, undoable: Bool, clearable: Bool
     let undo: () -> Void, clear: () -> Void, done: () -> Void
     @Environment(\.panelTheme) private var theme
@@ -127,8 +133,8 @@ struct PaintTools: View {
             }
             HStack(spacing: PanelGap.s) {
                 Text(tr("paint.view")).font(PanelType.hand(16)).padding(.trailing, PanelGap.xs)
-                ForEach(PaintBrush.Look.allCases, id: \.self) { l in
-                    let on = brush.look == l, go = { brush.look = l }
+                ForEach(PanelLook.allCases, id: \.self) { l in
+                    let on = look == l, go = { see(l) }
                     Button(action: go) {
                         Text(l.title).font(PanelType.label).padding(.horizontal, PanelGap.m).frame(height: 38)
                             .background(Color(theme.ink, on ? 0.10 : 0), in: Capsule())

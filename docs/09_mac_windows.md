@@ -151,6 +151,9 @@ powershell -ExecutionPolicy Bypass -File windows\package.ps1
 | 2026-12-27 | A | 真的瀏覽器的全螢幕影片：使用者用 Chrome 看影片，另外用 Edge 放測試影片 | 通過。開始播約 0.2 秒收起，暫停約 0.3 秒回來，離開全螢幕約 0.4 秒回來。暫停後兩個瀏覽器都會馬上放掉「螢幕不要關」 |
 | 2026-12-27 | A | 點擊記號「箭頭」：在真的程式裡切換雷射點和箭頭，讀 `GetCursorInfo` | 通過。選箭頭約 30 ms 內系統指標回來，換回雷射點又藏起來 |
 | 2026-12-27 | A | 加了箭頭、簡體中文之後：`dotnet test` 251 項、`check-guard.ps1`，並看過簡體中文三個分頁和「喵！」的圖 | 全部通過。`check-guard.ps1` 以前偶爾會誤報失敗，因為 Windows 會重複使用程式編號，記錄檔裡舊的同編號紀錄被當成這次的；改成只看這次啟動之後的紀錄，連跑 20 輪都通過 |
+| 2026-12-27 | A | 項圈和鈴鐺：跟 `collar.png` 的 10 格比，骨架跟 `collar.json` 比；另外用 8 種體型 × 15 種動作 × 3 個時間點 × 6 個方向，比省略計算和不省略的圖 | 平均每個色階差 0.01–0.03。2160 張裡最差的一張約 10 個像素不同，都在輪廓邊緣。`dotnet test` 263 項全部通過 |
+| 2026-12-27 | A | 沒戴項圈的貓有沒有變慢 | 用 CPU 畫沒有差別（每張約 1.2–1.5 ms）；用顯示卡每張多 2–7 微秒。戴著項圈時，算骨架多 9 微秒 |
+| 2026-12-27 | A | 用貓原本沒有的顏色畫花紋 | 正在畫的那一筆會變成洋紅色，放開後才正常（Mac 是放開後也不對）。已修好，並加了測試 |
 
 **還沒試過的**（需要人操作，或電腦 A 沒有那個設備）：觸控板兩指在瀏覽器裡捲動時貓會不會滾成球、瀏覽器以外的播放器的全螢幕影片、網頁影片的進度條、以系統管理員執行的視窗上看不看得到指標、從網頁下載時防毒會不會誤報、真的「允許變更」畫面和鎖定畫面、睡眠、切換使用者、縮放比例不同的螢幕、獨佔全螢幕的遊戲、用音量鍵讓貓喵、觸控板捲動、用輸入法打貓的名字、螢幕報讀、從網頁下載後第一次打開的「Windows 已保護您的電腦」（只看過另一種「無法確認發行者」的警告，按「執行」後正常）、Windows 10、ARM 電腦。七種語言裡只有 Windows 才有的句子（`MeowCursor.Core/Text/windows/`）是 Claude 寫的，沒有請母語的人看過。
 
@@ -280,8 +283,8 @@ Claude 看不到游標，也感覺不到手感，所以**由使用者操作、�
 
 | Mac（`Sources/CatCursor/`） | Windows（`windows/`） |
 |---|---|
-| `Contracts`、`Brain`、`Animations`、`Pose`、`Rig`、`Physique` | `MeowCursor.Core/Motion/`，檔名大多相同；`Brain` 拆成 `Brain`、`Brain.Input`、`Brain.Place`，`Animations` 是 `Anim` 和 `Anim.Rest` |
-| `Shader.swift` | `MeowCursor/Drawing/Cat.hlsl`。身體的尺寸或形狀有改，`MeowCursor.Core/Motion/RigReach.cs` 也要一起改，不然貓會缺一塊；`dotnet test` 的 `ThriftTests` 會抓到 |
+| `Contracts`、`Brain`、`Animations`、`Pose`、`Rig`、`Physique` | `MeowCursor.Core/Motion/`，檔名大多相同；`Rig.swift` 裡的 `Collar` 是 `Collar.cs`；`Brain` 拆成 `Brain`、`Brain.Input`、`Brain.Place`，`Animations` 是 `Anim` 和 `Anim.Rest` |
+| `Shader.swift` | `MeowCursor/Drawing/Cat.hlsl`。身體的尺寸或形狀有改，`MeowCursor.Core/Motion/RigReach.cs` 也要一起改，不然貓會缺一塊；`dotnet test` 的 `ThriftTests` 會抓到。加了新的東西還要改 `RigChange.cs`，不然會動了卻沒有重畫 |
 | `Renderer.swift` | `MeowCursor/Drawing/CatRenderer.cs`、`CoatTextures.cs` |
 | `Coat.swift` | `MeowCursor.Core/Coats/Coat.cs`、`CoatOutline.cs`、`CoatLook.cs`，畫貼圖在 `MeowCursor/Drawing/CoatTextures.cs` |
 | `CoatTemplates.swift` | 不用改。讀 `windows/golden/templates/`，在 Mac 跑 `scripts/golden.sh` 就會更新 |
@@ -310,7 +313,6 @@ Claude 看不到游標，也感覺不到手感，所以**由使用者操作、�
 | 少畫一點 | 畫面跟上一張差不到 1/4 像素就不重畫（`RigChange.cs`）；有特效時貓沿用上一張，只重畫特效；碰不到貓的像素和部位不算（`RigReach.cs`）；花紋貼圖只留用得到的大小 | 沒有顯示卡的電腦要用 CPU 畫，差別很大。樣子和順暢度不變 |
 | 全螢幕看影片時收起貓 | 滑鼠所在的螢幕被視窗蓋滿，而且有程式要求「螢幕不要關」（`SystemProbe.IsWatchingVideo`、`WindowLook.cs`）。每 0.5 秒看一次 | Windows 不說是哪個程式要求的，所以放映簡報、全螢幕開會、旁邊螢幕在播影片、用工具讓螢幕常亮時，全螢幕工作也會收起貓。先接受。桌面和 Alt+Tab 選視窗的畫面也蓋滿螢幕，但不算 |
 | 點擊記號選「箭頭」 | 不藏系統指標（`CatLook.HidesSystemCursor`），貓照樣走在旁邊，點擊只畫漣漪。系統指標還沒回來以前先畫雷射點（`MarkerRules.Shown`） | 任何時候都要看得到一個指標 |
-| 項圈、鈴鐺（`collar`、`bell`、`bellColor`） | 還沒畫。Mac 做的貓匯入後會留著這三個欄位，再匯出也不會不見（`Coat.cs`、`CatFile.cs`） | 等 Mac 的比對圖 |
 | 截圖時不拍到貓 | `SetWindowDisplayAffinity`，設定鍵 `capture`，預設關。Windows 10 2004 以前沒有這個開關 | 更舊的 Windows 會在截圖裡留一塊空白 |
 | 什麼時候畫毛線球 | 按下時是一般箭頭，不在自己的面板上，也不是在拖檔案、圖片、文字，才畫（`CarryWatch.cs`）。按下後到放開為止不會變。不畫毛線球又在推東西時，手指游標外面那一圈也不畫，只留紅點（`MarkerRules.cs`） | 沒有正式的方法知道別人在拖東西，看的是跟著滑鼠的那張圖（`SysDragImage`）和抓住滑鼠的視窗（`CLIPBRDWNDCLASS`）。認不出來時照舊畫 |
 

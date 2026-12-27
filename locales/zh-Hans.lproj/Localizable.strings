@@ -130,7 +130,7 @@
 "shape.tailThick" = "尾巴粗细";
 
 /* 调整毛色 */
-"coat.reset" = "恢撤销本毛色";
+"coat.reset" = "恢复原本毛色";
 "swatch.base" = "底色";
 "swatch.main" = "主色";
 "swatch.orange" = "橘色";

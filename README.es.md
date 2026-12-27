@@ -92,7 +92,7 @@ Abre el panel de control desde la cara del gato. En un Mac está en la barra de 
 <table>
 <tr>
 <td align="center"><img src="docs/images/readme/panel/es-actions.jpg" width="410" alt="Gestos"><br><b>Gestos</b><br>Haz clic para ver cada gesto, cambia el tamaño y activa o quita los efectos</td>
-<td align="center"><img src="docs/images/readme/panel/es-shape.jpg" width="410" alt="Cuerpo"><br><b>Cuerpo</b><br>4 cuerpos ya preparados y 11 controles</td>
+<td align="center"><img src="docs/images/readme/panel/es-shape.jpg" width="410" alt="Cuerpo"><br><b>Cuerpo</b><br>4 cuerpos ya preparados y 11 ajustes para personalizarlo</td>
 </tr>
 <tr>
 <td align="center"><img src="docs/images/readme/panel/es-coat.jpg" width="410" alt="Pelaje"><br><b>Pelaje</b><br>Cambia colores, pinta manchas y exporta a un archivo</td>

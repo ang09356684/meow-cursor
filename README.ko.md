@@ -92,7 +92,7 @@
 <table>
 <tr>
 <td align="center"><img src="docs/images/readme/panel/ko-actions.jpg" width="410" alt="동작"><br><b>동작</b><br>누르면 동작을 볼 수 있어요. 크기를 바꾸고 효과를 켜거나 끌 수도 있어요</td>
-<td align="center"><img src="docs/images/readme/panel/ko-shape.jpg" width="410" alt="체형"><br><b>체형</b><br>준비된 체형 4가지와 슬라이더 11개</td>
+<td align="center"><img src="docs/images/readme/panel/ko-shape.jpg" width="410" alt="체형"><br><b>체형</b><br>준비된 체형 4가지와 취향대로 바꾸는 설정 11가지</td>
 </tr>
 <tr>
 <td align="center"><img src="docs/images/readme/panel/ko-coat.jpg" width="410" alt="털색"><br><b>털색</b><br>색 바꾸기, 무늬 그리기, 파일로 내보내기</td>

@@ -106,7 +106,7 @@ powershell -ExecutionPolicy Bypass -File windows\package.ps1
 | 2. 動作 | 搬行為、動作、骨架、體型 | `Contracts`、`Brain`、`Animations`、`Pose`、`Rig`、`Physique`，見 [04_rig.md](04_rig.md)、[07_motion.md](07_motion.md) | 同一段滑鼠輸入，結果跟 Mac 版相同（第 6 節） | 2026-12-26 完成，程式在 `MeowCursor.Core/Motion/`，檔名和 Mac 版對應 |
 | 3. 畫法 | 貓、花紋貼圖、點擊標記、特效。Metal 改寫成 HLSL | `Shader`、`Renderer`、`Coat`、`CoatTemplates`、`Marker`、`Effects`，見 [05_base_coats.md](05_base_coats.md)。貼圖外側留給圓頭的那幾段也要做，見 [12_paint_coat.md](12_paint_coat.md) 第 4 節 | 13 種毛色和黑糖、粉圓，跟 Mac 版的圖並排看不出差別 | 2026-12-27 完成，程式在 `MeowCursor/Drawing/`；shader 是 `Cat.hlsl`，建置時就編好 |
 | 4. 桌面整合 | 把 2、3 接到原型上：按鍵、滾輪、音量鍵、忙碌、多螢幕、縮放、鎖定、省電 | `Desktop*.swift`，見 [08_desktop.md](08_desktop.md) | 15 種動作在真的電腦上都觸發得到 | 2026-12-27 完成，程式在 `MeowCursor/Desktop/`。14 種用模擬的滑鼠操作觸發過；「喵」要調音量，電腦 A 沒有音效裝置，還沒試 |
-| 5. 控制面板 | 三個分頁、用畫筆畫花紋、新增貓咪、第一次打開的引導、匯入匯出、六種語言 | `Panel*.swift`、`CoatSkin`、`CoatPaint`，見 [06_control_panel.md](06_control_panel.md)、[10_languages.md](10_languages.md)、[11_share_cats.md](11_share_cats.md)、[12_paint_coat.md](12_paint_coat.md) | `my-cats/` 的四個檔匯入後長得跟 Mac 版一樣；Windows 匯出的檔，Mac 也讀得進去 | 2026-12-27 完成，程式在 `MeowCursor/Panel/` 和 `MeowCursor.Core/Panel/`、`Coats/`、`Settings/` |
+| 5. 控制面板 | 三個分頁、用畫筆畫花紋、新增貓咪、第一次打開的引導、匯入匯出、七種語言 | `Panel*.swift`、`CoatSkin`、`CoatPaint`，見 [06_control_panel.md](06_control_panel.md)、[10_languages.md](10_languages.md)、[11_share_cats.md](11_share_cats.md)、[12_paint_coat.md](12_paint_coat.md) | `my-cats/` 的四個檔匯入後長得跟 Mac 版一樣；Windows 匯出的檔，Mac 也讀得進去 | 2026-12-27 完成，程式在 `MeowCursor/Panel/` 和 `MeowCursor.Core/Panel/`、`Coats/`、`Settings/` |
 | 6. 發佈 | 打包 zip、更新 README | `scripts/build.sh` | 一個沒裝過的人，照 README 能自己裝好、用、結束 | 2026-12-27 完成，併進 `main`，zip 加在 [v0.2 下載頁](https://github.com/ang09356684/meow-cursor/releases/tag/v0.2)，跟 Mac 版同一頁。0.3 也一樣，在 [v0.3 下載頁](https://github.com/ang09356684/meow-cursor/releases/tag/v0.3) |
 
 **Mac 版後來追加的功能，Windows 版也要做**（`git pull` 之後看這裡；已經做完的步驟要回頭補，做完在日期後面寫「Windows 已做」）：
@@ -148,8 +148,11 @@ powershell -ExecutionPolicy Bypass -File windows\package.ps1
 | 2026-12-27 | A | 同上，有沒有變樣：`dotnet test` 206 項、`check-guard.ps1`；另外比對新舊版的圖，6 種體型 × 15 種動作 × 2 個角度，還有 396 張特效 | 全部通過。貓平均每個色階差 0.014，特效完全相同。移動中各錄 40 張，沒有殘影 |
 | 2026-12-27 | A | 全螢幕看影片時收起貓、截圖時不拍到貓：用一個蓋滿螢幕的測試視窗，模擬播放、暫停、離開全螢幕，並截圖數像素 | 通過。沒播放時貓在，播放時收起，暫停和離開全螢幕都會回來；打開截圖開關後圖裡沒有貓。`dotnet test` 235 項、`check-guard.ps1` 全部通過 |
 | 2026-12-27 | A | 使用者實際試：截圖開關、推控制面板的滑桿、拖檔案 | 都沒問題。推滑桿時紅點外面的圈會擋住，已拿掉 |
+| 2026-12-27 | A | 真的瀏覽器的全螢幕影片：使用者用 Chrome 看影片，另外用 Edge 放測試影片 | 通過。開始播約 0.2 秒收起，暫停約 0.3 秒回來，離開全螢幕約 0.4 秒回來。暫停後兩個瀏覽器都會馬上放掉「螢幕不要關」 |
+| 2026-12-27 | A | 點擊記號「箭頭」：在真的程式裡切換雷射點和箭頭，讀 `GetCursorInfo` | 通過。選箭頭約 30 ms 內系統指標回來，換回雷射點又藏起來 |
+| 2026-12-27 | A | 加了箭頭、簡體中文之後：`dotnet test` 251 項、`check-guard.ps1`，並看過簡體中文三個分頁和「喵！」的圖 | 全部通過。`check-guard.ps1` 以前偶爾會誤報失敗，因為 Windows 會重複使用程式編號，記錄檔裡舊的同編號紀錄被當成這次的；改成只看這次啟動之後的紀錄，連跑 20 輪都通過 |
 
-**還沒試過的**（需要人操作，或電腦 A 沒有那個設備）：觸控板兩指在瀏覽器裡捲動時貓會不會滾成球、真的瀏覽器和播放器的全螢幕影片、網頁影片的進度條、以系統管理員執行的視窗上看不看得到指標、從網頁下載時防毒會不會誤報、真的「允許變更」畫面和鎖定畫面、睡眠、切換使用者、縮放比例不同的螢幕、獨佔全螢幕的遊戲、用音量鍵讓貓喵、觸控板捲動、用輸入法打貓的名字、螢幕報讀、從網頁下載後第一次打開的「Windows 已保護您的電腦」（只看過另一種「無法確認發行者」的警告，按「執行」後正常）、Windows 10、ARM 電腦。六種語言裡只有 Windows 才有的句子（`MeowCursor.Core/Text/windows/`）是 Claude 寫的，沒有請母語的人看過。
+**還沒試過的**（需要人操作，或電腦 A 沒有那個設備）：觸控板兩指在瀏覽器裡捲動時貓會不會滾成球、瀏覽器以外的播放器的全螢幕影片、網頁影片的進度條、以系統管理員執行的視窗上看不看得到指標、從網頁下載時防毒會不會誤報、真的「允許變更」畫面和鎖定畫面、睡眠、切換使用者、縮放比例不同的螢幕、獨佔全螢幕的遊戲、用音量鍵讓貓喵、觸控板捲動、用輸入法打貓的名字、螢幕報讀、從網頁下載後第一次打開的「Windows 已保護您的電腦」（只看過另一種「無法確認發行者」的警告，按「執行」後正常）、Windows 10、ARM 電腦。七種語言裡只有 Windows 才有的句子（`MeowCursor.Core/Text/windows/`）是 Claude 寫的，沒有請母語的人看過。
 
 ## 5. 第 1 步：原型
 
@@ -242,7 +245,7 @@ Claude 看不到游標，也感覺不到手感，所以**由使用者操作、�
 |---|---|
 | `.meowcat` 貓咪檔、`cats/*.json` | 直接讀，兩邊可以互傳。讀檔的檢查（大小、點數、座標範圍）也要照搬，見 [11_share_cats.md](11_share_cats.md) |
 | 13 種基本毛色 | 直接讀 `windows/golden/templates/` 的 JSON |
-| 六種語言的翻譯 | 內容直接用，要寫一個讀 `locales/*.lproj/Localizable.strings` 的程式。提到螢幕上方選單列的句子要換成 Windows 的說法 |
+| 七種語言的翻譯 | 內容直接用，要寫一個讀 `locales/*.lproj/Localizable.strings` 的程式。提到螢幕上方選單列的句子要換成 Windows 的說法 |
 | 動作、行為、骨架、體型（約 1,100 行） | 算法照搬，`simd` 換成 `System.Numerics` |
 | 貓的畫法（`Shader.swift`） | 算法照搬，從 Metal 改寫成 HLSL |
 | 花紋貼圖、點擊標記、特效 | 資料和算法照搬，用 Direct2D 重寫 |
@@ -292,7 +295,7 @@ Claude 看不到游標，也感覺不到手感，所以**由使用者操作、�
 | `Startup.swift` | `MeowCursor/StartupEntry.cs`。`locales/` 的 `startup.*` 是 Mac 的說法，Windows 用自己的蓋掉；`startup.move` 只有 Mac 會用到 |
 | `L10n.swift` | `MeowCursor.Core/Text/` |
 | `PhotoCoat*.swift`、`Preview.swift`、`ReadmeArt.swift`、`Sim.swift` | 沒有搬。只在 Mac 做新貓、截圖和產生標準答案 |
-| `locales/`、`my-cats/`、`windows/golden/` | 兩邊讀同一份。提到 Mac 操作的句子，Windows 另外寫在 `MeowCursor.Core/Text/windows/`，六種語言都要改 |
+| `locales/`、`my-cats/`、`windows/golden/` | 兩邊讀同一份。提到 Mac 操作的句子，Windows 另外寫在 `MeowCursor.Core/Text/windows/`，七種語言都要改 |
 
 ### Windows 版跟 Mac 版不一樣的地方
 
@@ -305,7 +308,9 @@ Claude 看不到游標，也感覺不到手感，所以**由使用者操作、�
 | 匯入的檔案多兩個上限（`CatFile.MaxStripes`、`MaxClipping`） | 特別寬又特別長的條紋、特別多層的遮罩會被拒絕 | Direct2D 畫這種圖要十幾秒，看守程式會以為主程式卡死。上限是現有的貓的二十倍以上 |
 | 設定檔壞了 | 改名成 `settings.json.damaged` 留著，再從預設值開始 | 不會弄丟畫過的花紋 |
 | 少畫一點 | 畫面跟上一張差不到 1/4 像素就不重畫（`RigChange.cs`）；有特效時貓沿用上一張，只重畫特效；碰不到貓的像素和部位不算（`RigReach.cs`）；花紋貼圖只留用得到的大小 | 沒有顯示卡的電腦要用 CPU 畫，差別很大。樣子和順暢度不變 |
-| 全螢幕看影片時收起貓 | 滑鼠所在的螢幕被視窗蓋滿，而且有程式要求「螢幕不要關」（`SystemProbe.IsWatchingVideo`、`WindowLook.cs`）。每 0.5 秒看一次 | Windows 不說是哪個程式要求的，所以放映簡報、全螢幕開會、旁邊螢幕在播影片、用工具讓螢幕常亮時，全螢幕工作也會收起貓。先接受 |
+| 全螢幕看影片時收起貓 | 滑鼠所在的螢幕被視窗蓋滿，而且有程式要求「螢幕不要關」（`SystemProbe.IsWatchingVideo`、`WindowLook.cs`）。每 0.5 秒看一次 | Windows 不說是哪個程式要求的，所以放映簡報、全螢幕開會、旁邊螢幕在播影片、用工具讓螢幕常亮時，全螢幕工作也會收起貓。先接受。桌面和 Alt+Tab 選視窗的畫面也蓋滿螢幕，但不算 |
+| 點擊記號選「箭頭」 | 不藏系統指標（`CatLook.HidesSystemCursor`），貓照樣走在旁邊，點擊只畫漣漪。系統指標還沒回來以前先畫雷射點（`MarkerRules.Shown`） | 任何時候都要看得到一個指標 |
+| 項圈、鈴鐺（`collar`、`bell`、`bellColor`） | 還沒畫。Mac 做的貓匯入後會留著這三個欄位，再匯出也不會不見（`Coat.cs`、`CatFile.cs`） | 等 Mac 的比對圖 |
 | 截圖時不拍到貓 | `SetWindowDisplayAffinity`，設定鍵 `capture`，預設關。Windows 10 2004 以前沒有這個開關 | 更舊的 Windows 會在截圖裡留一塊空白 |
 | 什麼時候畫毛線球 | 按下時是一般箭頭，不在自己的面板上，也不是在拖檔案、圖片、文字，才畫（`CarryWatch.cs`）。按下後到放開為止不會變。不畫毛線球又在推東西時，手指游標外面那一圈也不畫，只留紅點（`MarkerRules.cs`） | 沒有正式的方法知道別人在拖東西，看的是跟著滑鼠的那張圖（`SysDragImage`）和抓住滑鼠的視窗（`CLIPBRDWNDCLASS`）。認不出來時照舊畫 |
 

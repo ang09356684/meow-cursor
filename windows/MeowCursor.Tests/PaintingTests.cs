@@ -17,7 +17,7 @@ public sealed class PaintingTests(ITestOutputHelper output) : IDisposable
     private const float Span = 1.9f;
 
     private static readonly float[] Views = [-MathF.PI / 2, MathF.PI, MathF.PI / 2, 0, -0.8f, 2.3f];
-    private static readonly Coat Blank = CoatTemplates.All[0] with
+    internal static readonly Coat Blank = CoatTemplates.All[0] with
     {
         Id = "paint-check",
         Shapes = [],
@@ -35,7 +35,7 @@ public sealed class PaintingTests(ITestOutputHelper output) : IDisposable
         graphics.Dispose();
     }
 
-    private static Rig RigOf(float yaw, Coat coat) =>
+    internal static Rig RigOf(float yaw, Coat coat) =>
         Rig.Build(PanelMotion.Posing(yaw), yaw, coat, new RigView(new Vector2(Pixels), Span / Pixels, 0.011f, 0.026f, 0) { Centre = new Vector2(0.02f, 0.5f), HasNoShadow = true });
 
     private PixelPicture Draw(Coat coat, float yaw)
@@ -46,7 +46,7 @@ public sealed class PaintingTests(ITestOutputHelper output) : IDisposable
         return new PixelPicture(Pixels, Pixels, picture.Read());
     }
 
-    private static Vector2 InUnits(int x, int y) => new Vector2(x + 0.5f - Pixels / 2f, Pixels / 2f - y - 0.5f) * Span / Pixels;
+    internal static Vector2 InUnits(int x, int y) => new Vector2(x + 0.5f - Pixels / 2f, Pixels / 2f - y - 0.5f) * Span / Pixels;
 
     private static (int R, int G, int B, int A) At(PixelPicture p, int x, int y)
     {
@@ -213,28 +213,6 @@ public sealed class PaintingTests(ITestOutputHelper output) : IDisposable
     }
 
     [Fact]
-    public void Every_move_of_the_mouse_is_quick()
-    {
-        var skin = new CoatSkin(RigOf(MathF.PI, Blank));
-        var stroke = new CoatStroke("main");
-        Vector2? last = null;
-        var times = new List<double>();
-        for (var i = 0; i < 300; i++)
-        {
-            var k = i / 20f;
-            var to = InUnits((int)(200 + 45 * MathF.Cos(k)), (int)(222 + 22 * MathF.Sin(k * 1.7f)));
-            var watch = Stopwatch.StartNew();
-            stroke = stroke.Drag(skin, last, to, 0.02f);
-            _ = stroke.Shapes();
-            times.Add(watch.Elapsed.TotalMilliseconds);
-            last = to;
-        }
-        times.Sort();
-        output.WriteLine($"median {times[150]:0.0} ms, slowest {times[^1]:0.0} ms");
-        Assert.True(times[150] < 10);
-    }
-
-    [Fact]
     public void No_file_that_is_accepted_takes_long_to_draw()
     {
         // As many points, as much length and as many crossings as possible. The guard ends the program after 5 seconds.
@@ -320,5 +298,38 @@ public sealed class PaintingTests(ITestOutputHelper output) : IDisposable
         Assert.Equal("#FF0000", CatFile.Read(CatFile.Write(odd), "x").EyeR);
         Assert.DoesNotContain("eyeR", System.Text.Encoding.UTF8.GetString(CatFile.Write(white)));
         Assert.Throws<CatFileException>(() => CatFile.Write(odd with { EyeR = "red" }));
+    }
+}
+
+/// <summary>
+/// Tests with a clock. All others run at the same time, and drawing without a graphics card takes every core there is, so on
+/// a slow computer these would only measure how busy it is.
+/// </summary>
+[CollectionDefinition(nameof(AloneOnTheComputer), DisableParallelization = true)]
+public sealed class AloneOnTheComputer;
+
+[Collection(nameof(AloneOnTheComputer))]
+public sealed class BrushSpeedTests(ITestOutputHelper output)
+{
+    [Fact]
+    public void Every_move_of_the_mouse_is_quick()
+    {
+        var skin = new CoatSkin(PaintingTests.RigOf(MathF.PI, PaintingTests.Blank));
+        var stroke = new CoatStroke("main");
+        Vector2? last = null;
+        var times = new List<double>();
+        for (var i = 0; i < 300; i++)
+        {
+            var k = i / 20f;
+            var to = PaintingTests.InUnits((int)(200 + 45 * MathF.Cos(k)), (int)(222 + 22 * MathF.Sin(k * 1.7f)));
+            var watch = Stopwatch.StartNew();
+            stroke = stroke.Drag(skin, last, to, 0.02f);
+            _ = stroke.Shapes();
+            times.Add(watch.Elapsed.TotalMilliseconds);
+            last = to;
+        }
+        times.Sort();
+        output.WriteLine($"median {times[150]:0.0} ms, slowest {times[^1]:0.0} ms");
+        Assert.True(times[150] < 10);
     }
 }

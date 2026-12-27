@@ -218,7 +218,7 @@ public static partial class Anim
         return p;
     }
 
-    /// <summary>A gentle shake: purrs with closed eyes and turns around once.</summary>
+    /// <summary>A gentle shake: purrs with closed eyes and walks around on the spot once.</summary>
     public static Pose Purr(in AnimContext c, float t)
     {
         var p = Stand(c);
@@ -233,7 +233,44 @@ public static partial class Anim
         p.TailCurl = 0.05f;
         p.TailYaw = Sin(t * 7) * 0.20f;
         p.Yaw = Smooth(0.35f, 1.95f, t) * Tau;
+
+        // It looks where it goes, and the body sways a little with every step.
+        float k = Smooth(0.25f, 0.6f, t) * (1 - Smooth(1.65f, 2.0f, t)), steps = p.Yaw / Tau * TurnSteps;
+        p.HeadYaw = 0.38f * k;
+        p.TailYaw += 0.35f * k;
+        var bob = Cos(steps * Tau * 2) * 0.008f * k;
+        p.Hip += V(0, 0, bob);
+        p.Chest += V(0, 0.025f * k, -bob);
+        p.Head += V(0, 0.045f * k, -bob * 0.8f);
+        (p.PawFL, p.PawTurnFL) = StepAround(p.PawFL, steps, 0);
+        (p.PawFR, p.PawTurnFR) = StepAround(p.PawFR, steps, 0.2f);
+        (p.PawHR, p.PawTurnHR) = StepAround(p.PawHR, steps, 0.4f);
+        (p.PawHL, p.PawTurnHL) = StepAround(p.PawHL, steps, 0.6f);
         return p;
+    }
+
+    /// <summary>So many steps every paw takes for one turn.</summary>
+    private const int TurnSteps = 6;
+
+    /// <summary>
+    /// One paw of a cat that turns on the spot. On the ground it stays where it is while the body goes on; then it is lifted and
+    /// put down as far ahead as the body will turn until the next step.
+    /// </summary>
+    /// <param name="paw">Where the paw is when the cat stands.</param>
+    /// <param name="steps">How far the body has turned, in steps.</param>
+    /// <param name="late">How much later than the first paw this one is, in steps.</param>
+    /// <returns>Where the paw is, and how far it is turned against the body.</returns>
+    private static (Vector3 Paw, float Turn) StepAround(Vector3 paw, float steps, float late)
+    {
+        const float swing = 0.4f;
+        var i = (int)Floor(steps - late);
+        float f = Clamp01((steps - late - i) / swing), k = f * f * (3 - 2 * f);
+        // Where the paw stands after so many steps. The first and the last one are only half as long, so it ends as it began.
+        float Planted(int n) => n <= 0 ? 0 : n >= TurnSteps ? TurnSteps : n - 1 + late + swing / 2 + 0.5f;
+        // The feet go a little wider, or they would step on each other.
+        float Wide(int n) => n <= 0 || n >= TurnSteps ? 1 : 1.35f;
+        var up = i < 0 || i >= TurnSteps ? 0 : Sin(f * PI) * 0.075f;
+        return (new Vector3(paw.X, paw.Y * Lerp(Wide(i), Wide(i + 1), k), paw.Z + up), (Lerp(Planted(i), Planted(i + 1), k) - steps) / TurnSteps * Tau);
     }
 
     /// <summary>A hard shake: two turns, falls over with twitching legs, gets up again.</summary>

@@ -151,13 +151,18 @@ public sealed class Rig
 
         Vector3 dHip = p.Hip - source.Hip, dChest = p.Chest - source.Chest;
         var free = 1 - Clamp01(p.Pin);
-        // Paws on the ground stay, lifted ones go with the body, and a thick cat stands wider.
-        Vector3 Paw(Vector3 q, Vector3 d, float free, float side) =>
-            q + new Vector3(d.X, d.Y + side * 0.04f * (girth - 1) * free, d.Z * Smooth(0.10f, 0.35f, q.Z) * free);
-        p.PawFL = Paw(p.PawFL, dChest, free, 1);
-        p.PawFR = Paw(p.PawFR, dChest, free, -1);
-        p.PawHL = Paw(p.PawHL, dHip, 1, 1);
-        p.PawHR = Paw(p.PawHR, dHip, 1, -1);
+        // Paws on the ground stay, lifted ones go with the body, and a thick cat stands wider. They turn last, or the feet of a
+        // long or a short cat would slide.
+        Vector3 Paw(Vector3 q, Vector3 d, float free, float side, float turn)
+        {
+            var at = q + new Vector3(d.X, d.Y + side * 0.04f * (girth - 1) * free, d.Z * Smooth(0.10f, 0.35f, q.Z) * free);
+            var (sin, cos) = SinCos(turn);
+            return new Vector3(at.X * cos - at.Y * sin, at.X * sin + at.Y * cos, at.Z);
+        }
+        p.PawFL = Paw(p.PawFL, dChest, free, 1, p.PawTurnFL);
+        p.PawFR = Paw(p.PawFR, dChest, free, -1, p.PawTurnFR);
+        p.PawHL = Paw(p.PawHL, dHip, 1, 1, p.PawTurnHL);
+        p.PawHR = Paw(p.PawHR, dHip, 1, -1, p.PawTurnHR);
 
         // A little more neck, so that the head does not hide the nape. A larger head moves out, away from the chest.
         neck = Normalize(source.Head - source.Chest + new Vector3(1e-4f, 0, 0))

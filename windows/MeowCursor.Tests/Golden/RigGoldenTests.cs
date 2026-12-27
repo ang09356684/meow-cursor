@@ -17,8 +17,7 @@ public class RigGoldenTests(ITestOutputHelper output)
         foreach (var row in GoldenFiles.Read("rig.json.gz").EnumerateArray())
         {
             var where = $"{row.GetProperty("body")} frame {row.GetProperty("frame")}";
-            var pose = new Pose();
-            for (var i = 0; i < Pose.Count; i++) pose[i] = row.GetProperty("pose")[i].GetSingle();
+            var pose = GoldenBodies.PoseOf(row.GetProperty("pose"));
             var coat = calico with { Physique = GoldenBodies.Named(row.GetProperty("body").GetString()!) };
             var rig = Rig.Build(pose, row.GetProperty("yaw").GetSingle(), coat,
                 new RigView(new Vector2(320, 320), Rig.CanvasSpan / 320, Ink: 0.0164f, Border: 0.0328f, Time: row.GetProperty("time").GetSingle()));

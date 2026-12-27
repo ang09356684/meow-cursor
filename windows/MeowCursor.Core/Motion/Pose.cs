@@ -10,7 +10,7 @@ namespace MeowCursor.Core.Motion;
 /// </summary>
 public struct Pose
 {
-    public const int Count = 43;
+    public const int Count = 47;
 
     [InlineArray(Count)]
     private struct Values
@@ -72,6 +72,12 @@ public struct Pose
 
     /// <summary>1 = the front paws stay where they are (on the click, on the yarn) whatever the body shape is.</summary>
     public float Pin { readonly get => v[42]; set => v[42] = value; }
+
+    // How far each paw is ahead of the body while the cat turns on the spot, as an angle around its middle.
+    public float PawTurnFL { readonly get => v[43]; set => v[43] = value; }
+    public float PawTurnFR { readonly get => v[44]; set => v[44] = value; }
+    public float PawTurnHL { readonly get => v[45]; set => v[45] = value; }
+    public float PawTurnHR { readonly get => v[46]; set => v[46] = value; }
 
     public static Pose operator +(Pose a, Pose b)
     {

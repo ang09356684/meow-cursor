@@ -27,8 +27,7 @@ public sealed class DrawingGoldenTests(ITestOutputHelper output) : IDisposable
     public void Every_coat_looks_like_on_the_Mac(string id)
     {
         var about = GoldenFiles.Read("coats/pose.json");
-        var pose = new Pose();
-        for (var i = 0; i < Pose.Count; i++) pose[i] = about.GetProperty("pose")[i].GetSingle();
+        var pose = GoldenBodies.PoseOf(about.GetProperty("pose"), count: 43);   // drawn before the paws could turn
         var expected = PixelPicture.Load(Path.Combine(GoldenFiles.Folder, "coats", $"{id}.png"));
         using var renderer = new CatRenderer(graphics);
         using var picture = new Picture(graphics, Side, Side);
@@ -50,9 +49,7 @@ public sealed class DrawingGoldenTests(ITestOutputHelper output) : IDisposable
         foreach (var mode in about.GetProperty("modes").EnumerateArray())
         {
             var frame = frames[mode.GetProperty("frame").GetInt32()];
-            var pose = new Pose();
-            for (var i = 0; i < Pose.Count; i++) pose[i] = frame[10][i].GetSingle();
-            var got = Draw(renderer, picture, pose, frame[2].GetSingle(), GoldenCoats.Load("calico"));
+            var got = Draw(renderer, picture, GoldenBodies.PoseOf(frame[10]), frame[2].GetSingle(), GoldenCoats.Load("calico"));
             Judge($"mode-{mode.GetProperty("mode")}", expected.Cell(index % columns, index / columns, Side), got, average: 1.0, noticeable: 0.008);
             index++;
         }

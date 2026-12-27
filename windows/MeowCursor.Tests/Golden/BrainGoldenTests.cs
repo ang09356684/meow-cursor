@@ -30,6 +30,7 @@ public class BrainGoldenTests(ITestOutputHelper output)
             Measure("yarn angle", Turn(row[6].GetDouble() - got.YarnAngle));
             Measure("click age", row[7].GetDouble() - got.ClickAge);
             CompareEffects(row[9], got.Effects, tick);
+            Assert.Equal(Pose.Count, row[10].GetArrayLength());
             for (var i = 0; i < Pose.Count; i++) Measure($"pose {i}", row[10][i].GetDouble() - got.Pose[i]);
             tick++;
         }

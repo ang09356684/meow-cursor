@@ -24,7 +24,11 @@ public sealed partial class Brain
 
     /// <summary>Measured so that head, ears and paws never hide the click. Degrees: -90 faces the viewer, 0 sideways, 90 away.</summary>
     private static readonly (float Degrees, double X, double Y)[] Offsets =
-        [(-90, 0, -0.27), (-60, 0.31, -0.22), (-30, 0.52, -0.07), (0, 0.60, 0.10), (25, 0.58, 0.28), (50, 0.52, 0.50), (72, 0.47, 0.95), (90, 0, 1.14)];
+    [
+        (-90, 0, -0.27), (-60, 0.31, -0.22), (-30, 0.52, -0.07), (0, 0.60, 0.10), (25, 0.58, 0.28), (50, 0.52, 0.50),
+        // From behind the ears are in the way, so the click goes around them and not straight up.
+        (58, 0.525, 0.78), (64, 0.515, 1.04), (68, 0.47, 1.13), (72, 0.39, 1.17), (82, 0.19, 1.175), (90, 0, 1.14),
+    ];
 
     /// <summary>The radius of the ball of yarn in points. The marker draws the same size, or it would not roll right.</summary>
     public static double BallRadius(double unit) => Math.Max(unit * 0.2, 8);
@@ -93,10 +97,8 @@ public sealed partial class Brain
         rope /= length;
         tailEnd = pointer - rope * RopeLength;
         if (Math.Abs(rope.X) > 0.25 && shakeMode is null) facingRight = rope.X > 0;
-        // The screen squeezes the depth, so turn it back into a direction on the ground. Up and sideways stops at 62 degrees;
-        // only straight up shows the back.
+        // The screen squeezes the depth, so turn it back into a direction on the ground.
         var a = (float)Math.Atan2(rope.Y / Rig.SinB, Math.Abs(rope.X)) * 180 / MathF.PI;
-        a = a > 81 ? 90 : Math.Min(a, 62);
         if (mode == Mode.Drag) a = Math.Min(a, 30);
         var target = (facingRight ? a : 180 - a) * MathF.PI / 180;
         if (MathF.Abs(WrapPi(target - yawTarget)) > 0.2f) yawTarget = target;

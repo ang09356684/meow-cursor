@@ -35,7 +35,7 @@
 - `CoatTemplates.swift`：快速新增用的 13 種基本毛色。`CatLibrary.swift`：貓的清單（使用者自己的）、第一次打開時先放的那隻、改毛色的資料，做法見 `05_base_coats.md`。
 - `PhotoCoat.swift`：照片 → `cats/<id>.json` 的工具（macOS Vision 去背與抓關節點，本機執行）。
 - `Renderer.swift`：Metal 上螢幕與離屏輸出。
-- `Desktop.swift`：桌面層主體（更新節奏、滑鼠輸入、畫貓與標記）。`DesktopCursor.swift` 藏游標與判斷形狀、`DesktopWindow.swift` 透明視窗、`DesktopVolume.swift` 音量監聽、`DesktopGuard.swift` 卡死保護、`DesktopNap.swift` 睡熟後的循環播放。
+- `Desktop.swift`：桌面層主體（更新節奏、滑鼠輸入、畫貓與標記）。`DesktopCursor.swift` 藏游標與判斷形狀、`DesktopWindow.swift` 透明視窗、`DesktopVolume.swift` 音量監聽、`DesktopGuard.swift` 卡死保護、`DesktopNap.swift` 睡熟後的循環播放、`DesktopVideo.swift` 判斷是不是在全螢幕看影片、`DesktopRemote.swift` 判斷是不是有人用遠端桌面控制。
 - `Settings.swift`：設定與存檔。`ControlPanel.swift`：控制面板視窗與選單列。
 - `PanelView.swift` 面板版面、`PanelShape.swift` 調整體型分頁與一鍵體型、`PanelStage.swift` 預覽與貓臉、`PanelMotion.swift` 動作按鈕清單、`PanelControls.swift` 滑桿與開關、`PanelCraft.swift` 毛線與針織、`PanelTheme.swift` 顏色（由貓的設定檔算出）、`PanelIcon.swift` 圖示。
 - `scripts/check.sh`：自動檢查行為與極端體型。

@@ -7,6 +7,8 @@ final class Desktop: NSObject {
     var coat: Coat? { didSet { redraw = true } }
     var markerStyle: MarkerStyle = .laser
     var effectsEnabled = true { didSet { redraw = true } }
+    /// 截圖、錄影、分享畫面時拍不到貓
+    var hiddenFromCapture = false { didSet { if hiddenFromCapture != oldValue { share() } } }
     private(set) var running = false
 
     /// 滑鼠位置的來源；測試時可換成模擬路徑，不必真的移動滑鼠
@@ -15,6 +17,8 @@ final class Desktop: NSObject {
     var pointerOnly = false
     /// 現在是否不該顯示（鎖定、睡眠、切到別的使用者）；測試時可換掉
     var isBlocked: () -> Bool = Desktop.sessionBlocked
+    /// 正在全螢幕看影片：貓收起來，換回系統游標
+    var isWatching: (CGPoint) -> Bool = DesktopVideo.playing
     /// 滑鼠在這裡時貓先讓開，只留游標（控制面板畫花紋時，貓會擋住要畫的地方）
     var aside: (CGPoint) -> Bool = { _ in false }
     private(set) var away = false
@@ -26,6 +30,8 @@ final class Desktop: NSObject {
     private var catWindow: DesktopWindow!, markerWindow: DesktopWindow!
     private let metal = CAMetalLayer(), effectLayer = CALayer(), markerLayer = CALayer()
     let nap = DesktopNap()
+    /// 遠端控制時系統游標要看得到，貓照樣跟著
+    private(set) lazy var remote = DesktopRemote { [weak self] in self?.showOrHideCursor() }
     private lazy var volume = DesktopVolume { [weak self] in self?.volumeChanged = true }
 
     private var link: CADisplayLink?, idleTimer: Timer?, housekeeping: Timer?
@@ -51,16 +57,19 @@ final class Desktop: NSObject {
         guard running else { return }
         running = false
         suspend(); housekeeping?.invalidate(); housekeeping = nil
-        volume.stop(); monitors.forEach { NSEvent.removeMonitor($0) }; monitors = []
+        volume.stop(); remote.stop(); monitors.forEach { NSEvent.removeMonitor($0) }; monitors = []
         observers.forEach { $0.0.removeObserver($0.1) }; observers = []
     }
 
     private func buildWindows() {
         catWindow = DesktopWindow(above: 0); markerWindow = DesktopWindow(above: 1)
+        share()
         metal.device = renderer.device; metal.pixelFormat = .bgra8Unorm; metal.isOpaque = false
         metal.colorspace = CGColorSpace(name: CGColorSpace.sRGB)   // 廣色域螢幕上毛色才不會過飽和
         for (w, l) in [(catWindow!, metal as CALayer), (catWindow!, effectLayer), (catWindow!, nap.layer), (markerWindow!, markerLayer)] { w.contentView!.layer!.addSublayer(l) }
     }
+
+    private func share() { for w in [catWindow, markerWindow] { w?.sharingType = hiddenFromCapture ? .none : .readOnly } }
 
     // MARK: 系統狀態：鎖定、睡眠、切換使用者、螢幕保護時收起來並還原游標
 
@@ -86,7 +95,8 @@ final class Desktop: NSObject {
         guard running else { return }
         // 螢幕保護結束的通知若漏掉，滑鼠一動就當作結束
         if screensaver, suspended, readPointer() != lastPointer { screensaver = false }
-        if isBlocked() || screensaver { suspend() } else { resume(); cursor.enforce() }
+        remote.look(now: CACurrentMediaTime())
+        if isBlocked() || screensaver || isWatching(readPointer()) { suspend() } else { resume(); cursor.enforce() }
     }
     private static func sessionBlocked() -> Bool {
         if NSScreen.screens.isEmpty || CGDisplayIsAsleep(CGMainDisplayID()) != 0 { return true }
@@ -103,8 +113,9 @@ final class Desktop: NSObject {
         lastTime = now; lastActive = now; markerKey = nil; catWindow.forget(); markerWindow.forget()
         sharpest = NSScreen.screens.map(\.backingScaleFactor).max() ?? 1
         resetCounters(); step(now, period: 1 / 60)   // 先把貓放到定位再藏游標，中間不會兩個都看不到
-        front(); cursor.hide(); watchdog.start(); wake()
+        front(); showOrHideCursor(); watchdog.start(); wake()
     }
+    private func showOrHideCursor() { if suspended || remote.active { cursor.show() } else { cursor.hide() } }
     private func suspend() {
         guard !suspended else { return }
         suspended = true
@@ -170,6 +181,15 @@ final class Desktop: NSObject {
     // MARK: 滑鼠輸入（位置與按鍵用輪詢，滾輪用事件監聽；都不需要權限）
 
     private var clicks: [UInt32] = [0, 0, 0], wheel: UInt32 = 0
+    /// 拖著東西時，來源的 app 會把它放上這個剪貼簿。只看次數有沒有變，不讀內容
+    private let dragboard = NSPasteboard(name: .drag)
+    private var dragCount: Int?, delicate = false
+    /// 按下時看得出來會擋住嗎。不是一般箭頭：手指（網頁的進度條）、文字、十字、縮放；自己的面板則是滑桿和轉貓
+    static func delicate(_ k: DesktopCursor.Kind, own: Bool) -> Bool { own || k == .hand || k == .image }
+    /// 這一點上面是不是自己的視窗，例如控制面板。貓和標記點不到，不算
+    static func ownWindow(at p: CGPoint) -> Bool {
+        NSApp.window(withWindowNumber: NSWindow.windowNumber(at: p, belowWindowWithWindowNumber: 0)).map { !($0 is DesktopWindow) } ?? false
+    }
     private var scrolled: Float = 0, wheelMonitored = false, wheelMissed: UInt32 = 0, volumeChanged = false
     private static let downs: [CGEventType] = [.leftMouseDown, .rightMouseDown, .otherMouseDown]
     private static func count(_ t: CGEventType) -> UInt32 { CGEventSource.counterForEventType(.combinedSessionState, eventType: t) }
@@ -196,6 +216,11 @@ final class Desktop: NSObject {
             let c = Self.count(Self.downs[b]); down[b] = held & (1 << b) != 0 || c != clicks[b]; clicks[b] = c
         }
         i.left = down[0]; i.right = down[1]; i.middle = down[2]
+        if i.left {
+            let n = dragboard.changeCount
+            if dragCount == nil { dragCount = n; delicate = Self.delicate(cursor.kind, own: Self.ownWindow(at: i.pointer)) }
+            i.carrying = delicate || n != dragCount
+        } else { dragCount = nil }
         let w = Self.count(.scrollWheel), n = w &- wheel; wheel = w
         if scrolled != 0 { i.scroll = scrolled; scrolled = 0 } else if n > 0, !wheelMonitored {
             // 監聽收不到時的備援：只知道有在滾，不知道方向，給正值
@@ -203,7 +228,7 @@ final class Desktop: NSObject {
         }
         i.volumeChanged = volumeChanged; volumeChanged = false
         let moved = i.pointer != lastPointer; lastPointer = i.pointer
-        if pointerOnly { i.left = false; i.right = false; i.middle = false; i.scroll = 0; i.volumeChanged = false; return moved }
+        if pointerOnly { i.left = false; i.right = false; i.middle = false; i.scroll = 0; i.volumeChanged = false; i.carrying = false; return moved }
         return moved || down.contains(true) || i.scroll != 0 || i.volumeChanged
     }
 

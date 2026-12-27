@@ -13,6 +13,8 @@ struct InputFrame {
     var volumeChanged = false
     /// 系統正在顯示忙碌游標
     var busy = false
+    /// 拖的東西不能被蓋住（檔案、進度條、選取的文字、控制面板）：不畫毛線球
+    var carrying = false
 }
 
 struct Effect {

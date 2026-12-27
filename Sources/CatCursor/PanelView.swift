@@ -412,14 +412,15 @@ struct PanelView: View {
                 Text("\(Int((settings.scale / Settings.defaultScale * 100).rounded()))%").font(PanelType.note.monospacedDigit()).foregroundStyle(Color(theme.soft))
             }
             YarnSlider(value: $settings.scale, range: Settings.scaleRange, home: Settings.defaultScale, lead: Self.pagePad)
-            HStack(alignment: .top, spacing: PanelGap.xl) {
-                VStack(alignment: .leading, spacing: PanelGap.xs) {
-                    Text(tr("marker")).font(PanelType.label)
-                    HStack(spacing: PanelGap.xs) { ForEach(MarkerStyle.allCases, id: \.self, content: markerButton) }
+            // 兩欄一樣寬，每列 44；記號占兩列
+            HStack(alignment: .top, spacing: PanelGap.l) {
+                VStack(spacing: 0) {
+                    markers
+                    toggle(tr("effects"), tr("effects.note"), $settings.effects)
                 }
                 VStack(spacing: 0) {
-                    toggle(tr("effects"), tr("effects.note"), $settings.effects)
                     toggle(tr("rest"), tr("rest.note"), $settings.rest)
+                    toggle(tr("capture"), tr("capture.note"), $settings.capture)
                     toggle(tr("startup"), tr("startup.note"), Binding { startup.on } set: { startup.set($0) })
                 }
             }
@@ -427,11 +428,18 @@ struct PanelView: View {
         }
     }
 
+    private var markers: some View {
+        VStack(alignment: .leading, spacing: PanelGap.xs) {
+            Text(tr("marker")).font(PanelType.label)
+            HStack(spacing: PanelGap.xs) { ForEach(MarkerStyle.allCases, id: \.self, content: markerButton) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading).frame(height: 88, alignment: .top)
+    }
     private func markerButton(_ m: MarkerStyle) -> some View {
         let on = settings.marker == m, pick = { settings.marker = m }
         return Button(action: pick) {
-            VStack(spacing: 2) { MarkerIcon(style: m); Text(m.title).font(PanelType.note.weight(on ? .semibold : .regular)) }
-                .frame(width: 76, height: 72).overlay(YarnLoop(shown: on).padding(2))
+            VStack(spacing: -4) { MarkerIcon(style: m); Text(m.title).font(PanelType.note.weight(on ? .semibold : .regular)) }
+                .padding(.bottom, 4).frame(width: 76, height: 64).overlay(YarnLoop(shown: on).padding(1))
         }
         .buttonStyle(StickerStyle()).keyOperable(pick)
         .accessibilityLabel(tr("marker.named", m.title)).accessibilityAddTraits(on ? .isSelected : [])

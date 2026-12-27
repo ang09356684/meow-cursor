@@ -22,6 +22,7 @@
 | 匯出與匯入貓咪 | `11_share_cats.md` |
 | 用畫筆改花紋 | `12_paint_coat.md` |
 | 省電與效能 | `13_performance.md` |
+| 看影片、截圖、拖檔案、遠端控制時貓該怎麼做，Windows 要跟著做的 | `14_desktop_requests.md` |
 
 ## 流程
 

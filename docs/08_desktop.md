@@ -3,7 +3,7 @@
 把系統游標藏起來，用透明視窗畫一隻貓代替它。這份寫做法、原因、流程和怎麼檢查。
 **全部功能都不需要使用者授權**（不用輔助使用、輸入監控、螢幕錄製）。
 
-主體是 `Desktop.swift`；`DesktopCursor.swift` 管游標、`DesktopWindow.swift` 管視窗、`DesktopVolume.swift` 管音量、`DesktopGuard.swift` 管卡死保護、`DesktopNap.swift` 管睡熟後的循環播放。
+主體是 `Desktop.swift`；`DesktopCursor.swift` 管游標、`DesktopWindow.swift` 管視窗、`DesktopVolume.swift` 管音量、`DesktopGuard.swift` 管卡死保護、`DesktopNap.swift` 管睡熟後的循環播放、`DesktopVideo.swift` 和 `DesktopRemote.swift` 管看影片和遠端控制的判斷。
 資料流：桌面層填 `InputFrame` → `Brain.update` → 得到 `CatFrame` → 桌面層照著畫。兩個型別都在 `Contracts.swift`。`Brain` 不碰系統，桌面層不決定動作。
 
 ## 1. 問題與做法對照表
@@ -79,6 +79,23 @@
 | 螢幕保護 ⚠ | 只能靠開始、結束的通知。漏收結束時，滑鼠一動就當作結束 | 系統沒有狀態可以查 |
 | 異常結束時還原游標 | 不用寫程式：程序一消失，系統就還原 | 實測 SIGTERM 與 `kill -9` 後 0.1 秒內回來 |
 
+### 看影片、遠端控制、截圖、拖檔案
+
+都不需要權限。為什麼要做、別人怎麼做，見 `14_desktop_requests.md`。
+
+| 情況 | 要達到的行為 | 怎麼判斷 |
+|---|---|---|
+| 全螢幕看影片（`DesktopVideo.swift`，固定會做，沒有開關） | 跟鎖定時一樣收起，換回系統游標，讓播放器自己藏。影片暫停或離開全螢幕，最多 0.5 秒回來 | 兩件事都成立：滑鼠所在的螢幕現在是某個程式的全螢幕（`CGSCopyManagedDisplaySpaces`，`type` 是 4，附程式編號）⚠，而且同一個程式正要求不要關螢幕（`IOPMCopyAssertionsByProcess`） |
+| 遠端桌面控制這台 Mac（`DesktopRemote.swift`） | 系統游標出現，貓照樣跟著。回到自己的滑鼠 0.5 秒後再藏 | 每 5 秒看有沒有遠端軟體在執行，有才監聽滑鼠，看移動滑鼠的是哪個程式 |
+| 截圖、錄影、分享畫面（設定 `capture`，預設關） | 打開後拍不到貓。**分享畫面時對方也看不到指標**，所以預設關 | 兩個視窗的 `sharingType` 設成 `.none` |
+| 拖檔案、網頁的進度條、選取文字、控制面板裡的滑桿 | 不畫毛線球，免得蓋住；動作不變，像是推著檔案走。按下時是一般箭頭，又不是在拖東西，才有毛線球，例如移動視窗 | 三個條件符合一個就不畫，維持到放開：按下時游標不是一般箭頭（`Desktop.delicate`）；按下的位置在自己的視窗上（`Desktop.ownWindow`）；按下後「拖曳」剪貼簿的次數變了（只看次數，不讀內容） |
+
+- 游標是一般箭頭的滑桿（例如系統的音量滑桿、有些播放器的進度條）分不出來，還是會有毛線球。要分得出來得有輔助使用權限。
+- 不能只看視窗大小：有瀏海的 Mac 上，最大化和全螢幕的視窗一樣大。單純全螢幕工作不收。
+- 系統的播放元件不會要求不要關螢幕，只查得到它在出聲音，所以 QuickTime 和 TV 另外認（全螢幕又有聲音就收）。沒有聲音的影片收不到。
+- 全螢幕的視訊會議也會收起來。這時一般指標會出現，照樣能用，所以不另外做開關。
+- 遠端軟體認的是程式名稱（`DesktopRemote.hosts`）。macOS 自己有一個 Siri 服務也叫 `parsecd`，要排除。
+
 ### 卡死保護（`DesktopGuard.swift`）
 
 程式卡死但沒結束時，游標會一直藏著，使用者什麼都點不了。所以游標藏著的時候，背景每秒問主執行緒一次，連續 5 次沒回應就用 `SIGKILL` 結束自己，系統隨即還原游標。實測約 6 秒。
@@ -106,6 +123,7 @@
 | 名稱 | 性質 | 沒有它會怎樣 |
 |---|---|---|
 | `CGSMainConnectionID`、`CGSSetConnectionProperty`（`SetsCursorInBackground`） | 私有 | 在背景藏不住游標，會同時看到兩個。**最關鍵** |
+| `CGSCopyManagedDisplaySpaces` | 私有 | 全螢幕看影片時貓不會收起，其他一樣 |
 | `CGSMoveWindow` | 私有 | 改用 `setFrameOrigin`，移動時 CPU 約多一倍，其他一樣（這項有實際拿掉量過） |
 | `CGSGetWindowBounds` | 私有 | 通知照舊交給 AppKit，貓在兩個螢幕的交界會亂跳 |
 | `NSCursor.currentSystem` | 公開，但 SDK 標頭寫明**未來版本一律回傳 nil** | 只剩標記：看不出文字、手指游標，也偵測不到忙碌 |
@@ -123,7 +141,7 @@
 設定存在 `UserDefaults`，打包版的檔案是 `~/Library/Preferences/local.catcursor.plist`。讀到壞值就用預設。
 
 - `catID` 哪隻貓（空的就是第一隻）、`language` 介面語言（沒有就是跟系統）、`scale` 大小（87，面板上寫 100%；範圍 43.5–174，也就是 50–200%，1 單位幾 pt）、`panelSize` 控制面板的寬高（沒拉過就沒有）、`marker` 標記（`laser`；另有 `paw`、`none`）。
-- `effects` 特效（開）、`rest` 休息動作（開）、`paused` 暫停（關）、`launchedOnce` 是否啟動過（寫在 `App.swift`）、`startupAsked` 是否自動登記過開機自動啟動（寫在 `Startup.swift`）。
+- `effects` 特效（開）、`rest` 休息動作（開）、`capture` 截圖時不拍到貓（關）、`paused` 暫停（關）、`launchedOnce` 是否啟動過（寫在 `App.swift`）、`startupAsked` 是否自動登記過開機自動啟動（寫在 `Startup.swift`）。
 - `physiques`、`coatEdits`：每隻貓調過的體型、毛色，存成 JSON。
 - 使用者的貓都存在 `~/Library/Application Support/CatCursor/cats/`。
 
@@ -149,7 +167,7 @@
 
 ## 5. 怎麼檢查
 
-`scripts/check.sh` 只測桌面層的卡死保護（9 項，含睡眠、選單、對話框不誤判）。`scripts/check/perf.sh same desk` 測視窗位置、停下對準、睡熟與醒來（9 項）；`same border` 測兩個螢幕的交界（10 項，要接兩個螢幕）。兩個都會在桌面上多跑一隻貓。**游標、滾輪、音量、鎖定沒有自動測試**。要寫的話有現成的入口：`readPointer`（換成模擬路徑，不用動真滑鼠）、`pointerOnly`（不理真的點擊和滾輪）、`isBlocked`（模擬鎖定），以及 `steps`、`draws`、`idle`、`suspended`、`cursor.rehides`。測試程式要自己限時結束。先請使用者暫停貓，否則會有兩隻。
+`scripts/check.sh` 測桌面層的卡死保護（9 項，含睡眠、選單、對話框不誤判），以及看影片和遠端控制的判斷（18 項，不開視窗）。`scripts/check/perf.sh same state` 測該收起、該還原游標時有沒有做到（14 項，貓在螢幕外，看不到）。`scripts/check/perf.sh same desk` 測視窗位置、停下對準、睡熟與醒來（9 項）；`same border` 測兩個螢幕的交界（10 項，要接兩個螢幕）。`desk` 和 `border` 會在桌面上多跑一隻貓。**游標、滾輪、音量、鎖定沒有自動測試**。要寫的話有現成的入口：`readPointer`（換成模擬路徑，不用動真滑鼠）、`pointerOnly`（不理真的點擊和滾輪）、`isBlocked`（模擬鎖定），以及 `steps`、`draws`、`idle`、`suspended`、`cursor.rehides`。測試程式要自己限時結束。先請使用者暫停貓，否則會有兩隻。
 
 查游標現在看不看得到（另一個程序也查得到）。存成 `vis.swift`，用 `swift vis.swift` 執行，0 是藏住、1 是看得到：
 
@@ -181,8 +199,12 @@ print(unsafeBitCast(f, to: (@convention(c) () -> Int32).self)())
 | 滾輪 | 觸控板與一般滑鼠 | 縮成球滾，方向正確 |
 | 音量鍵 | 按一次；接上耳機再按一次 | 喵一次；接耳機當下不喵 |
 | 鎖定、睡眠、螢幕保護、切換使用者 | 各做一次再回來 | 鎖定畫面有正常游標；回來後貓恢復 |
-| 全螢幕 app、切換桌面空間 | 全螢幕影片與瀏覽器 | 貓還在最上層 |
+| 全螢幕 app、切換桌面空間 | 全螢幕的編輯器與瀏覽器 | 貓還在最上層 |
+| 全螢幕看影片 | YouTube 按全螢幕、QuickTime、TV；播放中、暫停、離開全螢幕 | 播放時貓收起，暫停或離開就回來 |
+| 拖檔案 | 從 Finder 拖檔案、從網頁拖圖片、拖 YouTube 進度條、選文字，再試移動視窗 | 只有移動視窗時有毛線球；拖檔案也不會閃一下 |
+| 截圖 | 打開「截圖時不拍到貓」後按 ⌘⇧3、⌘⇧4、錄影 | 圖裡沒有貓和標記 |
+| 遠端控制 | 用另一台電腦連進來（Parsec、AnyDesk、UU 遠程、螢幕共享）| 滑鼠能動，看得到系統游標 |
 | 多螢幕 | 不同倍率，貓跨在交界 | 大小與清晰度正確。跨界時可能只在一邊看得到 |
 | 真的忙碌游標 | 等某個 app 沒回應 | 貓做「載入中」，不會同時看到兩個游標 |
 
-**已知限制**：貓會出現在截圖和錄影裡（沒有改 `sharingType`）；用「截取單一視窗」時可能選到標記視窗，沒試過；影片全螢幕播放時貓不會自動消失。
+**已知限制**：預設貓會出現在截圖和錄影裡；用「截取單一視窗」時可能選到標記視窗，沒試過；播放器用自己的方式全螢幕（沒有另外開一個桌面空間）時，貓不會收起。

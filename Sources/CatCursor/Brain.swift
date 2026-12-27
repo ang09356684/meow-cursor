@@ -128,7 +128,8 @@ final class Brain {
         o.pose = p; o.yaw = yaw; o.mode = mode
         o.root = CGPoint(x: root.x, y: root.y)
         o.effects = effects()
-        o.yarn = mode == .drag; o.yarnAngle = yarnAngle
+        // 拖檔案、進度條、選取文字時不畫毛線球，免得蓋住；動作不變，拖檔案時看起來是推著檔案走
+        o.yarn = mode == .drag && !f.carrying; o.yarnAngle = yarnAngle
         if clickAge >= 0 { o.clickAge = clickAge; clickAge += raw; if clickAge > 10 { clickAge = -1 } }
         let calm = mode == .sleep || mode == .lie || (mode == .move && idle > sitAt + 2)
         o.active = !(calm && modeT > 1 && blendAge > blendTime && moving < 0.01 && abs(yawVel) < 0.02 && idle > 1)

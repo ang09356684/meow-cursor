@@ -93,6 +93,8 @@
 "effects.note" = "愛心、Zzz、星星";
 "rest" = "休息";
 "rest.note" = "不動時坐下、理毛、睡著";
+"capture" = "截圖時不拍到貓";
+"capture.note" = "錄影、分享畫面也看不到指標";
 "startup" = "開機自動啟動";
 "startup.note" = "登入後貓會自己出現";
 "startup.hint" = "開機後貓會自己出現。不想要的話，之後在「試試動作」頁關掉。";

@@ -93,6 +93,8 @@
 "effects.note" = "Corazones, Zzz, estrellas";
 "rest" = "Descanso";
 "rest.note" = "Quieto, se sienta y duerme";
+"capture" = "Ocultar en capturas";
+"capture.note" = "Al compartir, sin puntero";
 "startup" = "Inicio automático";
 "startup.note" = "El gato aparece solo";
 "startup.hint" = "El gato también aparecerá al iniciar sesión. Puedes desactivarlo después en «Gestos».";

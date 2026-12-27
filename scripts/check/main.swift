@@ -244,6 +244,14 @@ if only == "all" || only == "drag" {
     } }
     let q = Run(); q.go(0.3); var h: [Mode] = []; let p = q.f.pointer
     q.go(1.6, { t, f in f.left = t < 1.0; f.right = t > 0.3 && t < 0.6; f.pointer.x = p.x + min(4, t * 100) }, each: { o, _ in if h.last != o.mode { h.append(o.mode) } })
+    // 拖著檔案：不畫毛線球，其他都跟平常拖曳一樣
+    func drag(_ carrying: Bool) -> [(Bool, Pose, CGPoint, Float)] {
+        let q = Run(); q.go(0.3); let p = q.f.pointer; var l: [(Bool, Pose, CGPoint, Float)] = []
+        q.go(1.0, { t, f in f.left = true; f.carrying = carrying; f.pointer.x = p.x + 300 * t }, each: { o, _ in l.append((o.yarn, o.pose, o.root, o.yaw)) }); return l
+    }
+    let plain = drag(false), held = drag(true)
+    check(plain.contains { $0.0 } && !held.contains { $0.0 }, "拖著檔案：不畫毛線球")
+    check(zip(plain, held).allSatisfy { $0.1.v == $1.1.v && $0.2 == $1.2 && $0.3 == $1.3 }, "拖著檔案：動作和位置跟平常拖曳一樣（\(plain.count) 格）")
     check(h == [.move, .pawL, .pawR, .pawL, .move] || h == [.pawL, .pawR, .pawL, .move], "按住左鍵再點右鍵：\(h.map(\.rawValue))")
 }
 if only == "edge" {

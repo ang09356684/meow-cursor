@@ -93,6 +93,8 @@
 "effects.note" = "ハート、Zzz、星";
 "rest" = "休憩";
 "rest.note" = "止まると座って眠る";
+"capture" = "スクショに写さない";
+"capture.note" = "画面共有でポインタも消える";
 "startup" = "自動で起動";
 "startup.note" = "ログインするとねこが登場";
 "startup.hint" = "ログインするとねこが自動で現れます。あとで「うごき」ページでオフにできます。";

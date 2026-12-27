@@ -88,6 +88,10 @@ final class Memo: UserDefaults {
         ok(m.items.filter { $0.state == .on }.map(\.title) == [L10n.language.name], "語言選單勾在現在的語言")
         m.performActionForItem(at: i); ok(s.language == l && L10n.language == l && b.has(tr("tab.actions")) && b.has(tr("pause")), "換成\(l.name)，面板馬上跟著換")
         s.catID = "momo"; b.tap(tr("tab.actions")); look(l, tr("tab.actions"))
+        // 記號占左欄的上面兩列，四個開關填滿其他格子。名稱或說明太長會換行，那一列就會變高。每列 44，量到的上下左右各多 3
+        let flips = [["effects"], ["rest", "capture", "startup"]].map { $0.compactMap { b[tr($0)]?.frame } }, cells = flips.flatMap { $0 }
+        ok(flips.map(\.count) == [1, 3] && cells.allSatisfy { $0.height < 51 && abs($0.width - cells[0].width) < 1 } && flips.allSatisfy { c in c.allSatisfy { abs($0.minX - c[0].minX) < 1 } } && flips[0].map(\.minY) == flips[1].dropFirst(2).map(\.minY),
+           "\(l.name)：四個開關都放得下、對得齊 \(cells.map { "\(Int($0.minX)),\(Int($0.minY)) \(Int($0.width))×\(Int($0.height))" })")
         b.tap(tr("tab.shape")); look(l, tr("tab.shape"))
         s.catID = c.id; pump(0.1); b.tap(tr("tab.coat")); look(l, tr("tab.coat"))
         b.tap(tr("swatch.named", tr("swatch.eye"))); look(l, tr("swatch.eye"))

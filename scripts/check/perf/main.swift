@@ -125,7 +125,7 @@ case "launch":
     step("第二張") { _ = r.image(rig, coat: c, size: 550) }
 case "same":
     var s = Same(); let r = try Renderer(), c = calico()
-    if args.count > 2 { args[2] == "border" ? try Same.border(s, c) : try Same.desktop(s, c) }
+    if args.count > 2 { args[2] == "border" ? try Same.border(s, c) : args[2] == "state" ? try Same.state(s, c) : try Same.desktop(s, c) }
     s.boxes(); try s.textures(r); s.sleeping(r, c); s.overlay(r, c); s.skipping(r, c); Same.finish(s)
 default: print("shots／diff／live／launch／same")
 }

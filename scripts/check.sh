@@ -12,9 +12,12 @@ src=($S/{Animations,Brain,Coat,CoatPaint,CoatSkin,CoatTemplates,CatLibrary,CatFi
 swiftc -O "${src[@]}" scripts/check/main.swift -o "$out/check" & a=$!
 swiftc -O "${src[@]}" $S/Settings.swift scripts/check/coat/main.swift -o "$out/coat" & b=$!
 swiftc -O $S/DesktopGuard.swift scripts/check/guard/main.swift -o "$out/guard" & g=$!
-wait $a; wait $b; wait $g
+swiftc -O $S/DesktopVideo.swift $S/DesktopRemote.swift scripts/check/signals/main.swift -o "$out/signals" & v=$!
+wait $a; wait $b; wait $g; wait $v
 # 卡死保護：真的卡住要會結束，沒卡住不能誤判。跟下面的檢查同時跑
 { "$out/guard" > "$out/guard.txt" 2>&1 || echo "NG 卡死保護檢查中途停掉" >> "$out/guard.txt"; } & guard=$!
+# 全螢幕看影片、遠端控制的判斷
+"$out/signals" > "$out/signals.txt" 2>&1 || echo "NG 影片與遠端判斷檢查中途停掉" >> "$out/signals.txt"
 # 新增貓、改毛色、還原；只寫暫存資料夾，不碰使用者的貓和設定
 tmp="$(mktemp -d)"; trap 'chmod -R u+w "$tmp"; rm -rf "$tmp"' EXIT
 "$out/coat" --cats cats "$tmp" > "$out/coat.txt" 2>/dev/null || echo "NG 毛色檢查中途停掉" >> "$out/coat.txt"
@@ -42,4 +45,5 @@ for s in "${shapes[@]}"; do for z in ${SIZES:-58 91}; do
 done; done
 wait $guard
 echo "[卡死保護] $(grep -c '^OK' "$out/guard.txt") 項通過"; ng "$out/guard.txt" guard
+echo "[影片與遠端判斷] $(grep -c '^OK' "$out/signals.txt") 項通過"; ng "$out/signals.txt" signals
 echo "沒過 ${bad} 項，其中已知 ${old} 項"

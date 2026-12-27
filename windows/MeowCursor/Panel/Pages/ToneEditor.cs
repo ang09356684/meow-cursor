@@ -18,7 +18,8 @@ internal static class ToneEditor
         var context = ui.Context;
         var swatch = part == "eye" ? context.Eyes.SwatchId() : part;
         string Now() => context.Dressed.ColorOf(swatch).ToUpperInvariant();
-        bool IsOriginal() => !CoatPage.IsChanged(context, swatch);
+        // Nothing would be seen of a collar that is not worn, so there is nothing to bring back.
+        bool IsOriginal() => swatch == "collar" && context.Dressed.Collar is null || !CoatPage.IsChanged(context, swatch);
         void Paint(string? hex) => context.Change(s => s.Paint(context.Cat, swatch, hex));
 
         // Grey has no hue, so the sliders remember where they were instead of reading it from the colour.

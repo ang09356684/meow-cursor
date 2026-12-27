@@ -213,6 +213,24 @@ public sealed class PanelPageTests : IDisposable
     });
 
     [Fact]
+    public void The_colour_of_a_collar_that_is_not_worn_cannot_be_reset() => OnUiThread(() =>
+    {
+        var (context, library, _, _) = Open();
+        context.PickCat(library.Add(CoatTemplates.FirstPick with { Collar = "#5B8DD6" }, "豆花").Id);
+        context.Open(PanelPage.Coat);
+        context.PickSwatch("collar");
+        bool CanReset() => All(Lay(context)).OfType<Button>().Single(b => System.Windows.Automation.AutomationProperties.GetName(b) == context.Texts["tone.reset"]).IsEnabled;
+
+        Assert.False(CanReset());                              // still its own colour
+        context.Change(s => s.Paint(context.Cat, "collar", "#7CC47F"));
+        Assert.True(CanReset());
+        context.Change(s => s.Wear(context.Cat, CollarWear.Off));
+        Assert.False(CanReset());                              // nothing would be seen of it
+        context.Change(s => s.Wear(context.Cat, CollarWear.Band));
+        Assert.True(CanReset());
+    });
+
+    [Fact]
     public void Importing_good_and_bad_files() => OnUiThread(() =>
     {
         var (context, library, _, _) = Open();

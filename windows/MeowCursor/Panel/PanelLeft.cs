@@ -17,7 +17,7 @@ internal sealed class PanelLeft : Canvas
     private readonly PanelContext context;
     private readonly KnitCloth cloth = new();
     private readonly Grid title = new();
-    private readonly Border angles = new(), strip = new();
+    private readonly Border angles = new(), strip = new(), zoom = new();
     private Ui? ui;
     private object? builtFor;
 
@@ -26,7 +26,7 @@ internal sealed class PanelLeft : Canvas
         this.context = context;
         Stage = new StageView(context);
         ClipToBounds = true;
-        foreach (var part in (UIElement[])[cloth, Stage, title, angles, strip]) Children.Add(part);
+        foreach (var part in (UIElement[])[cloth, Stage, title, zoom, angles, strip]) Children.Add(part);
         SizeChanged += (_, _) => Place();
     }
 
@@ -45,6 +45,7 @@ internal sealed class PanelLeft : Canvas
                 title.Children.Clear();
                 title.Children.Add(Title(ui));
                 angles.Child = Angles(ui);
+                zoom.Child = ZoomButtons.Build(ui, Stage.Hurry);
                 strip.Child = Strip(ui);
             });
         }
@@ -52,7 +53,7 @@ internal sealed class PanelLeft : Canvas
         {
             ui!.Update();
         }
-        Stage.ToolTip = context.IsPainting ? null : context.Texts["stage.drag"];
+        Stage.ToolTip = context.IsPainting ? null : $"{context.Texts["stage.drag"]}\n{context.Texts["stage.zoom"]}";
     }
 
     /// <summary>Wider shows more cats, higher makes the large cat larger. The band stays at the bottom.</summary>
@@ -63,6 +64,9 @@ internal sealed class PanelLeft : Canvas
         (Stage.Width, Stage.Height) = (side, side);
         SetLeft(Stage, (width - side) / 2);
         SetTop(Stage, 98 + (band - 140 - side) / 2);
+        // At the right edge of the canvas, where the cat hardly ever is. A third button appears below, so the top stays where it is.
+        SetLeft(zoom, Math.Min(width - 6, (width + side) / 2 + 18) - ZoomButtons.Width);
+        SetTop(zoom, 98 + (band - 140) / 2 - 49);
         title.Width = Math.Max(0, width - Side * 2);
         SetLeft(title, Side);
         SetTop(title, 36);
@@ -83,7 +87,7 @@ internal sealed class PanelLeft : Canvas
         AutomationProperties.SetHeadingLevel(heading, AutomationHeadingLevel.Level1);
         var state = u.Add(u.Label("", t => t.OnKnit), t => t.Text = u[context.Draft is not null ? "stage.draft" : context.Settings.Paused ? "stage.resting" : "stage.working"]);
         // The close look needs the room.
-        u.Add(state, t => t.Visibility = context.IsPainting ? Visibility.Hidden : Visibility.Visible);
+        u.Add(state, t => t.Visibility = context.IsPainting || context.Stage.IsCloseUp ? Visibility.Hidden : Visibility.Visible);
         var pause = u.Solid(() => context.Settings.Paused ? (u["resume"], Lettering.Play) : (u["pause"], Lettering.Pause), () => context.Change(s => s with { Paused = !s.Paused }));
         u.Add(pause, b => b.ToolTip = context.Settings.Paused ? context.Texts.Format("resume.hint", context.Cat.Name) : u["pause.hint"]);
         var top = Ui.Ends(heading, pause);

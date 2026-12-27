@@ -100,7 +100,9 @@ public sealed partial class PanelStage
             var other = value.Id != coat.Id;
             coat = value;
             Wet = [];
-            if (other) Settle();
+            if (!other) return;
+            Settle();
+            See(PanelLook.Whole);
         }
     }
 
@@ -131,7 +133,7 @@ public sealed partial class PanelStage
     public Coat Shown => coat with { Physique = Shape, Collar = Brush is null ? coat.Collar : null, Shapes = Wet.Count == 0 ? coat.Shapes : [.. coat.Shapes, .. Wet] };
 
     /// <summary>Something moves that needs the full frame rate.</summary>
-    public bool IsLively => Wet.Count > 0 || IsZooming || Playing is not null || Shape != coat.Home() || framing || held || aim is not null || MathF.Abs(spin) > 0.02f || since < BlendSeconds;
+    public bool IsLively => Wet.Count > 0 || lens.IsMoving || Playing is not null || Shape != coat.Home() || framing || held || aim is not null || MathF.Abs(spin) > 0.02f || since < BlendSeconds;
 
     /// <summary>The ball of yarn: in units from the feet, and how far it has rolled.</summary>
     public (Vector2 At, float Angle)? Ball => Playing == Mode.Drag ? (PanelMotion.BallSpot(Yaw), clock * 5) : null;
@@ -148,9 +150,17 @@ public sealed partial class PanelStage
         Changed?.Invoke();
     }
 
-    public void TurnTo(PanelFacing facing) => (aim, spin) = (facing.Yaw(), 0);
+    public void TurnTo(PanelFacing facing)
+    {
+        Recentre();
+        (aim, spin) = (facing.Yaw(), 0);
+    }
 
-    public void Grab() => (held, spin, aim) = (true, 0, null);
+    public void Grab()
+    {
+        Recentre();
+        (held, spin, aim) = (true, 0, null);
+    }
 
     public void Drag(float turn, float dt)
     {
@@ -186,7 +196,8 @@ public sealed partial class PanelStage
         MoveCamera(dt);
         Effect = PanelMotion.EffectOf(mode) is { } kind ? new Effect(kind, clock) : null;
         Turn(dt);
-        Zoom(dt);
+        Sample = Math.Max(0, Sample - dt);
+        MoveLens(dt);
     }
 
     private void Settle()

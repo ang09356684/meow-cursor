@@ -63,6 +63,12 @@ internal sealed class PanelView : Grid
             e.Handled = true;
             return;
         }
+        if (!left.Stage.IsBusy && ZoomButtons.OnShortcut(context.Stage, e.Key, Keyboard.Modifiers))
+        {
+            left.Stage.Hurry();
+            e.Handled = true;
+            return;
+        }
         if (e.Key != Key.Escape || context.Draft is null) return;
         context.CancelDraft();
         e.Handled = true;

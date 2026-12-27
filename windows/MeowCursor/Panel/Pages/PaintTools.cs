@@ -33,8 +33,8 @@ internal static class PaintTools
         var size = ui.Add(new BrushSlider(ui["paint.size"]), s => s.Update(context.Stage.Brush?.Knob ?? 0, Coat.Rgb(ink()), context.Theme));
         size.Picked += knob => context.EditBrush(b => b.WithKnob(knob));
 
-        var looks = Ui.Row([.. Enum.GetValues<PaintLook>().Select(look => (UIElement)Ui.At(
-            ui.Choice(ui[$"paint.view.{look.ToString().ToLowerInvariant()}"], 38, 16, () => context.Stage.Brush?.Look == look, () => context.EditBrush(b => b with { Look = look })),
+        var looks = Ui.Row([.. Enum.GetValues<PanelLook>().Select(look => (UIElement)Ui.At(
+            ui.Choice(ui[$"paint.view.{look.ToString().ToLowerInvariant()}"], 38, 16, () => context.Stage.Look == look, () => context.Stage.See(look)),
             new Thickness(8, 0, 0, 0)))]);
         var view = Ui.Row(Ui.At(ui.Hand(ui["paint.view"], 16), new Thickness(0, 0, 4, 0)), looks);
         view.Margin = new Thickness(0, 10, 0, 14);

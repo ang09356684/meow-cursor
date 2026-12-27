@@ -18,6 +18,7 @@ internal sealed class PaintCanvas(PanelContext context)
     private static readonly Pen Halo = Frozen(Colors.White, 3.5), Line = Frozen(Color.FromRgb(33, 26, 26), 1.5);
 
     private CoatStroke? stroke;
+    /// <summary>Where the stroke was, in the world: the camera may still move.</summary>
     private Vector2? last;
     private Point? mouse;
 
@@ -30,7 +31,7 @@ internal sealed class PaintCanvas(PanelContext context)
     /// <summary>True when the press was on the cat. Otherwise the cat should turn.</summary>
     public bool Press(Point at, Size area)
     {
-        if (context.Stage.Brush is not { } brush || Drawn is not { } rig || new CoatSkin(rig).Hit(InUnits(at, area)) is null) return false;
+        if (context.Stage.Brush is not { } brush || Drawn is not { } rig || !IsInFrame(at, area) || new CoatSkin(rig).Hit(InUnits(at, area)) is null) return false;
         if (CoatBrush.IsFull(context.Dressed))
         {
             context.SayFull();
@@ -45,9 +46,15 @@ internal sealed class PaintCanvas(PanelContext context)
     public void Paint(Point at, Size area)
     {
         if (stroke is null || context.Stage.Brush is not { } brush || Drawn is not { } rig) return;
+        if (!IsInFrame(at, area))
+        {
+            last = null;   // the stroke goes on where the mouse comes back
+            return;
+        }
         var to = InUnits(at, area);
-        var longer = stroke.Drag(new CoatSkin(rig), last, to, brush.Size);
-        last = to;
+        var centre = new Vector2(rig.Uniforms[1].Z, rig.Uniforms[1].W);
+        var longer = stroke.Drag(new CoatSkin(rig), last - centre, to, brush.Size);
+        last = to + centre;
         if (ReferenceEquals(longer, stroke)) return;
         stroke = longer;
         context.Stage.Wet = stroke.Shapes();
@@ -63,7 +70,7 @@ internal sealed class PaintCanvas(PanelContext context)
     /// <summary>Follows the mouse and says which pointer fits: a cross to paint, a hand to turn.</summary>
     public Cursor Follow(Point at, Size area)
     {
-        var onCat = IsBusy || Drawn is { } rig && new CoatSkin(rig).Hit(InUnits(at, area)) is not null;
+        var onCat = IsBusy || Drawn is { } rig && IsInFrame(at, area) && new CoatSkin(rig).Hit(InUnits(at, area)) is not null;
         mouse = onCat ? at : null;
         return onCat ? Cursors.Cross : Cursors.Hand;
     }
@@ -85,8 +92,11 @@ internal sealed class PaintCanvas(PanelContext context)
     public static Rect Hoop(Size area)
     {
         var point = area.Width / Framing.Side;
-        return new Rect(0, PanelStage.Lid * point, area.Width, Math.Max(1, area.Height - (PanelStage.Lid + PanelStage.Trim) * point));
+        return new Rect(0, PanelLens.Lid * point, area.Width, Math.Max(1, area.Height - (PanelLens.Lid + PanelLens.Trim) * point));
     }
+
+    /// <summary>Nobody can see what is outside of the hoop, so nothing is painted there.</summary>
+    private bool IsInFrame(Point at, Size area) => !context.Stage.IsCloseUp || Hoop(area).Contains(at);
 
     private Vector2 InUnits(Point p, Size area)
     {

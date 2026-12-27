@@ -96,6 +96,7 @@ internal static class CoatPage
         var button = new StickerButton(content, () =>
         {
             context.Change(s => s.Flip(context.Cat, group));
+            context.Stage.See(PanelLook.Whole);   // in a close look the patch may be somewhere else
             context.Stage.TurnTo(context.Cat.FacingOf(group));
         });
         return ui.Add(button, b =>

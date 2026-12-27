@@ -2,14 +2,10 @@ using MeowCursor.Core.Coats;
 
 namespace MeowCursor.Core.Panel;
 
-/// <summary>What the large cat shows while it is painted.</summary>
-public enum PaintLook { Whole, Head, Body }
-
 /// <summary>The brush in the hand of the user.</summary>
 /// <param name="Color">One of <see cref="CoatBrush.Colors"/>.</param>
 /// <param name="Size">The radius in units.</param>
-/// <param name="Look">How close the cat is.</param>
-public sealed record PaintBrush(string Color, float Size = CoatBrush.Usual, PaintLook Look = PaintLook.Whole)
+public sealed record PaintBrush(string Color, float Size = CoatBrush.Usual)
 {
     /// <summary>The size from 0 to 1. The fine end needs more care, so the slider follows the ratio.</summary>
     public double Knob => Math.Log(Size / CoatBrush.Finest) / Math.Log(CoatBrush.Widest / CoatBrush.Finest);

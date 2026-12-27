@@ -22,7 +22,7 @@ public sealed class PanelPageTests : IDisposable
     }
 
     /// <summary>WPF only works on threads of this kind.</summary>
-    private static void OnUiThread(Action test)
+    internal static void OnUiThread(Action test)
     {
         System.Runtime.ExceptionServices.ExceptionDispatchInfo? failed = null;
         var thread = new Thread(() =>
@@ -55,7 +55,7 @@ public sealed class PanelPageTests : IDisposable
         return (context, library, store, played);
     }
 
-    private static PanelView Lay(PanelContext context)
+    internal static PanelView Lay(PanelContext context)
     {
         var view = new PanelView(context);
         view.Measure(PanelView.Usual);
@@ -64,7 +64,7 @@ public sealed class PanelPageTests : IDisposable
         return view;
     }
 
-    private static IEnumerable<DependencyObject> All(DependencyObject root)
+    internal static IEnumerable<DependencyObject> All(DependencyObject root)
     {
         for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
         {
@@ -176,7 +176,8 @@ public sealed class PanelPageTests : IDisposable
         context.Keep(new CoatStroke("dark"));                  // next to the cat: nothing happens
         Assert.Single(Painted());
 
-        context.EditBrush(b => b.WithKnob(1) with { Look = PaintLook.Head });
+        context.EditBrush(b => b.WithKnob(1));
+        context.Stage.See(PanelLook.Head);
         Assert.Equal(CoatBrush.Widest, context.Stage.Brush!.Size, 0.0001);
         Assert.True(context.Stage.IsCloseUp && context.Stage.Sample > 0);
         for (var i = 0; i < 120; i++) context.Stage.Step(1 / 60f);

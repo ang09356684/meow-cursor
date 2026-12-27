@@ -44,6 +44,8 @@ struct Coat: Codable {
     var nose: String
     var earInner: String
     var yarn: String
+    /// 項圈的顏色；沒寫就是沒戴。bell：項圈上掛不掛鈴鐺，沒戴項圈時沒有作用
+    var collar: String?, bell: Bool?
     var shapes: [Shape]
     /// 這隻貓的體型；沒寫就是標準體型。使用者在面板調的值由 Settings.dressed 蓋上去
     var physique: Physique?

@@ -7,7 +7,7 @@ import SwiftUI
 extension Coat {
     /// 畫出來長什麼樣子的全部因素，縮圖快取用
     struct Style: Equatable { var shape: Physique, look: Look, details: [String] }
-    var style: Style { Style(shape: homePhysique, look: look, details: [eye, eyeR ?? eye, nose, earInner, yarn]) }
+    var style: Style { Style(shape: homePhysique, look: look, details: [eye, eyeR ?? eye, nose, earInner, yarn, collar ?? "", bell == true ? "bell" : ""]) }
 
     /// Renderer 每個 id 會留一套貼圖（約 50 MB），縮圖用共用的 id 畫，才不會每隻都留一套
     func borrowed(_ slot: String = "panel-scratch") -> Coat { var c = self; c.id = slot; return c }

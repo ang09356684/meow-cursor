@@ -3,7 +3,7 @@ import IOKit
 import simd
 
 // 量耗用。用法見 scripts/check/perf.sh
-// shots <檔>：把各種動作畫成圖存起來，順便量 GPU 時間。diff <甲> <乙>：比兩次的圖差多少
+// shots <檔> [大小] [collar]：把各種動作畫成圖存起來，順便量 GPU 時間；加 collar 就戴著項圈和鈴鐺。diff <甲> <乙>：比兩次的圖差多少
 // live：真的在桌面上跑一隻貓，滑鼠位置是假的，量每種狀態的 CPU、GPU。launch：量啟動要花的時間
 
 let args = CommandLine.arguments, pid = getpid()
@@ -47,7 +47,7 @@ case "shots":
     let cats = ["calico", "siamese", "black"].map { id in try! l.add(CoatTemplates.all.first { $0.id == id }!, name: id) }
     let modes: [Mode] = [.move, .pawL, .pawR, .both, .drag, .load, .roll, .meow, .purr, .dizzy, .sit, .groom, .lie, .sleep, .stretch]
     for m in modes { for (k, body) in [Physique(), big, small].enumerated() {
-        var c = cats[k]; c.physique = body
+        var c = cats[k]; c.physique = body; if args.count > 4 { c.collar = "#E2483D"; c.bell = true }
         let b = Brain(); b.scale = scale; b.physique = body
         var f = InputFrame(); f.pointer = CGPoint(x: 500, y: 500); _ = b.update(f); b.play(m)
         var ms = 0.0
@@ -126,6 +126,7 @@ case "launch":
 case "same":
     var s = Same(); let r = try Renderer(), c = calico()
     if args.count > 2 { args[2] == "border" ? try Same.border(s, c) : args[2] == "state" ? try Same.state(s, c) : try Same.desktop(s, c) }
-    s.boxes(); try s.textures(r); s.sleeping(r, c); s.overlay(r, c); s.skipping(r, c); Same.finish(s)
+    s.boxes(); try s.textures(r); s.sleeping(r, c); s.overlay(r, c); s.skipping(r, c)
+    var worn = c; worn.id = "worn"; worn.collar = "#E2483D"; worn.bell = true; print("戴項圈："); s.sleeping(r, worn); s.skipping(r, worn); Same.finish(s)
 default: print("shots／diff／live／launch／same")
 }

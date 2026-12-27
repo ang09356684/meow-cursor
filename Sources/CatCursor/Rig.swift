@@ -34,9 +34,10 @@ struct Rig {
     /// 跟另一個骨架比，畫面上最多差幾個單位（寧可多算）。同一隻貓、同樣大小才能比；時間不算，只有暈眩的眼睛用到
     func shift(from o: Rig) -> Float {
         var m: Float = 0
-        for i in uniforms.indices where i > 0 {
-            // 頭的方向乘上頭的半徑才是距離
-            m = max(m, simd_reduce_max(abs(uniforms[i] - o.uniforms[i]) * (10...12 ~= i ? V4(0.36, 0.36, 0.36, 1) : V4(repeating: 1))))
+        for i in 1..<min(uniforms.count, o.uniforms.count) {
+            // 方向要乘上半徑才是距離：頭、項圈、鈴鐺
+            let k: Float = 10...12 ~= i ? 0.36 : i == 57 ? 0.2 : i == 59 ? 0.06 : 1
+            m = max(m, simd_reduce_max(abs(uniforms[i] - o.uniforms[i]) * V4(k, k, k, 1)))
         }
         return m
     }
@@ -155,9 +156,65 @@ struct Rig {
         let far = (Array(26..<34) + [6, 16, 19, 22, 25, 48, 51]).map { simd_length(V3(u[$0].x, u[$0].y, u[$0].z) - V3(0.03, 0, 0.38)) }.max()!
         u[52] = V4(H, b.eye, max(0.95, far + 0.08), TH)
         u[53] = V4(max(0.46 * H, tipReach + 0.09), H * E, 1 + (W - 1) * 0.6, 0)
+        if let c = coat.collar { Collar.put(on: &u, color: Coat.rgb(c), bell: coat.bell == true, big: H, ball: ball, upright: level, viewer: inv * V3(0, -1, 0)) }
         uniforms = u
 
         let hw = rz * (rpr * (head - c) + c) + lift
         headScreen = Rig.project(hw)
+    }
+}
+
+/// 項圈和鈴鐺：從算好的骨架找出脖子在哪裡，每個姿勢、每種體型都一樣算。
+/// 沒戴的貓不會多出這幾個數字，跟以前完全一樣。
+enum Collar {
+    /// 半寬、厚度、鈴鐺半徑
+    static var half: Float = 0.028, thick: Float = 0.020, bell: Float = 0.046
+    /// 離頭多遠、趴低時鈴鐺最多往旁邊滑多少（弧度）
+    static var far: Float = 0.24, slide: Float = 1.2
+
+    static func put(on u: inout [V4], color: V3, bell has: Bool, big: Float, ball curl: Float, upright: Float, viewer: V3) {
+        let ball = smooth(0.35, 1, curl)   // 睡著時身體只是鼓一點，不算球
+        func at(_ i: Int) -> V3 { V3(u[i].x, u[i].y, u[i].z) }
+        func smin(_ a: Float, _ b: Float, _ k: Float) -> Float { let h = max(k - abs(a - b), 0) / k; return min(a, b) - h * h * k * 0.25 }
+        func cap(_ p: V3, _ a: V3, _ ra: Float, _ b: V3, _ rb: Float) -> Float {
+            let ba = b - a, h = clamp01(simd_dot(p - a, ba) / max(simd_dot(ba, ba), 1e-6))
+            return simd_length(p - a - ba * h) - lerp(ra, rb, h)
+        }
+        let nk = u[53].z, low = at(8), top = at(9) - (at(10) + at(12)) * (0.07 * big), head = at(9)
+        /// 到軀幹和肩膀表面的距離，跟 Shader 的 dSpine、dUnder 一樣
+        func torso(_ p: V3) -> Float {
+            let t = smin(smin(cap(p, at(6), u[6].w, at(7), u[7].w), cap(p, at(7), u[7].w, at(8), u[8].w), 0.05), cap(p, low, 0.098 * nk, top, 0.086 * nk), 0.08)
+            let arms = [14, 17].map { smin(t, smin(cap(p, at($0), u[$0].w, at($0 + 1), u[$0 + 1].w), cap(p, at($0 + 1), u[$0 + 1].w, at($0 + 2), u[$0 + 2].w), 0.03), 0.05) }
+            return max(min(t, arms[0], arms[1]), t - 0.045)
+        }
+        let k = 0.5 + 0.5 * big, neck = simd_normalize(head - low + V3(0, 0, 1e-4)), w = half * k, t = thick * k
+        // 項圈在一顆包住頭的大圓球上，球面碰到身體的那一圈就是
+        // 滾成球時沒有脖子，改成繞球一圈的帶子：圓球放很大，就幾乎是一個平面
+        let hub = (at(6) + at(8)) * 0.5, round = simd_normalize(head - hub + V3(1e-4, 0, 0))
+        let n = simd_normalize(simd_mix(neck, round, V3(repeating: ball))), far = lerp(Collar.far * big, 1.6, ball)
+        let center = simd_mix(head - neck * (Collar.far * big), hub + round * 0.03, V3(repeating: ball)) + n * far
+        let front = simd_normalize(simd_cross(V3(0, 1, 0), n)), side = simd_cross(n, front)
+        func on(_ d: V3, _ a: Float) -> V3 { d * sin(a) - n * cos(a) }
+        /// 從脖子裡面往 d 那一面走，走到身體表面。回傳跟 -n 的夾角
+        func edge(_ d: V3) -> Float { var a: Float = 0; for _ in 0..<12 { a = min(2.6, a - torso(center + on(d, a) * far) / far) }; return a }
+        let ring = (0..<8).map { i -> V3 in let a = Float(i) / 8 * tau, d = front * cos(a) + side * sin(a); return center + on(d, edge(d)) * far }
+        let mid = ring.reduce(V3(repeating: 0), +) / 8, reach = ring.map { simd_length($0 - mid) }.max()!
+        /// 鈴鐺掛在 d 那一面，貼著項圈的下緣。滾成球時收進去一點，才不會撞到地
+        let r = bell * k * (1 - 0.3 * ball), out = 0.6 - 0.45 * ball
+        func hang(_ d: V3) -> V3 {
+            let a = edge(d); var b = center + on(d, a) * (far + w * 0.4 + r * 0.55)
+            let up = simd_normalize(d * cos(a) + n * sin(a))
+            for _ in 0..<8 { b += up * (t * 0.5 + r * out - torso(b)) }
+            return b
+        }
+        // 平常在喉嚨。趴得很低時會埋進地裡，就往看得到的那一側滑
+        var d = front, b = hang(d)
+        let flat = upright * (1 - ball) * (1 - smooth(r * 0.9, r * 3.2, b.z))
+        if has, flat > 0 {
+            let a = flat * Collar.slide * max(-1, min(1, simd_dot(viewer, side) * 3)); d = front * cos(a) + side * sin(a); b = hang(d)
+        }
+        u[55] = V4(color, has ? 2 : 1)
+        // 開口轉向看的人一點，從哪一邊都看得到
+        u += [V4(center, far), V4(n, w), V4(b, r), V4(simd_normalize(d + viewer * 0.9), t), V4(mid, reach + t + w)]
     }
 }

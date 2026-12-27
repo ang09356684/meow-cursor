@@ -13,6 +13,7 @@ extension Same {
         d.readPointer = { CGPoint(x: -9000, y: -9000) }; d.pointerOnly = true; d.isBlocked = { false }; d.isWatching = { _ in watching }
         DispatchQueue.main.asyncAfter(deadline: .now() + 30) { print("NG 逾時"); exit(3) }
         d.start(); spin(0.3); s.ok(!d.suspended && d.cursor.hidden, "平常：貓在，系統游標藏著")
+        s.ok(!d.cursor.meddles, "藏好之後，不能再改別的程式的游標")
         watching = true; spin(0.8); s.ok(d.suspended && !d.cursor.hidden, "全螢幕播影片：貓收起，系統游標還原")
         watching = false; spin(0.8); s.ok(!d.suspended && d.cursor.hidden, "影片停了：貓回來")
 
@@ -26,7 +27,7 @@ extension Same {
         over = false; spin(0.7); s.ok(d.cursor.hidden, "沒被蓋住了：再藏起來")
         d.markerStyle = .arrow; s.ok(!d.suspended && !d.cursor.hidden, "選「箭頭」：系統游標看得到，貓還在")
         spin(0.7); s.ok(!d.cursor.hidden, "過一會兒還是看得到")
-        d.markerStyle = .laser; s.ok(d.cursor.hidden, "換回雷射點：再藏起來")
+        d.markerStyle = .laser; s.ok(d.cursor.hidden, "換回雷射點：再藏起來"); s.ok(!d.cursor.meddles, "再藏一次之後也一樣")
 
         // 不看 sharingType：改回來之後系統讀到的還是舊的，要真的拍一張才準
         let wins = app.windows.compactMap { $0 as? DesktopWindow }

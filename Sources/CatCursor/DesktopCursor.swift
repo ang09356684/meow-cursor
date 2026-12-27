@@ -25,23 +25,34 @@ final class DesktopCursor {
     /// nil 表示系統查不到
     static var visible: Bool? { isVisible.map { $0() != 0 } }
 
-    private func background(_ on: Bool) {
-        guard let c = Self.connection?(), let set = Self.setProperty else { return }
-        _ = set(c, c, "SetsCursorInBackground" as CFString, on ? kCFBooleanTrue : kCFBooleanFalse)
+    /// 在背景藏或還原游標，要先請系統准許。做完馬上收回：一直開著的話，
+    /// 別的程式的游標會被我們改成箭頭，例如 VS Code 編輯區的文字游標
+    private func allowed(_ work: () -> Void) {
+        func set(_ on: Bool) {
+            guard let c = Self.connection?(), let set = Self.setProperty else { return }
+            _ = set(c, c, "SetsCursorInBackground" as CFString, on ? kCFBooleanTrue : kCFBooleanFalse)
+        }
+        set(true); work(); set(false)
+    }
+    /// 系統現在准不准我們在背景改游標（測試用）
+    var meddles: Bool {
+        typealias Copy = @convention(c) (Int32, Int32, CFString, UnsafeMutablePointer<Unmanaged<CFTypeRef>?>) -> Int32
+        guard let c = Self.connection?(), let copy = Self.sym("CGSCopyConnectionProperty", Copy.self) else { return false }
+        var v: Unmanaged<CFTypeRef>?
+        return copy(c, c, "SetsCursorInBackground" as CFString, &v) == 0 && (v?.takeRetainedValue() as? Bool ?? false)
     }
     func hide() {
         guard !hidden else { return }
-        background(true); hidden = CGDisplayHideCursor(CGMainDisplayID()) == .success
+        allowed { hidden = CGDisplayHideCursor(CGMainDisplayID()) == .success }
     }
     func show() {
         guard hidden else { return }
-        CGDisplayShowCursor(CGMainDisplayID()); background(false); hidden = false
+        allowed { CGDisplayShowCursor(CGMainDisplayID()) }; hidden = false
     }
     /// 定期呼叫：應該藏著卻看得到，就先還原再藏，計數不會累積
     func enforce() {
         guard hidden, Self.visible == true else { return }
-        CGDisplayShowCursor(CGMainDisplayID()); background(true)
-        CGDisplayHideCursor(CGMainDisplayID()); rehides += 1
+        allowed { CGDisplayShowCursor(CGMainDisplayID()); CGDisplayHideCursor(CGMainDisplayID()) }; rehides += 1
     }
 
     // MARK: 形狀

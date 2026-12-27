@@ -28,7 +28,7 @@
 
 | 要達到的行為 | 用什麼 | 為什麼這樣選 |
 |---|---|---|
-| 藏住系統游標 ⚠ | `CGDisplayHideCursor`／`CGDisplayShowCursor`，並先把 `SetsCursorInBackground` 設成 true。用 `hidden` 旗標保證成對 | 我們一直在背景，要靠這個屬性才能在背景控制游標。實測藏兩次就要還原兩次 |
+| 藏住系統游標 ⚠ | `CGDisplayHideCursor`／`CGDisplayShowCursor`，前後把 `SetsCursorInBackground` 打開再關掉。用 `hidden` 旗標保證成對 | 我們一直在背景，要靠這個屬性才能在背景控制游標。**做完要馬上關**：一直開著，我們會把別的程式的游標改成箭頭，VS Code 編輯區的「I」就不見了，選字時也會出現毛線球（2026-12-27 實測）。實測藏兩次就要還原兩次 |
 | 系統又把游標叫出來 ⚠ | `enforce()`：用 `CGCursorIsVisible` 檢查，看得到就先還原再藏。每 0.1 秒一次 | 真人操作時確實發生過。先還原再藏，計數才不會累加 |
 | 讀目前的形狀 ⚠ | `NSCursor.currentSystem`（圖和熱點）。先看 `CGSCurrentCursorSeed`，號碼變了才讀 | 讀一次約 0.3 ms；看號碼幾乎不花時間 |
 | 判斷是哪一種 ⚠ | 跟箭頭、手指、箭頭轉圈三張圖逐點比對。彩色轉圈看特徵：熱點外一圈都不透明、很鮮豔、至少 4 種色相 | 系統只給圖，不給名稱；彩色轉圈沒有公開的圖可以比對 |

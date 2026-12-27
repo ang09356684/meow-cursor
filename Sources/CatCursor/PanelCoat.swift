@@ -13,7 +13,12 @@ extension Coat {
     func borrowed(_ slot: String = "panel-scratch") -> Coat { var c = self; c.id = slot; return c }
 
     /// 畫花紋時的樣子：用另一份貼圖，還沒畫完的不會影響桌面的貓。項圈先拿掉，才不會擋住要畫的地方
-    var forPainting: Coat { var c = borrowed("panel-paint"); c.collar = nil; return c }
+    var forPainting: Coat {
+        var c = borrowed("panel-paint"); c.collar = nil
+        // 這隻貓原本沒有的顏色先補上，正在畫的那一筆才找得到顏色
+        for (k, v) in CoatPaint.spare where c.colors[k] == nil { c.colors[k] = v }
+        return c
+    }
 
     func shows(_ group: String) -> Bool { !(hidden ?? []).contains(group) }
     /// 這一塊用的顏色

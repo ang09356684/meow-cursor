@@ -71,8 +71,30 @@ import simd
     ok(st.brush == nil && wait { st.coat.id == other.id }, "換一隻貓就結束"); b.close()
 }
 
+/// 每種基本毛色，拿每一支筆畫一筆：正在畫和畫完，大貓上看到的都是那支筆的顏色
+@MainActor func inking() {
+    var wrong: [String] = []
+    for t in CoatTemplates.all {
+        let s = Settings(store: nil), c = t, st = PanelStage(coat: s.dressed(c).forPainting), yaw = PanelFacing.left.yaw; st.drag(yaw - st.yaw, dt: 0)
+        for ink in c.inks {
+            s.draw(c, []); st.coat = s.dressed(c).forPainting; st.brush = PaintBrush(color: ink.id); st.settle(); for _ in 0..<30 { st.step(1 / 60) }
+            let g = PanelArt.rig(st.shown, st.pose, yaw: st.yaw, center: st.center, span: st.span, px: 300, ink: 0.011, border: 0.026, time: 0), at = g.screen(7) + V2(-0.04, -0.02)
+            func look() -> [Float] {
+                let c = Preview.context(300, 300, .clear); c.draw(renderer.image(g, coat: st.shown, size: 300)!, in: CGRect(x: 0, y: 0, width: 300, height: 300)); let q = (at - st.center) / st.span
+                let p = c.data!.assumingMemoryBound(to: UInt8.self) + Int((0.5 - q.y) * 300) * c.bytesPerRow + Int((0.5 + q.x) * 300) * 4; return (0..<3).map { Float(p[$0]) / 255 }
+            }
+            var k = CoatPaint.Stroke(color: ink.id); k.drag(CoatSkin(g), from: nil, to: at - st.center, radius: 0.05); st.wet = k.shapes; let during = look()
+            s.draw(c, CoatPaint.add(k, to: [])); st.coat = s.dressed(c).forPainting; let after = look(), want = Coat.rgb(s.dressed(c).colors[ink.id] ?? CoatPaint.spare[ink.id]!)
+            // 有光影，亮度會差一點，看三個顏色的比例
+            func far(_ p: [Float]) -> Float { let m = max(0.05, p.max()!), n = max(0.05, max(want.x, want.y, want.z)); return max(abs(p[0] / m - want.x / n), abs(p[1] / m - want.y / n), abs(p[2] / m - want.z / n)) }
+            if far(during) > 0.14 || far(after) > 0.14 { wrong.append("\(t.id) \(ink.id) 畫的時候 \(during) 畫完 \(after)") }
+        }
+    }
+    renderer.forgetCoats(); ok(wrong.isEmpty, "每種毛色拿每支筆畫，正在畫和畫完都是那支筆的顏色 \(wrong.count) \(wrong.prefix(3))")
+}
+
 /// 不開面板，只看筆畫：點哪裡畫哪裡、怎麼合併、要多久
-@MainActor func brushwork() { aim(); spill(); strokes(); speed() }
+@MainActor func brushwork() { inking(); aim(); spill(); strokes(); speed() }
 
 private let views: [Float] = [-.pi / 2, .pi, .pi / 2, 0, -0.8, 2.3]
 private let pixels = 400, span: Float = 1.9

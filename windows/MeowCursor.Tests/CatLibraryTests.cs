@@ -130,6 +130,8 @@ public class UserSettingsTests
     public void One_broken_value_does_not_take_the_others_with_it()
     {
         var read = SettingsFile.FromJson("""{"catID":"a","scale":"big","marker":"rainbow","effects":0,"rest":false,"language":"xx","physiques":{"a":{"head":99},"b":7},"panelSize":[1],"coatEdits":[]}"""u8);
+        Assert.Equal(MarkerChoice.Arrow, SettingsFile.FromJson(SettingsFile.ToJson(new UserSettings { Marker = MarkerChoice.Arrow })).Marker);
+        Assert.Equal(MarkerChoice.Arrow, SettingsFile.FromJson("{\"marker\": \"arrow\"}"u8).Marker);   // as the Mac version writes it
         Assert.Equal(("a", UserSettings.DefaultScale, MarkerChoice.Laser, true, false), (read.CatId, read.Scale, read.Marker, read.Effects, read.Rest));
         Assert.Null(read.Language);
         Assert.Null(read.PanelSize);

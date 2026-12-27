@@ -13,13 +13,13 @@ internal readonly record struct PixelArea(int Left, int Top, int Right, int Bott
 /// <param name="HasTitle">It has a title bar.</param>
 internal readonly record struct WindowLook(string Kind, PixelArea Area, bool IsMaximised, bool HasTitle)
 {
-    /// <summary>The desktop itself is a window as large as the screen.</summary>
-    private static readonly string[] Desktops = ["Progman", "WorkerW"];
+    /// <summary>Parts of Windows that are as large as the screen: the desktop itself, and the choice of windows with Alt+Tab (Windows 11, then 10).</summary>
+    private static readonly string[] Shell = ["Progman", "WorkerW", "XamlExplorerHostIslandWindow", "MultitaskingViewFrame"];
 
     /// <summary>
     /// True for a program in full screen. A maximised window can be just as large when the taskbar hides itself, but it keeps
     /// its title bar.
     /// </summary>
     /// <param name="screen">The whole monitor, with the taskbar.</param>
-    public bool Fills(PixelArea screen) => Area.Covers(screen) && !(IsMaximised && HasTitle) && !Desktops.Contains(Kind);
+    public bool Fills(PixelArea screen) => Area.Covers(screen) && !(IsMaximised && HasTitle) && !Shell.Contains(Kind);
 }

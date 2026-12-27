@@ -209,7 +209,7 @@ internal sealed class DesktopLoop : ICat
         }
         state = state with
         {
-            WantHidden = !options.KeepCursor,
+            WantHidden = !options.KeepCursor && look.HidesSystemCursor,
             GuardReady = guard.IsReady,
             GraphicsReady = view.IsReady,
             SecureDesktop = SystemProbe.IsSecureDesktop(),

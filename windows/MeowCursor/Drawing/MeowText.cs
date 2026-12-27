@@ -28,7 +28,7 @@ internal static class MeowText
         foreach (var part in SplitMark(text))
         {
             var line = new FormattedText(part, CultureInfo.GetCultureInfo(language.Code()), FlowDirection.LeftToRight, face, Size, Brushes.Black, 1);
-            if (part == "！") x -= Size * (language == Language.Japanese ? 0.12 : 0.27);
+            if (part == "！") x -= Size * SpaceBeforeMark(language);
             group.Children.Add(line.BuildGeometry(new Point(x, 0)));
             x += line.WidthIncludingTrailingWhitespace;
         }
@@ -50,9 +50,18 @@ internal static class MeowText
         _ => throw new InvalidOperationException($"A flat outline only has lines, not {segment.GetType().Name}."),
     };
 
+    /// <summary>The fonts put the mark in different places: in the middle of its square, or at the left as in Simplified Chinese.</summary>
+    private static double SpaceBeforeMark(Language language) => language switch
+    {
+        Language.SimplifiedChinese => 0,
+        Language.Japanese => 0.12,
+        _ => 0.27,
+    };
+
     private static string FontsFor(Language language) => language switch
     {
         Language.Chinese => "Microsoft JhengHei UI, Microsoft JhengHei, Segoe UI",
+        Language.SimplifiedChinese => "Microsoft YaHei UI, Microsoft YaHei, Segoe UI",
         Language.Japanese => "Yu Gothic UI, Meiryo UI, Segoe UI",
         Language.Korean => "Malgun Gothic, Segoe UI",
         Language.Thai => "Leelawadee UI, Segoe UI",

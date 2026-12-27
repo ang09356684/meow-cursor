@@ -23,6 +23,17 @@ public partial class TextTests
     }
 
     [Fact]
+    public void Simplified_Chinese_uses_no_traditional_characters()
+    {
+        // One character of each pair that the program uses a lot and that is written differently in the two.
+        const string traditional = "貓滾輪鍵開關動選單檔設體邊顏圖畫後會個這點應該還沒對時間機標";
+        foreach (var (key, text) in Texts.Table(Language.SimplifiedChinese).Where(e => !e.Key.StartsWith("marking.", StringComparison.Ordinal)))
+            Assert.True(text.IndexOfAny(traditional.ToCharArray()) < 0, $"{key}: {text}");
+        Assert.Equal("简体中文", Language.SimplifiedChinese.OwnName());
+        Assert.Equal(Language.SimplifiedChinese, Languages.FromCode("zh-Hans"));
+    }
+
+    [Fact]
     public void Nothing_mentions_a_Mac()
     {
         foreach (var language in Languages.All)
@@ -40,8 +51,15 @@ public partial class TextTests
     }
 
     [Theory]
-    [InlineData("zh-CN", "Chinese")]
+    [InlineData("zh-TW", "Chinese")]
+    [InlineData("zh-HK", "Chinese")]
+    [InlineData("zh-MO", "Chinese")]
     [InlineData("zh-Hant-TW", "Chinese")]
+    [InlineData("zh-CN", "SimplifiedChinese")]
+    [InlineData("zh-SG", "SimplifiedChinese")]
+    [InlineData("zh-Hans-HK", "SimplifiedChinese")]
+    [InlineData("zh", "SimplifiedChinese")]
+    [InlineData("fr-FR,zh-CN", "SimplifiedChinese")]
     [InlineData("ja-JP", "Japanese")]
     [InlineData("fr-FR", "English")]
     [InlineData("fr-FR,ko-KR", "Korean")]
@@ -61,6 +79,6 @@ public partial class TextTests
     [GeneratedRegex(@"%(\d\$)?@")]
     private static partial Regex Argument();
 
-    [GeneratedRegex(@"\bMac\b|Finder|Dock\b|menu bar|barra de menús|選單列|メニューバー|메뉴 막대|แถบเมนู|垃圾桶|the Trash")]
+    [GeneratedRegex(@"\bMac\b|Finder|Dock\b|menu bar|barra de menús|選單列|メニューバー|메뉴 막대|แถบเมนู|垃圾桶|菜单栏|废纸篓|系统设置|the Trash")]
     private static partial Regex MacWords();
 }

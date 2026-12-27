@@ -43,5 +43,13 @@ public class CursorGateTests
     }
 
     [Fact]
+    public void The_cat_returns_when_a_video_in_full_screen_is_paused()
+    {
+        var playing = AllGood with { Video = true };
+        Assert.False(CursorGate.Decide(playing).ShowCat);
+        Assert.Equal(new CursorDecision(ShowCat: true, HideCursor: true), CursorGate.Decide(playing with { Video = false }));
+    }
+
+    [Fact]
     public void An_empty_state_is_the_safe_state() => Assert.False(CursorGate.Decide(default).HideCursor);
 }

@@ -41,9 +41,10 @@ internal sealed class MarkerArt : IDisposable
             Ball(frame, yarn, scale);
             return;
         }
-        if (hand) Ring();
+        if (hand && choice != MarkerChoice.Arrow) Ring();
         if (choice == MarkerChoice.None) return;
         Ripple(frame.ClickAge);
+        if (choice == MarkerChoice.Arrow) return;   // Windows draws it
         // Shrinks for a moment when pressed; the large dot of a hand cursor does not.
         var grow = hand ? choice == MarkerChoice.Laser ? 1.35f : 1 : PressedSize(frame.ClickAge);
         s.With(Matrix3x2.CreateScale(grow), choice == MarkerChoice.Laser ? Laser : Paw);

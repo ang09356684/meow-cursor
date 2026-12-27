@@ -91,6 +91,15 @@ public sealed record Coat
     /// <summary>Standard when missing.</summary>
     public Physique? Physique { get; init; }
 
+    /// <summary>The colour of the collar, for cats that wear one. The Mac version draws it; this one only keeps it for now.</summary>
+    public string? Collar { get; init; }
+
+    /// <summary>There is a bell on the collar.</summary>
+    public bool? Bell { get; init; }
+
+    /// <summary>Golden when missing.</summary>
+    public string? BellColor { get; init; }
+
     /// <summary>The groups that are switched off.</summary>
     public IReadOnlyList<string>? Hidden { get; init; }
 

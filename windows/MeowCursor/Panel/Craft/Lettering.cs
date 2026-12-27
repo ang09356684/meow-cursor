@@ -23,6 +23,7 @@ internal sealed class Lettering(Language language)
         Language.English or Language.Spanish => "Segoe Print, Microsoft JhengHei UI, Yu Gothic UI, Malgun Gothic, Leelawadee UI",
         Language.Korean => "Malgun Gothic, Segoe Print, Microsoft JhengHei UI, Yu Gothic UI, Leelawadee UI",
         Language.Thai => "Leelawadee UI, Segoe Print, Microsoft JhengHei UI, Yu Gothic UI, Malgun Gothic",
+        Language.SimplifiedChinese => "Microsoft YaHei UI, Segoe Print, Microsoft JhengHei UI, Yu Gothic UI, Malgun Gothic, Leelawadee UI",
         _ => "Microsoft JhengHei UI, Segoe Print, Yu Gothic UI, Malgun Gothic, Leelawadee UI",
     });
 
@@ -30,6 +31,7 @@ internal sealed class Lettering(Language language)
     {
         Language.Japanese => "Segoe UI, Yu Gothic UI, Microsoft JhengHei UI, Malgun Gothic, Leelawadee UI",
         Language.Chinese => "Segoe UI, Microsoft JhengHei UI, Yu Gothic UI, Malgun Gothic, Leelawadee UI",
+        Language.SimplifiedChinese => "Segoe UI, Microsoft YaHei UI, Microsoft JhengHei UI, Yu Gothic UI, Malgun Gothic, Leelawadee UI",
         Language.Korean => "Segoe UI, Malgun Gothic, Microsoft JhengHei UI, Yu Gothic UI, Leelawadee UI",
         Language.Thai => "Segoe UI, Leelawadee UI, Microsoft JhengHei UI, Yu Gothic UI, Malgun Gothic",
         _ => "Segoe UI, Microsoft JhengHei UI, Yu Gothic UI, Malgun Gothic, Leelawadee UI",

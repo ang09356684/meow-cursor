@@ -5,7 +5,15 @@ using MeowCursor.Core.Text;
 namespace MeowCursor.Core.Settings;
 
 /// <summary>What is drawn on the click.</summary>
-public enum MarkerChoice { Laser, Paw, None }
+public enum MarkerChoice
+{
+    Laser,
+    Paw,
+
+    /// <summary>The cursor of the system stays, and the cat walks beside it.</summary>
+    Arrow,
+    None,
+}
 
 /// <summary>Everything the user can choose. Never changes: every choice gives a new one. Port of Settings.swift.</summary>
 public sealed record UserSettings

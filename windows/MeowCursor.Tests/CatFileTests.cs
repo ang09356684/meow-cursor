@@ -169,4 +169,43 @@ public class CatFileTests
     [InlineData("12345678901234567890", "1234567890123456")]
     [InlineData("👨‍👩‍👧👨‍👩‍👧", "👨‍👩‍👧👨‍👩‍👧")]
     public void Names_are_cleaned(string name, string expected) => Assert.Equal(expected, CatNames.Clean(name, "?"));
+
+    [Fact]
+    public void A_collar_from_the_Mac_is_not_lost()
+    {
+        var plain = CatFile.Plain(CoatTemplates.FirstPick);
+        Assert.DoesNotContain("collar", System.Text.Encoding.UTF8.GetString(plain));   // a cat without one has the same file as ever
+        byte[] With(string extra) => System.Text.Encoding.UTF8.GetBytes("{" + extra + System.Text.Encoding.UTF8.GetString(plain)[1..]);
+
+        var cat = CatFile.Read(With("\"collar\":\"#E2574C\",\"bell\":true,\"bellColor\":\"#8FB8EE\","), "x");
+        Assert.Equal(("#E2574C", true, "#8FB8EE"), (cat.Collar, cat.Bell, cat.BellColor));
+        var again = CatFile.Read(CatFile.Write(cat with { Name = "another name" }), "x");
+        Assert.Equal(("#E2574C", true, "#8FB8EE"), (again.Collar, again.Bell, again.BellColor));
+        Assert.False(CatFile.Plain(cat).AsSpan().SequenceEqual(plain));   // a cat with a collar is another cat
+
+        // It cannot be drawn yet, so a wrong colour is no reason to refuse the cat.
+        Assert.Null(CatFile.Read(With("\"collar\":\"red\","), "x").Collar);
+        Assert.Null(CatFile.Read(With("\"bellColor\":\"gold\","), "x").BellColor);
+        Assert.Null(CatFile.Read(plain, "x").Collar);
+        // The Mac refuses a whole file with a colour like this, so it is never written either.
+        Assert.True(CatFile.Plain(CoatTemplates.FirstPick with { Collar = "red", BellColor = "gold" }).AsSpan().SequenceEqual(CatFile.Plain(CoatTemplates.FirstPick)));
+    }
+
+    [Fact]
+    public void A_collar_survives_in_the_library()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "MeowCursor.Tests", Guid.NewGuid().ToString("N"));
+        try
+        {
+            var library = new CatLibrary(folder, "first", _ => { });
+            var id = library.Bring(CoatTemplates.FirstPick with { Name = "with a collar", Collar = "#E2574C", Bell = true }).Id;
+            library.Rename(id, "renamed");
+            var cat = new CatLibrary(folder, "first", _ => { }).Find(id)!;
+            Assert.Equal(("renamed", "#E2574C", true), (cat.Name, cat.Collar, cat.Bell));
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
 }

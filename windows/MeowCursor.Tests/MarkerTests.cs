@@ -1,3 +1,4 @@
+using MeowCursor.Core.Settings;
 using MeowCursor.Desktop;
 
 namespace MeowCursor.Tests;
@@ -26,6 +27,15 @@ public class MarkerRulesTests
     [InlineData(nameof(CursorKind.Shape), nameof(MarkerStyle.CursorCopy))]  // the beam still shows where the text is selected
     public void The_ring_goes_while_something_is_pushed(string kind, string marker) =>
         Assert.Equal(marker, MarkerRules.For(Enum.Parse<CursorKind>(kind), systemCursorHidden: true, isPushing: true).ToString());
+
+    [Fact]
+    public void The_dot_stands_in_for_the_arrow_until_Windows_shows_it()
+    {
+        Assert.Equal(MarkerChoice.Laser, MarkerRules.Shown(MarkerChoice.Arrow, systemCursorHidden: true));
+        Assert.Equal(MarkerChoice.Arrow, MarkerRules.Shown(MarkerChoice.Arrow, systemCursorHidden: false));
+        foreach (var other in (MarkerChoice[])[MarkerChoice.Laser, MarkerChoice.Paw, MarkerChoice.None])
+            Assert.Equal(other, MarkerRules.Shown(other, systemCursorHidden: true));
+    }
 
     [Fact]
     public void A_visible_system_cursor_gets_no_dot_on_top_while_pushing() =>

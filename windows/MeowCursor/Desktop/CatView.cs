@@ -190,9 +190,11 @@ internal sealed class CatView : IDisposable
     public void DrawMarker(in CatFrame frame, CatLook look, Layout layout, PixelPoint pointer, CurrentCursor cursor, bool systemCursorHidden, bool isPushing, double now)
     {
         if (screen is not { } s) return;
-        var style = MarkerRules.For(cursor.Kind, systemCursorHidden, isPushing);
+        // With the arrow, Windows shows everything that depends on the place. Only the ripple and the ball are left.
+        var choice = MarkerRules.Shown(look.Marker, systemCursorHidden);
+        var style = choice == MarkerChoice.Arrow ? MarkerStyle.Dot : MarkerRules.For(cursor.Kind, systemCursorHidden, isPushing);
         var rippling = frame.ClickAge is >= 0 and < MarkerArt.RippleSeconds;
-        var key = new MarkerKey(style, look.Marker, style == MarkerStyle.CursorCopy ? cursor.Handle : 0, frame.Yarn ? ColourOf(look.Coat.Yarn) : 0,
+        var key = new MarkerKey(style, choice, style == MarkerStyle.CursorCopy ? cursor.Handle : 0, frame.Yarn ? ColourOf(look.Coat.Yarn) : 0,
             frame.Yarn ? (int)(frame.YarnAngle * 60) : 0, frame.Yarn ? (int)(frame.Yaw * 40) : 0, rippling ? (int)(frame.ClickAge * 240) : -1, layout);
         if (key != drawnMarker)
         {

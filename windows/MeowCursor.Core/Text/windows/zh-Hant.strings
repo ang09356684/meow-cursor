@@ -1,4 +1,4 @@
-/* Windows 版才有的字，和 locales/ 裡提到 Mac 的句子。六個檔案的鍵要一樣 */
+/* Windows 版才有的字，和 locales/ 裡提到 Mac 的句子。七個檔案的鍵要一樣 */
 "welcome.menu" = "之後想再改，點工作列右下角的貓臉。";
 "delete.note" = "設定檔會移到資源回收筒，調過的體型和毛色會清掉。";
 "trigger.load" = "系統忙碌";

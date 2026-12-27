@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using MeowCursor.Core.Motion;
 using MeowCursor.Core.Panel;
 using MeowCursor.Core.Settings;
@@ -11,7 +12,8 @@ namespace MeowCursor.Panel.Pages;
 /// <summary>Try the motions, and set the size of the cat, the marker, effects and rest.</summary>
 internal static class ActionsPage
 {
-    private const double LeftColumn = 240;   // three markers beside each other
+    private const double LeftColumn = 240, MarkerWidth = 56;   // four markers beside each other, with the yarn around the picked one
+    private const double ArrowSize = 1.05;
 
     public static UIElement Build(Ui ui)
     {
@@ -67,7 +69,9 @@ internal static class ActionsPage
         var right = Ui.Column(Switch(ui, "rest", () => ui.Context.Settings.Rest, on => ui.Context.Change(s => s with { Rest = on })));
         // An older Windows cannot do it, and a switch that does nothing would be worse than none.
         if (OverlayWindow.CanHideFromCapture)
-            right.Children.Add(Switch(ui, "capture", () => ui.Context.Settings.HidesFromCapture, on => ui.Context.Change(s => s with { HidesFromCapture = on })));
+            right.Children.Add(Switch(ui, "capture", () => ui.Context.Settings.HidesFromCapture, on => ui.Context.Change(s => s with { HidesFromCapture = on }),
+                // Windows draws the arrow itself, so others still see that one.
+                () => ui.Context.Settings.Marker == MarkerChoice.Arrow ? "capture.note.arrow" : "capture.note"));
         right.Children.Add(Switch(ui, "startup", () => ui.Context.StartsWithWindows, on => ui.Context.StartsWithWindows = on));
         right.Margin = new Thickness(16, 0, 0, 0);
         DockPanel.SetDock(left, Dock.Left);
@@ -77,19 +81,43 @@ internal static class ActionsPage
     private static UIElement Marker(Ui ui, MarkerChoice choice)
     {
         var title = ui[$"marker.{choice.ToString().ToLowerInvariant()}"];
-        // "None" is an empty dashed circle; the others are drawn exactly as on the desktop.
-        FrameworkElement icon = choice == MarkerChoice.None
-            ? ui.Drawn((d, size, theme) => d.DrawEllipse(null, Paint.Seam(theme.Soft, 2, 4, 5), new Point(size.Width / 2, size.Height / 2), 12, 12))
-            : new Image { Source = ui.Context.Art.Marker(choice) };
-        (icon.Width, icon.Height) = (60, 40);
-        var content = Ui.Column(icon, Ui.Fit(ui.Note(title, t => t.Ink), 72));
-        (content.Width, content.Height, content.Margin) = (76, 64, new Thickness(0, 4, 0, 4));
+        // "None" is an empty dashed circle. The dot and the paw are drawn exactly as on the desktop.
+        FrameworkElement icon = choice switch
+        {
+            MarkerChoice.None => ui.Drawn((d, size, theme) => d.DrawEllipse(null, Paint.Seam(theme.Soft, 2, 4, 5), new Point(size.Width / 2, size.Height / 2), 12, 12)),
+            MarkerChoice.Arrow => ui.Drawn((d, size, _) => Arrow(d, new Point(size.Width / 2 - 6, size.Height / 2 - 10))),
+            _ => new Image { Source = ui.Context.Art.Marker(choice), Stretch = Stretch.None },
+        };
+        (icon.Width, icon.Height) = (MarkerWidth, 40);
+        var content = Ui.Column(icon, Ui.Fit(ui.Note(title, t => t.Ink), MarkerWidth));
+        (content.Width, content.Height, content.Margin) = (MarkerWidth, 64, new Thickness(0, 4, 0, 4));
         return ui.Pick(ui.Context.Texts.Format("marker.named", title), content, () => ui.Context.Change(s => s with { Marker = choice }), () => ui.Context.Settings.Marker == choice, new Thickness(2));
     }
 
-    private static UIElement Switch(Ui ui, string key, Func<bool> read, Action<bool> write)
+    /// <summary>The usual arrow of Windows, whatever cursors the user has.</summary>
+    /// <param name="d">Where to draw.</param>
+    /// <param name="tip">The place it points at.</param>
+    private static void Arrow(DrawingContext d, Point tip)
     {
-        var note = ui.Note(ui[$"{key}.note"]);
+        Point At(double x, double y) => new(tip.X + x * ArrowSize, tip.Y + y * ArrowSize);
+        var shape = new StreamGeometry();
+        using (var pen = shape.Open())
+        {
+            pen.BeginFigure(tip, isFilled: true, isClosed: true);
+            pen.PolyLineTo([At(0, 17), At(3.9, 13.4), At(6.6, 19.6), At(9.3, 18.4), At(6.7, 12.4), At(12, 12.2)], isStroked: true, isSmoothJoin: true);
+        }
+        shape.Freeze();
+        d.DrawGeometry(Brushes.White, new Pen(Brushes.Black, 1.4) { LineJoin = PenLineJoin.Round }, shape);
+    }
+
+    /// <param name="ui">The page.</param>
+    /// <param name="key">The words, and with ".note" the line below.</param>
+    /// <param name="read">Whether it is on.</param>
+    /// <param name="write">The user used it.</param>
+    /// <param name="noteKey">When the line below depends on something else.</param>
+    private static UIElement Switch(Ui ui, string key, Func<bool> read, Action<bool> write, Func<string>? noteKey = null)
+    {
+        var note = ui.Add(ui.Note(""), n => n.Text = ui[noteKey?.Invoke() ?? $"{key}.note"]);
         note.TextWrapping = TextWrapping.Wrap;
         return ui.Add(new YarnToggle(ui[key], Ui.Column(ui.Label(ui[key]), note), write), t => t.Update(read(), ui.Context.Theme));
     }

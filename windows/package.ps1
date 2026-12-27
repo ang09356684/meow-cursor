@@ -47,7 +47,7 @@ function Copy-Runtime {
     }
     # Error messages of .NET in languages the program does not have.
     Get-ChildItem "$folder\runtime\shared\*\*" -Directory | Get-ChildItem -Directory |
-        Where-Object { $_.Name -notin 'es', 'ja', 'ko', 'zh-Hant' -and (Get-ChildItem $_.FullName -Filter *.resources.dll) } | Remove-Item -Recurse -Force
+        Where-Object { $_.Name -notin 'es', 'ja', 'ko', 'zh-Hans', 'zh-Hant' -and (Get-ChildItem $_.FullName -Filter *.resources.dll) } | Remove-Item -Recurse -Force
     foreach ($name in 'LICENSE.txt', 'ThirdPartyNotices.txt') { Copy-Item "$($newest.Root)\$name" "$folder\licenses\dotnet-$name" }
     return $newest.Version
 }

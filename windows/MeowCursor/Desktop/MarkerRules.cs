@@ -1,3 +1,5 @@
+using MeowCursor.Core.Settings;
+
 namespace MeowCursor.Desktop;
 
 internal enum CursorKind
@@ -18,6 +20,13 @@ internal enum MarkerStyle { Nothing, Dot, HandDot, CursorCopy }
 /// <summary>The same choice as docs/08_desktop.md: a cursor with a meaning is shown as it is, without the red dot.</summary>
 internal static class MarkerRules
 {
+    /// <summary>
+    /// What is really drawn. The arrow comes from Windows, and until that is back the dot takes its place, so that there is
+    /// always something at the pointer.
+    /// </summary>
+    public static MarkerChoice Shown(MarkerChoice wanted, bool systemCursorHidden) =>
+        wanted == MarkerChoice.Arrow && systemCursorHidden ? MarkerChoice.Laser : wanted;
+
     /// <param name="kind">What the program below the pointer shows.</param>
     /// <param name="systemCursorHidden">Otherwise Windows draws that itself.</param>
     /// <param name="isPushing">A slider or a time line is being moved. The ring only says that something can be clicked, and it would hide

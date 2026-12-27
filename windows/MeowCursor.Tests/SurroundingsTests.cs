@@ -72,6 +72,8 @@ public sealed class SurroundingsTests
         { "only a part", false, "player", false, false, 100, 100, 900, 700 },
         { "the desktop", false, "Progman", false, false, 0, 0, 2560, 1440 },
         { "the desktop with pictures", false, "WorkerW", false, false, 0, 0, 2560, 1440 },
+        { "choosing a window with Alt+Tab", false, "XamlExplorerHostIslandWindow", false, false, 0, 0, 2560, 1440 },
+        { "the same in Windows 10", false, "MultitaskingViewFrame", false, false, 0, 0, 2560, 1440 },
         { "on the monitor beside it", false, "player", false, false, 2560, 0, 5120, 1440 },
     };
 
@@ -86,8 +88,9 @@ public sealed class SurroundingsTests
     [Fact]
     public void The_screen_stays_on_while_a_program_asks_for_it()
     {
-        using var video = new PretendVideo();
-        Assert.True(SystemProbe.IsScreenKeptOn());
+        var before = SystemProbe.IsScreenKeptOn();   // whoever runs the tests may be watching something
+        using (new PretendVideo()) Assert.True(SystemProbe.IsScreenKeptOn());
+        Assert.Equal(before, SystemProbe.IsScreenKeptOn());   // a paused video no longer asks for it
     }
 
     [Fact]
@@ -100,6 +103,14 @@ public sealed class SurroundingsTests
         Assert.True(window.IsHiddenFromCapture);
         Assert.True(window.HideFromCapture(false));
         Assert.False(window.IsHiddenFromCapture);
+    }
+
+    [Fact]
+    public void Only_the_arrow_leaves_the_system_cursor_where_it_is()
+    {
+        var look = new CatLook { Coat = Golden.GoldenCoats.Load("calico") };
+        foreach (var choice in Enum.GetValues<MarkerChoice>())
+            Assert.Equal(choice != MarkerChoice.Arrow, (look with { Marker = choice }).HidesSystemCursor);
     }
 
     [Fact]

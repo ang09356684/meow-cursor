@@ -43,6 +43,8 @@ public static class CatFile
             Colors = new SortedDictionary<string, string>(coat.Colors.ToDictionary(), StringComparer.Ordinal),
             Shapes = coat.Shapes.Select(s => s with { Note = null }).ToList(),
             Hidden = coat.Hidden is { Count: > 0 } hidden ? hidden : null,
+            Collar = HexOrNothing(coat.Collar),
+            BellColor = HexOrNothing(coat.BellColor),
         };
         var node = JsonSerializer.SerializeToNode(looks, CoatFile.Options)!.AsObject();
         node["format"] = Version;
@@ -88,6 +90,8 @@ public static class CatFile
             {
                 Name = CatNames.Clean(coat.Name, CatNames.Clean(fileName, "?")),
                 Shapes = coat.Shapes.Select(s => s with { Note = null }).ToList(),
+                Collar = HexOrNothing(coat.Collar),
+                BellColor = HexOrNothing(coat.BellColor),
                 // Only what can really be switched. A list of a million names would slow down every picture of this cat.
                 Hidden = coat.Hidden is null ? null : coat.Groups().Intersect(coat.Hidden).ToList(),
             };
@@ -97,6 +101,9 @@ public static class CatFile
             throw new CatFileException(CatFileProblem.NotACat, e);
         }
     }
+
+    /// <summary>For colours a cat can do without.</summary>
+    private static string? HexOrNothing(string? color) => color is not null && CoatParts.IsHex(color) ? color : null;
 
     private sealed record Head
     {

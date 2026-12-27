@@ -41,9 +41,11 @@ public sealed class ArtSheetTests : IDisposable
         cells.Add(Cell(4, () => art.Draw(yarn, MarkerChoice.Laser, false, 0xF08DB3, Scale)));
         cells.Add(Cell(4, () => art.Draw(yarn with { YarnAngle = 2.6f, Yaw = 2.9f }, MarkerChoice.None, false, 0x8CC8EE, Scale)));
         Save("markers", cells);
-        Assert.All(cells.Where((_, i) => i is not (6 or 7)), c => Assert.True(Drawn(c) > 200));
-        Assert.Equal(0, Drawn(cells[6]));   // "none" shows nothing …
-        Assert.True(Drawn(cells[8]) > 200);  // … except over something that can be clicked
+        // Laser, paw, arrow and none: still, just clicked, and over something that can be clicked. Then the balls of yarn.
+        Assert.All(cells.Where((_, i) => i is not (6 or 8 or 9 or 10)), c => Assert.True(Drawn(c) > 200));
+        Assert.Equal((0, 0), (Drawn(cells[6]), Drawn(cells[8])));   // Windows draws the arrow and the hand itself; only the click gets a ripple
+        Assert.Equal(0, Drawn(cells[9]));    // "none" shows nothing …
+        Assert.True(Drawn(cells[11]) > 200);  // … except over something that can be clicked
     }
 
     [Fact]
@@ -60,6 +62,18 @@ public sealed class ArtSheetTests : IDisposable
             foreach (var t in times) cells.Add(WithCat(renderer, art, new Effect(kind, t), Language.Chinese));
         Save("effects", cells);
         foreach (var cell in cells) Assert.Equal(0, Edge(cell));
+    }
+
+    [Fact]
+    public void The_exclamation_mark_stands_beside_the_word()
+    {
+        foreach (var language in Languages.All.Where(l => new Texts(l)["meow"].EndsWith('！')))
+        {
+            var outlines = MeowText.For(language);
+            var word = outlines.SkipLast(2).Max(o => o.Max(p => p.X));   // the mark is a stroke and a dot
+            var gap = outlines.TakeLast(2).Min(o => o.Min(p => p.X)) - word;
+            Assert.True(gap is > 0.1f and < 0.5f, $"{language}: {gap:0.00} of the height");
+        }
     }
 
     [Fact]
@@ -104,7 +118,7 @@ public sealed class ArtSheetTests : IDisposable
 
     private static void Save(string name, List<PixelPicture> cells)
     {
-        var rows = cells.Select(OnGrey).Chunk(cells.Count == 11 ? 11 : 6).Select(r => PixelPicture.Row(r)).ToList();
+        var rows = cells.Select(OnGrey).Chunk(cells.Count % 6 == 0 ? 6 : cells.Count).Select(r => PixelPicture.Row(r)).ToList();
         PixelPicture.Column(rows).Save(Path.Combine(Folder, $"{name}.png"));
     }
 

@@ -12,6 +12,9 @@ internal sealed record CatLook
     public required Coat Coat { get; init; }
     public float Scale { get; init; } = (float)UserSettings.DefaultScale;
     public MarkerChoice Marker { get; init; } = MarkerChoice.Laser;
+
+    /// <summary>False when the user wants to keep the arrow.</summary>
+    public bool HidesSystemCursor => Marker != MarkerChoice.Arrow;
     public bool Effects { get; init; } = true;
     public bool Rest { get; init; } = true;
 

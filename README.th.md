@@ -95,12 +95,12 @@
 
 <table>
 <tr>
-<td align="center"><img src="docs/images/readme/panel/th-actions.jpg" width="410" alt="ลองท่าทาง"><br><b>ลองท่าทาง</b><br>คลิกเพื่อดูแต่ละท่า ปรับขนาด และเปิดหรือปิดเอฟเฟกต์</td>
-<td align="center"><img src="docs/images/readme/panel/th-shape.jpg" width="410" alt="รูปร่าง"><br><b>รูปร่าง</b><br>รูปร่างสำเร็จ 4 แบบ และการตั้งค่าให้เป็นแบบของคุณ 11 อย่าง</td>
+<td align="center" width="50%"><img src="docs/images/readme/panel/th-actions.jpg" width="410" alt="ลองท่าทาง"><br><b>ลองท่าทาง</b><br>คลิกเพื่อดูแต่ละท่า ปรับขนาด และเปิดหรือปิดเอฟเฟกต์</td>
+<td align="center" width="50%"><img src="docs/images/readme/panel/th-shape.jpg" width="410" alt="รูปร่าง"><br><b>รูปร่าง</b><br>รูปร่างสำเร็จ 4 แบบ และการตั้งค่าให้เป็นแบบของคุณ 11 อย่าง</td>
 </tr>
 <tr>
-<td align="center"><img src="docs/images/readme/panel/th-coat.jpg" width="410" alt="สีขน"><br><b>สีขน</b><br>เปลี่ยนสี วาดลาย ส่งออกเป็นไฟล์</td>
-<td align="center"><img src="docs/images/readme/panel/th-new.jpg" width="410" alt="เพิ่มแมว"><br><b>เพิ่มแมว</b><br>เลือกสีขนและตั้งชื่อ หรือนำเข้าแมวที่คนอื่นส่งมา</td>
+<td align="center" width="50%"><img src="docs/images/readme/panel/th-coat.jpg" width="410" alt="สีขน"><br><b>สีขน</b><br>เปลี่ยนสี วาดลาย ส่งออกเป็นไฟล์</td>
+<td align="center" width="50%"><img src="docs/images/readme/panel/th-new.jpg" width="410" alt="เพิ่มแมว"><br><b>เพิ่มแมว</b><br>เลือกสีขนและตั้งชื่อ หรือนำเข้าแมวที่คนอื่นส่งมา</td>
 </tr>
 </table>
 

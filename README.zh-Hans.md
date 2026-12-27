@@ -95,12 +95,12 @@
 
 <table>
 <tr>
-<td align="center"><img src="docs/images/readme/panel/zh-Hans-actions.jpg" width="410" alt="试试动作"><br><b>试试动作</b><br>点一下就能看每个动作，也可以调整大小、开关特效</td>
-<td align="center"><img src="docs/images/readme/panel/zh-Hans-shape.jpg" width="410" alt="调整体型"><br><b>调整体型</b><br>4 种现成体型，加上 11 种个性化设置</td>
+<td align="center" width="50%"><img src="docs/images/readme/panel/zh-Hans-actions.jpg" width="410" alt="试试动作"><br><b>试试动作</b><br>点一下就能看每个动作，也可以调整大小、开关特效</td>
+<td align="center" width="50%"><img src="docs/images/readme/panel/zh-Hans-shape.jpg" width="410" alt="调整体型"><br><b>调整体型</b><br>4 种现成体型，加上 11 种个性化设置</td>
 </tr>
 <tr>
-<td align="center"><img src="docs/images/readme/panel/zh-Hans-coat.jpg" width="410" alt="调整毛色"><br><b>调整毛色</b><br>改颜色、画花纹、导出成文件</td>
-<td align="center"><img src="docs/images/readme/panel/zh-Hans-new.jpg" width="410" alt="添加猫咪"><br><b>添加猫咪</b><br>选毛色、取名字，或导入别人给的猫</td>
+<td align="center" width="50%"><img src="docs/images/readme/panel/zh-Hans-coat.jpg" width="410" alt="调整毛色"><br><b>调整毛色</b><br>改颜色、画花纹、导出成文件</td>
+<td align="center" width="50%"><img src="docs/images/readme/panel/zh-Hans-new.jpg" width="410" alt="添加猫咪"><br><b>添加猫咪</b><br>选毛色、取名字，或导入别人给的猫</td>
 </tr>
 </table>
 

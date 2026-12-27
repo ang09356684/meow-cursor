@@ -95,12 +95,12 @@
 
 <table>
 <tr>
-<td align="center"><img src="docs/images/readme/panel/zh-Hant-actions.jpg" width="410" alt="試試動作"><br><b>試試動作</b><br>點一下就能看每個動作，也可以調整大小、開關特效</td>
-<td align="center"><img src="docs/images/readme/panel/zh-Hant-shape.jpg" width="410" alt="調整體型"><br><b>調整體型</b><br>4 種現成體型，加上 11 種個人化設定</td>
+<td align="center" width="50%"><img src="docs/images/readme/panel/zh-Hant-actions.jpg" width="410" alt="試試動作"><br><b>試試動作</b><br>點一下就能看每個動作，也可以調整大小、開關特效</td>
+<td align="center" width="50%"><img src="docs/images/readme/panel/zh-Hant-shape.jpg" width="410" alt="調整體型"><br><b>調整體型</b><br>4 種現成體型，加上 11 種個人化設定</td>
 </tr>
 <tr>
-<td align="center"><img src="docs/images/readme/panel/zh-Hant-coat.jpg" width="410" alt="調整毛色"><br><b>調整毛色</b><br>改顏色、畫花紋、匯出成檔案</td>
-<td align="center"><img src="docs/images/readme/panel/zh-Hant-new.jpg" width="410" alt="新增貓咪"><br><b>新增貓咪</b><br>選毛色、取名字，或匯入別人給的貓</td>
+<td align="center" width="50%"><img src="docs/images/readme/panel/zh-Hant-coat.jpg" width="410" alt="調整毛色"><br><b>調整毛色</b><br>改顏色、畫花紋、匯出成檔案</td>
+<td align="center" width="50%"><img src="docs/images/readme/panel/zh-Hant-new.jpg" width="410" alt="新增貓咪"><br><b>新增貓咪</b><br>選毛色、取名字，或匯入別人給的貓</td>
 </tr>
 </table>
 

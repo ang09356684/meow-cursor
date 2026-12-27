@@ -95,12 +95,12 @@ Abre el panel de control desde la cara del gato. En un Mac está en la barra de 
 
 <table>
 <tr>
-<td align="center"><img src="docs/images/readme/panel/es-actions.jpg" width="410" alt="Gestos"><br><b>Gestos</b><br>Haz clic para ver cada gesto, cambia el tamaño y activa o quita los efectos</td>
-<td align="center"><img src="docs/images/readme/panel/es-shape.jpg" width="410" alt="Cuerpo"><br><b>Cuerpo</b><br>4 cuerpos ya preparados y 11 ajustes para personalizarlo</td>
+<td align="center" width="50%"><img src="docs/images/readme/panel/es-actions.jpg" width="410" alt="Gestos"><br><b>Gestos</b><br>Haz clic para ver cada gesto, cambia el tamaño y activa o quita los efectos</td>
+<td align="center" width="50%"><img src="docs/images/readme/panel/es-shape.jpg" width="410" alt="Cuerpo"><br><b>Cuerpo</b><br>4 cuerpos ya preparados y 11 ajustes para personalizarlo</td>
 </tr>
 <tr>
-<td align="center"><img src="docs/images/readme/panel/es-coat.jpg" width="410" alt="Pelaje"><br><b>Pelaje</b><br>Cambia colores, pinta manchas y exporta a un archivo</td>
-<td align="center"><img src="docs/images/readme/panel/es-new.jpg" width="410" alt="Añadir un gato"><br><b>Añadir un gato</b><br>Elige un pelaje y un nombre, o importa el gato de otra persona</td>
+<td align="center" width="50%"><img src="docs/images/readme/panel/es-coat.jpg" width="410" alt="Pelaje"><br><b>Pelaje</b><br>Cambia colores, pinta manchas y exporta a un archivo</td>
+<td align="center" width="50%"><img src="docs/images/readme/panel/es-new.jpg" width="410" alt="Añadir un gato"><br><b>Añadir un gato</b><br>Elige un pelaje y un nombre, o importa el gato de otra persona</td>
 </tr>
 </table>
 

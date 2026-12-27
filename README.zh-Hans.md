@@ -6,9 +6,9 @@
 
 你移动鼠标，猫就跟着跑；你点一下，它就伸手拍一下。原来的箭头会变成红色激光点，激光点在哪里，就会点到哪里。
 
-**[下载 Mac 版](https://github.com/ang09356684/meow-cursor/releases/download/v0.3/Meow-Cursor-0.3.zip)** · 需要 macOS 14 以上、Apple 芯片 · [安装步骤](#安装-mac-版)
+**[下载 Mac 版](https://github.com/ang09356684/meow-cursor/releases/download/v0.4/Meow-Cursor-0.4.zip)** · 需要 macOS 14 以上、Apple 芯片 · [安装步骤](#安装-mac-版)
 
-**[下载 Windows 版](https://github.com/ang09356684/meow-cursor/releases/download/v0.3/Meow-Cursor-0.3-Windows-x64.zip)** · 需要 64 位的 Windows 11 · [安装步骤](#安装-windows-版)
+**[下载 Windows 版](https://github.com/ang09356684/meow-cursor/releases/download/v0.4/Meow-Cursor-0.4-Windows-x64.zip)** · 需要 64 位的 Windows 11 · [安装步骤](#安装-windows-版)
 
 ![三花猫在桌面上走路、按按钮、推毛线球、被晃晕](docs/images/readme/hero.gif)
 

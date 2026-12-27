@@ -6,9 +6,9 @@ Convierte el puntero del ratón en un gato, en Mac y Windows.
 
 Mueve el ratón y el gato corre detrás. Haz clic y da un toque con la pata. En lugar de la flecha verás un punto láser rojo: donde está el punto, ahí haces clic.
 
-**[Descargar para Mac](https://github.com/ang09356684/meow-cursor/releases/download/v0.3/Meow-Cursor-0.3.zip)** · macOS 14 o posterior, chip de Apple · [Cómo instalarlo](#instalación-en-mac)
+**[Descargar para Mac](https://github.com/ang09356684/meow-cursor/releases/download/v0.4/Meow-Cursor-0.4.zip)** · macOS 14 o posterior, chip de Apple · [Cómo instalarlo](#instalación-en-mac)
 
-**[Descargar para Windows](https://github.com/ang09356684/meow-cursor/releases/download/v0.3/Meow-Cursor-0.3-Windows-x64.zip)** · Windows 11 de 64 bits · [Cómo instalarlo](#instalación-en-windows)
+**[Descargar para Windows](https://github.com/ang09356684/meow-cursor/releases/download/v0.4/Meow-Cursor-0.4-Windows-x64.zip)** · Windows 11 de 64 bits · [Cómo instalarlo](#instalación-en-windows)
 
 ![Un gato calicó camina por el escritorio, pulsa un botón, hace rodar un ovillo y se marea](docs/images/readme/hero.gif)
 

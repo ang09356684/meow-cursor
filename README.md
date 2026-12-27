@@ -6,9 +6,9 @@ Turns your mouse pointer into a cat, on Mac and Windows.
 
 Move the mouse and the cat runs after it. Click, and it reaches out and taps with a paw. A red laser dot replaces the arrow, and wherever the dot is, that is where you click.
 
-**[Download for Mac](https://github.com/ang09356684/meow-cursor/releases/download/v0.3/Meow-Cursor-0.3.zip)** · macOS 14 or later, Apple silicon · [How to install](#install-on-mac)
+**[Download for Mac](https://github.com/ang09356684/meow-cursor/releases/download/v0.4/Meow-Cursor-0.4.zip)** · macOS 14 or later, Apple silicon · [How to install](#install-on-mac)
 
-**[Download for Windows](https://github.com/ang09356684/meow-cursor/releases/download/v0.3/Meow-Cursor-0.3-Windows-x64.zip)** · 64-bit Windows 11 · [How to install](#install-on-windows)
+**[Download for Windows](https://github.com/ang09356684/meow-cursor/releases/download/v0.4/Meow-Cursor-0.4-Windows-x64.zip)** · 64-bit Windows 11 · [How to install](#install-on-windows)
 
 ![A calico walks across the desktop, presses a button, pushes yarn and gets dizzy](docs/images/readme/hero.gif)
 

@@ -92,7 +92,7 @@
 <table>
 <tr>
 <td align="center"><img src="docs/images/readme/panel/th-actions.jpg" width="410" alt="ลองท่าทาง"><br><b>ลองท่าทาง</b><br>คลิกเพื่อดูแต่ละท่า ปรับขนาด และเปิดหรือปิดเอฟเฟกต์</td>
-<td align="center"><img src="docs/images/readme/panel/th-shape.jpg" width="410" alt="รูปร่าง"><br><b>รูปร่าง</b><br>รูปร่างสำเร็จ 4 แบบ และแถบเลื่อน 11 แถบ</td>
+<td align="center"><img src="docs/images/readme/panel/th-shape.jpg" width="410" alt="รูปร่าง"><br><b>รูปร่าง</b><br>รูปร่างสำเร็จ 4 แบบ และการตั้งค่าให้เป็นแบบของคุณ 11 อย่าง</td>
 </tr>
 <tr>
 <td align="center"><img src="docs/images/readme/panel/th-coat.jpg" width="410" alt="สีขน"><br><b>สีขน</b><br>เปลี่ยนสี วาดลาย ส่งออกเป็นไฟล์</td>

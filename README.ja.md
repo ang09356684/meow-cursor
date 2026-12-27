@@ -92,7 +92,7 @@
 <table>
 <tr>
 <td align="center"><img src="docs/images/readme/panel/ja-actions.jpg" width="410" alt="うごき"><br><b>うごき</b><br>クリックして動きを確認。大きさの変更、効果のオン・オフも</td>
-<td align="center"><img src="docs/images/readme/panel/ja-shape.jpg" width="410" alt="体型"><br><b>体型</b><br>用意された体型 4 種類とスライダー 11 本</td>
+<td align="center"><img src="docs/images/readme/panel/ja-shape.jpg" width="410" alt="体型"><br><b>体型</b><br>用意された体型 4 種類と、自分好みにできる設定 11 種類</td>
 </tr>
 <tr>
 <td align="center"><img src="docs/images/readme/panel/ja-coat.jpg" width="410" alt="毛色"><br><b>毛色</b><br>色の変更、模様を描く、ファイルへの書き出し</td>

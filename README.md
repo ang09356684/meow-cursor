@@ -92,7 +92,7 @@ Open the control panel from the cat face. On a Mac it is in the menu bar; on Win
 <table>
 <tr>
 <td align="center"><img src="docs/images/readme/panel/en-actions.jpg" width="410" alt="Try moves"><br><b>Try moves</b><br>Click any move to see it, change the size, and turn effects on or off</td>
-<td align="center"><img src="docs/images/readme/panel/en-shape.jpg" width="410" alt="Shape"><br><b>Shape</b><br>4 ready-made shapes and 11 sliders</td>
+<td align="center"><img src="docs/images/readme/panel/en-shape.jpg" width="410" alt="Shape"><br><b>Shape</b><br>4 ready-made shapes, plus 11 settings to make it your own</td>
 </tr>
 <tr>
 <td align="center"><img src="docs/images/readme/panel/en-coat.jpg" width="410" alt="Coat"><br><b>Coat</b><br>Change colors, paint markings, export to a file</td>

@@ -38,6 +38,8 @@ private final class Fingers: NSEvent {
     settle(); ok(st.look == .whole && st.span == whole.0 && st.center == whole.1 && !b.has("全身"), "一開始是整隻，跟以前一樣大"); b.straight("動作頁有放大按鈕")
     pinch(0.6); settle(); ok(st.span == whole.0 && st.center == whole.1, "再縮也不會比整隻小")
 
+    view.mouseDown(with: fingers { _ in }); view.mouseDragged(with: fingers { $0.dy = 40 }); view.mouseUp(with: fingers { _ in }); settle(); ok(st.look == .whole && st.center == whole.1, "整隻的時候上下拖不會動")
+
     // 兩指張開：指著的地方不動
     let f = V2(0.06, 0.10), at = under(f); pinch(1.6, f); pinch(1.5, f)
     ok(abs(whole.0 / st.span - 2.4) < 0.01 && close(under(f), at), "兩指張開放大到 2.4 倍，指著的地方不動 \(under(f) - at)")
@@ -60,6 +62,10 @@ private final class Fingers: NSEvent {
     // 移動：不會跑到貓的外面
     pinch(4); let mid = st.center; view.scrollWheel(with: fingers { $0.dx = -40; $0.dy = 25 }); let u = Float(view.bounds.width) / st.span
     ok(close(st.center, mid + V2(40, 25) / u), "放大後兩指滑是移動"); let here = st.center; view.rightMouseDragged(with: fingers { $0.dx = 30 }); ok(close(st.center, here - V2(30, 0) / u), "按住右鍵拖也是移動")
+    // 按住左鍵拖：上下是移動，左右是轉動，一開始往哪邊就到放開為止
+    func drag(_ steps: [(CGFloat, CGFloat)]) -> (V2, Float) { let c = st.center, y = st.yaw; view.mouseDown(with: fingers { _ in }); for (x, y) in steps { view.mouseDragged(with: fingers { $0.dx = x; $0.dy = y }) }; view.mouseUp(with: fingers { _ in }); return (st.center - c, st.yaw - y) }
+    let up = drag([(1, 2), (0, 2), (3, 20), (-2, 6)]); ok(close(up.0, V2(0, 30) / u) && up.1 == 0, "放大後按住左鍵上下拖是移動，貓不會轉 \(up)")
+    let side = drag([(2, 1), (3, 0), (20, 9)]); ok(abs(side.1 - 25 * 0.012) < 0.001, "左右拖還是轉動，手歪一點也不會移動 \(side)"); st.settle(); settle()
     for (x, y) in [(9999, 0), (-9999, 0), (0, 9999), (0, -9999)] as [(CGFloat, CGFloat)] {
         view.scrollWheel(with: fingers { $0.dx = x; $0.dy = y }); let d = abs(st.center - whole.1) + V2(st.span, st.span) / 2
         ok(max(d.x, d.y - PanelLens.trim * st.span / Framing.side) <= whole.0 / 2 + 0.001, "一直往旁邊滑，停在畫面的邊緣")

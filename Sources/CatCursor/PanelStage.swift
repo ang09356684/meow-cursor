@@ -437,10 +437,15 @@ final class CatStageView: NSView {
     /// 沒有觸控板時，按住右鍵拖就是移動
     override func rightMouseDown(with e: NSEvent) {}
     override func rightMouseDragged(with e: NSEvent) { if !canvas.busy { pan(Float(e.deltaX), Float(e.deltaY)); canvas.follow(e) } }
-    override func mouseDown(with e: NSEvent) { if !canvas.down(e) { stage.grab(); lastDrag = e.timestamp } }
+    /// 放大時，左右拖是轉動、上下拖是移動。看一開始往哪邊拖，決定了就到放開為止，不然上下拖時貓會跟著歪來歪去。nil 是還沒決定
+    private var climbing: Bool? = false, slid = V2()
+    override func mouseDown(with e: NSEvent) { if !canvas.down(e) { stage.grab(); lastDrag = e.timestamp; slid = V2(); climbing = stage.look == .whole ? false : nil } }
     override func mouseDragged(with e: NSEvent) {
         if canvas.busy { return canvas.drag(e) }
-        stage.drag(Float(e.deltaX) * 0.012, dt: Float(e.timestamp - lastDrag)); lastDrag = e.timestamp
+        var d = V2(Float(e.deltaX), Float(e.deltaY))
+        if climbing == nil { slid += d; guard simd_length(slid) >= 4 else { return }; climbing = abs(slid.y) > abs(slid.x); d = slid }
+        if climbing == true { pan(0, d.y) } else { stage.drag(d.x * 0.012, dt: Float(e.timestamp - lastDrag)) }
+        lastDrag = e.timestamp
     }
     override func mouseUp(with e: NSEvent) {
         if canvas.busy { return canvas.up() }

@@ -6,9 +6,9 @@
 
 마우스를 움직이면 고양이가 따라 달리고, 클릭하면 앞발로 톡 쳐요. 화살표 대신 빨간 레이저 점이 보이고, 그 점이 있는 곳이 클릭돼요.
 
-**[Mac용 다운로드](https://github.com/ang09356684/meow-cursor/releases/download/v0.3/Meow-Cursor-0.3.zip)** · macOS 14 이상, Apple Silicon · [설치 방법](#mac에-설치)
+**[Mac용 다운로드](https://github.com/ang09356684/meow-cursor/releases/download/v0.4/Meow-Cursor-0.4.zip)** · macOS 14 이상, Apple Silicon · [설치 방법](#mac에-설치)
 
-**[Windows용 다운로드](https://github.com/ang09356684/meow-cursor/releases/download/v0.3/Meow-Cursor-0.3-Windows-x64.zip)** · 64비트 Windows 11 · [설치 방법](#windows에-설치)
+**[Windows용 다운로드](https://github.com/ang09356684/meow-cursor/releases/download/v0.4/Meow-Cursor-0.4-Windows-x64.zip)** · 64비트 Windows 11 · [설치 방법](#windows에-설치)
 
 ![삼색 고양이가 바탕화면을 걷고, 버튼을 누르고, 털실을 굴리고, 어지러워하는 모습](docs/images/readme/hero.gif)
 

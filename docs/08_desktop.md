@@ -144,7 +144,7 @@
 - 識別碼 `local.catcursor`，最低 macOS 14.0，只有這台電腦的架構（arm64）。
 - 編譯器會把原始碼路徑（含電腦帳號名稱）寫進執行檔，打包時用 `strip` 拿掉；bundle 裡還找得到家目錄路徑就會失敗。
 - 簽章是 ad-hoc，沒有公證。別人下載後第一次打開預期會被擋，README 寫了怎麼放行，還沒在別台 Mac 試過。要省掉這一步，得加入 Apple Developer Program 做簽章和公證。
-- **發佈新版本**：改 `scripts/build.sh` 的 `VERSION` → 跑檢查和打包 → commit、push → `gh release create v<版本> dist/Meow-Cursor-<版本>.zip`。zip 只放在 GitHub Releases，不進版控。
+- **發佈新版本**：改 `scripts/build.sh` 的 `VERSION` → 跑檢查和打包 → commit、push → `gh release create v<版本> dist/Meow-Cursor-<版本>.zip` → 改六份 README 最上面的下載連結（網址有版本號，直接下載檔案），再 push。Mac 和 Windows 的連結分開，只發一邊就只改那一邊。zip 只放在 GitHub Releases，不進版控。
 - **重新打包不會更新正在跑的那一份**，要從選單列結束再打開。
 
 ## 5. 怎麼檢查

@@ -45,8 +45,12 @@ final class Memo: UserDefaults {
     ok(Set(zh.keys).subtracting(used).isEmpty, "沒有用不到的翻譯 \(Set(zh.keys).subtracting(used).sorted())")
 
     // README：每種語言一份，名稱跟翻譯檔一樣，圖和連結沒有斷
-    let base = URL(fileURLWithPath: "."), files = Language.allCases.map { $0 == .zh ? "README.md" : "README.\($0.rawValue).md" }
+    let base = URL(fileURLWithPath: "."), files = Language.allCases.map { $0 == .en ? "README.md" : "README.\($0.rawValue).md" }
     var shape: [String] = []   // 圖和檔案的順序，每份都要跟第一份一樣
+    // 最上面的下載連結直接給檔案，網址有版本號：發新版時六份都要改
+    func version(_ f: String, _ r: Regex<(Substring, Substring)>) -> String { ((try? String(contentsOf: base.appendingPathComponent(f), encoding: .utf8)) ?? "").firstMatch(of: r).map { String($0.1) } ?? "?" }
+    let mac = version("scripts/build.sh", #/VERSION="([^"]+)"/#), win = version("windows/Directory.Build.props", #/<Version>([^<]+)</#)
+    let zips = ["/releases/download/v\(mac)/Meow-Cursor-\(mac).zip)", "/releases/download/v\(win)/Meow-Cursor-\(win)-Windows-x64.zip)"]
     for (l, f) in zip(Language.allCases, files) {
         let s = (try? String(contentsOf: base.appendingPathComponent(f), encoding: .utf8)) ?? "", t = L10n.tables[l]!, lines = s.components(separatedBy: "\n")
         let names = actions.map { "action.\($0.mode.rawValue)" } + CoatTemplates.all.map { "coat.\($0.id)" } + pages.map { "tab.\($0)" } + ["cat.add", "startup"]
@@ -58,6 +62,7 @@ final class Memo: UserDefaults {
         let plain = links.filter { !$0.hasPrefix("#") && !$0.hasPrefix("README") }.map { $0.replacing("panel/\(l.rawValue)-", with: "panel/") }
         if shape.isEmpty { shape = plain }
         ok(!plain.isEmpty && plain == shape && cut.isEmpty && Set(links).isSuperset(of: files.filter { $0 != f }) && lines[0].contains("**\(l.name)**"), "\(f)：圖和連結都在、順序跟其他份一樣，連得到其他 \(files.count - 1) 種語言 \(cut)")
+        ok(zips.allSatisfy(s.contains), "\(f)：下載連結是現在的版本（Mac \(mac)、Windows \(win)）")
     }
 
     // 跟著系統

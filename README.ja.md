@@ -1,4 +1,4 @@
-[繁體中文](README.md) | [English](README.en.md) | **日本語** | [ไทย](README.th.md) | [한국어](README.ko.md) | [Español](README.es.md)
+[English](README.md) | [繁體中文](README.zh-Hant.md) | **日本語** | [ไทย](README.th.md) | [한국어](README.ko.md) | [Español](README.es.md)
 
 # Meow Cursor
 
@@ -6,9 +6,9 @@
 
 マウスを動かすと、ねこが追いかけて走ります。クリックすると、前足でタッチします。矢印の代わりに赤いレーザーの点が表示され、その点の位置がクリックされます。
 
-**[Mac 版をダウンロード](https://github.com/ang09356684/meow-cursor/releases/latest)** · macOS 14 以降、Apple シリコン · [インストール方法](#mac-版のインストール)
+**[Mac 版をダウンロード](https://github.com/ang09356684/meow-cursor/releases/download/v0.3/Meow-Cursor-0.3.zip)** · macOS 14 以降、Apple シリコン · [インストール方法](#mac-版のインストール)
 
-**[Windows 版をダウンロード](https://github.com/ang09356684/meow-cursor/releases)** · 64 ビットの Windows 11 · [インストール方法](#windows-版のインストール)
+**[Windows 版をダウンロード](https://github.com/ang09356684/meow-cursor/releases/download/v0.3/Meow-Cursor-0.3-Windows-x64.zip)** · 64 ビットの Windows 11 · [インストール方法](#windows-版のインストール)
 
 ![三毛猫がデスクトップを歩き、ボタンを押し、毛糸玉を転がし、目を回す様子](docs/images/readme/hero.gif)
 

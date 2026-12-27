@@ -1,208 +1,210 @@
-**繁體中文** | [English](README.en.md) | [日本語](README.ja.md) | [ไทย](README.th.md) | [한국어](README.ko.md) | [Español](README.es.md)
+**English** | [繁體中文](README.zh-Hant.md) | [日本語](README.ja.md) | [ไทย](README.th.md) | [한국어](README.ko.md) | [Español](README.es.md)
 
 # Meow Cursor
 
-把滑鼠指標換成一隻貓，支援 Mac 和 Windows。
+Turns your mouse pointer into a cat, on Mac and Windows.
 
-你移動滑鼠，貓就跟著跑；你點一下，牠就伸手拍一下。原本的箭頭會變成紅色雷射點，雷射點在哪裡，就會點到哪裡。
+Move the mouse and the cat runs after it. Click, and it reaches out and taps with a paw. A red laser dot replaces the arrow, and wherever the dot is, that is where you click.
 
-**[下載 Mac 版](https://github.com/ang09356684/meow-cursor/releases/latest)** · 需要 macOS 14 以上、Apple 晶片 · [安裝步驟](#安裝-mac-版)
+**[Download for Mac](https://github.com/ang09356684/meow-cursor/releases/download/v0.3/Meow-Cursor-0.3.zip)** · macOS 14 or later, Apple silicon · [How to install](#install-on-mac)
 
-**[下載 Windows 版](https://github.com/ang09356684/meow-cursor/releases)** · 需要 64 位元的 Windows 11 · [安裝步驟](#安裝-windows-版)
+**[Download for Windows](https://github.com/ang09356684/meow-cursor/releases/download/v0.3/Meow-Cursor-0.3-Windows-x64.zip)** · 64-bit Windows 11 · [How to install](#install-on-windows)
 
-![三花貓在桌面上走路、按按鈕、推毛線球、被晃暈](docs/images/readme/hero.gif)
+![A calico walks across the desktop, presses a button, pushes yarn and gets dizzy](docs/images/readme/hero.gif)
 
-- 一共有 14 種動作。點擊、拖曳、捲動、調音量時，貓的反應都不一樣；放著不動，牠會坐下、理毛，最後睡著。
-- 內建 13 種毛色。顏色、花紋、體型都能自訂，左右眼可以不同色，也可以用畫筆畫出自己的花紋。
-- 可以照著照片做出自己家的貓，再存成檔案分享給朋友。
-- 不需要連網路，也不會要求任何系統權限。
-- 支援六種語言：繁體中文、英文、日文、泰文、韓文、西班牙文。預設跟系統相同，也可以自己切換。
+- 14 moves. The cat reacts differently when you click, drag, scroll or change the volume. Leave the mouse alone and it sits down, grooms itself and finally falls asleep.
+- 13 built-in coats. You can change the colors, markings and body shape, give each eye its own color, or paint your own markings with a brush.
+- Make a cat that looks like your own from photos, then save it as a file to share with friends.
+- It needs no internet connection and asks for no system permissions.
+- Supports six languages: English, Traditional Chinese, Japanese, Thai, Korean and Spanish. It uses your system language by default, and you can change it.
 
-## 動作
+## Moves
 
-**點擊和拖曳**
-
-<table>
-<tr>
-<td align="center"><img src="docs/images/readme/actions/pawL.gif" width="150" alt="左手拍"><br><b>左手拍</b><br>左鍵</td>
-<td align="center"><img src="docs/images/readme/actions/pawR.gif" width="150" alt="右手拍"><br><b>右手拍</b><br>右鍵</td>
-<td align="center"><img src="docs/images/readme/actions/both.gif" width="150" alt="張開雙手"><br><b>張開雙手</b><br>中鍵</td>
-<td align="center"><img src="docs/images/readme/actions/drag.gif" width="150" alt="推毛線球"><br><b>推毛線球</b><br>按住拖曳</td>
-</tr>
-</table>
-
-**捲動、晃動和其他**
+**Click and drag**
 
 <table>
 <tr>
-<td align="center"><img src="docs/images/readme/actions/roll.gif" width="150" alt="滾成球"><br><b>滾成球</b><br>滾輪</td>
-<td align="center"><img src="docs/images/readme/actions/meow.gif" width="150" alt="喵一聲"><br><b>喵一聲</b><br>調音量</td>
-<td align="center"><img src="docs/images/readme/actions/purr.gif" width="150" alt="呼嚕轉圈"><br><b>呼嚕轉圈</b><br>輕輕晃</td>
-<td align="center"><img src="docs/images/readme/actions/dizzy.gif" width="150" alt="轉暈倒下"><br><b>轉暈倒下</b><br>用力晃</td>
-<td align="center"><img src="docs/images/readme/actions/load.gif" width="150" alt="眼睛轉圈"><br><b>眼睛轉圈</b><br>系統忙碌</td>
+<td align="center"><img src="docs/images/readme/actions/pawL.gif" width="150" alt="Left paw"><br><b>Left paw</b><br>Left click</td>
+<td align="center"><img src="docs/images/readme/actions/pawR.gif" width="150" alt="Right paw"><br><b>Right paw</b><br>Right click</td>
+<td align="center"><img src="docs/images/readme/actions/both.gif" width="150" alt="Arms wide"><br><b>Arms wide</b><br>Middle click</td>
+<td align="center"><img src="docs/images/readme/actions/drag.gif" width="150" alt="Push yarn"><br><b>Push yarn</b><br>Hold and drag</td>
 </tr>
 </table>
 
-**放著不動**
+**Scroll, shake and more**
 
 <table>
 <tr>
-<td align="center"><img src="docs/images/readme/actions/sit.gif" width="150" alt="坐下"><br><b>坐下</b><br>停下來</td>
-<td align="center"><img src="docs/images/readme/actions/groom.gif" width="150" alt="理毛"><br><b>理毛</b><br>坐一會兒</td>
-<td align="center"><img src="docs/images/readme/actions/lie.gif" width="150" alt="趴下"><br><b>趴下</b><br>再久一點</td>
-<td align="center"><img src="docs/images/readme/actions/sleep.gif" width="150" alt="睡著"><br><b>睡著</b><br>放著不管</td>
-<td align="center"><img src="docs/images/readme/actions/stretch.gif" width="150" alt="伸懶腰"><br><b>伸懶腰</b><br>睡醒時</td>
+<td align="center"><img src="docs/images/readme/actions/roll.gif" width="150" alt="Roll up"><br><b>Roll up</b><br>Scroll</td>
+<td align="center"><img src="docs/images/readme/actions/meow.gif" width="150" alt="Meow"><br><b>Meow</b><br>Volume keys</td>
+<td align="center"><img src="docs/images/readme/actions/purr.gif" width="150" alt="Purr & spin"><br><b>Purr & spin</b><br>Gentle shake</td>
+<td align="center"><img src="docs/images/readme/actions/dizzy.gif" width="150" alt="Get dizzy"><br><b>Get dizzy</b><br>Hard shake</td>
+<td align="center"><img src="docs/images/readme/actions/load.gif" width="150" alt="Swirly eyes"><br><b>Swirly eyes</b><br>System busy</td>
 </tr>
 </table>
 
-滑鼠往哪裡移，貓就往哪裡走，移得快就會用跑的。滑到按鈕或連結上，雷射點會變大，外面多一個圈；滑到文字上，會換回平常的文字游標。
-
-## 毛色
+**Idle**
 
 <table>
 <tr>
-<td align="center"><img src="docs/images/readme/coats/white.png" height="120" alt="白貓"><br>白貓</td>
-<td align="center"><img src="docs/images/readme/coats/black.png" height="120" alt="黑貓"><br>黑貓</td>
-<td align="center"><img src="docs/images/readme/coats/grey.png" height="120" alt="灰貓"><br>灰貓</td>
-<td align="center"><img src="docs/images/readme/coats/tuxedo.png" height="120" alt="賓士貓"><br>賓士貓</td>
-<td align="center"><img src="docs/images/readme/coats/greywhite.png" height="120" alt="灰白貓"><br>灰白貓</td>
-</tr>
-<tr>
-<td align="center"><img src="docs/images/readme/coats/cow.png" height="120" alt="乳牛貓"><br>乳牛貓</td>
-<td align="center"><img src="docs/images/readme/coats/orange.png" height="120" alt="橘貓"><br>橘貓</td>
-<td align="center"><img src="docs/images/readme/coats/orangewhite.png" height="120" alt="橘白貓"><br>橘白貓</td>
-<td align="center"><img src="docs/images/readme/coats/tabby.png" height="120" alt="虎斑貓"><br>虎斑貓</td>
-<td align="center"><img src="docs/images/readme/coats/silver.png" height="120" alt="銀虎斑"><br>銀虎斑</td>
-</tr>
-<tr>
-<td align="center"><img src="docs/images/readme/coats/calico.png" height="120" alt="三花貓"><br>三花貓</td>
-<td align="center"><img src="docs/images/readme/coats/tortie.png" height="120" alt="玳瑁貓"><br>玳瑁貓</td>
-<td align="center"><img src="docs/images/readme/coats/siamese.png" height="120" alt="暹羅貓"><br>暹羅貓</td>
+<td align="center"><img src="docs/images/readme/actions/sit.gif" width="150" alt="Sit"><br><b>Sit</b><br>Stop moving</td>
+<td align="center"><img src="docs/images/readme/actions/groom.gif" width="150" alt="Groom"><br><b>Groom</b><br>After a bit</td>
+<td align="center"><img src="docs/images/readme/actions/lie.gif" width="150" alt="Lie down"><br><b>Lie down</b><br>A bit longer</td>
+<td align="center"><img src="docs/images/readme/actions/sleep.gif" width="150" alt="Sleep"><br><b>Sleep</b><br>Left alone</td>
+<td align="center"><img src="docs/images/readme/actions/stretch.gif" width="150" alt="Stretch"><br><b>Stretch</b><br>On waking</td>
 </tr>
 </table>
 
-內建 13 種毛色，選一隻最接近的，再調成你喜歡的樣子。底色、斑紋、眼睛和鼻子的顏色都能改，每一塊斑也可以單獨打開或關掉。
+The cat walks wherever you move the mouse, and runs when you move fast. Over a button or link, the laser dot grows and gets a ring around it. Over text, you get the normal text cursor back.
 
-**花紋也可以完全自己畫。** 不管從哪一隻開始，在「調整毛色」頁按「開始畫」，選顏色和筆的粗細，就能直接在貓身上加花紋，或把原本的花紋塗掉。貓可以轉到背面和側面，也可以拉近畫細節，畫錯了能復原。
-
-## 控制面板
-
-從貓臉打開控制面板：Mac 的貓臉在螢幕上方的選單列，Windows 的在工作列右邊。面板的顏色會跟著你選的貓改變。
+## Coats
 
 <table>
 <tr>
-<td align="center"><img src="docs/images/readme/panel/zh-Hant-actions.jpg" width="410" alt="試試動作"><br><b>試試動作</b><br>點一下就能看每個動作，也可以調整大小、開關特效</td>
-<td align="center"><img src="docs/images/readme/panel/zh-Hant-shape.jpg" width="410" alt="調整體型"><br><b>調整體型</b><br>4 種現成體型，加上 11 條滑桿</td>
+<td align="center"><img src="docs/images/readme/coats/white.png" height="120" alt="White"><br>White</td>
+<td align="center"><img src="docs/images/readme/coats/black.png" height="120" alt="Black"><br>Black</td>
+<td align="center"><img src="docs/images/readme/coats/grey.png" height="120" alt="Gray"><br>Gray</td>
+<td align="center"><img src="docs/images/readme/coats/tuxedo.png" height="120" alt="Tuxedo"><br>Tuxedo</td>
+<td align="center"><img src="docs/images/readme/coats/greywhite.png" height="120" alt="Gray & white"><br>Gray & white</td>
 </tr>
 <tr>
-<td align="center"><img src="docs/images/readme/panel/zh-Hant-coat.jpg" width="410" alt="調整毛色"><br><b>調整毛色</b><br>改顏色、畫花紋、匯出成檔案</td>
-<td align="center"><img src="docs/images/readme/panel/zh-Hant-new.jpg" width="410" alt="新增貓咪"><br><b>新增貓咪</b><br>選毛色、取名字，或匯入別人給的貓</td>
+<td align="center"><img src="docs/images/readme/coats/cow.png" height="120" alt="Cow cat"><br>Cow cat</td>
+<td align="center"><img src="docs/images/readme/coats/orange.png" height="120" alt="Orange tabby"><br>Orange tabby</td>
+<td align="center"><img src="docs/images/readme/coats/orangewhite.png" height="120" alt="Orange & white"><br>Orange & white</td>
+<td align="center"><img src="docs/images/readme/coats/tabby.png" height="120" alt="Brown tabby"><br>Brown tabby</td>
+<td align="center"><img src="docs/images/readme/coats/silver.png" height="120" alt="Silver tabby"><br>Silver tabby</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/images/readme/coats/calico.png" height="120" alt="Calico"><br>Calico</td>
+<td align="center"><img src="docs/images/readme/coats/tortie.png" height="120" alt="Tortoiseshell"><br>Tortoiseshell</td>
+<td align="center"><img src="docs/images/readme/coats/siamese.png" height="120" alt="Siamese"><br>Siamese</td>
 </tr>
 </table>
 
-## 安裝 Mac 版
+Pick the closest of the 13 coats, then adjust it until you like it. You can change the color of the base, markings, eyes and nose, and turn each patch on or off.
 
-需要 macOS 14 以上，以及 Apple 晶片的 Mac。
+**You can also paint the markings entirely yourself.** Start from any cat, click Start painting on the Coat page, and choose a color and a brush size. Then paint right on the cat to add markings or cover the ones it has. You can turn the cat to reach its back and sides, zoom in on details, and undo mistakes.
 
-1. 到 [Releases](https://github.com/ang09356684/meow-cursor/releases/latest) 下載 `Meow-Cursor-….zip`，解壓縮後把 app 拖進「應用程式」。
-2. 打開 app。它沒有經過 Apple 公證，所以第一次會被 macOS 擋下來。
-3. 到「系統設定 → 隱私權與安全性」，往下捲，按「強制打開」。這個步驟只要做一次。
+## Control panel
 
-第一次打開時，指標會變成一隻三花貓，並請你選第一隻貓。想暫停、換貓或結束，點選單列的貓臉就可以。結束後，原本的指標就會回來。
+Open the control panel from the cat face. On a Mac it is in the menu bar; on Windows it is at the right end of the taskbar. The colors of the panel change with the cat you pick.
 
-之後每次登入，貓都會自動出現。不需要的話，從選單列的貓臉取消「開機自動啟動」，或到控制面板「試試動作」頁的右下角關掉。
+<table>
+<tr>
+<td align="center"><img src="docs/images/readme/panel/en-actions.jpg" width="410" alt="Try moves"><br><b>Try moves</b><br>Click any move to see it, change the size, and turn effects on or off</td>
+<td align="center"><img src="docs/images/readme/panel/en-shape.jpg" width="410" alt="Shape"><br><b>Shape</b><br>4 ready-made shapes and 11 sliders</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/images/readme/panel/en-coat.jpg" width="410" alt="Coat"><br><b>Coat</b><br>Change colors, paint markings, export to a file</td>
+<td align="center"><img src="docs/images/readme/panel/en-new.jpg" width="410" alt="Add a cat"><br><b>Add a cat</b><br>Pick a coat and a name, or import a cat from someone else</td>
+</tr>
+</table>
 
-也可以自己編譯，大約一分鐘，需要 Xcode 或 Command Line Tools（`xcode-select --install`）：
+## Install on Mac
+
+You need macOS 14 or later and a Mac with Apple silicon.
+
+1. Download `Meow-Cursor-….zip` from [Releases](https://github.com/ang09356684/meow-cursor/releases/latest), unzip it and drag the app to Applications.
+2. Open the app. It isn't notarized by Apple, so macOS blocks it the first time.
+3. Go to System Settings → Privacy & Security, scroll down and click Open Anyway. You only do this once.
+
+The first time you open it, your pointer becomes a calico and the app asks you to pick your first cat. To pause, switch cats or quit, click the cat face in the menu bar. Your normal pointer comes back when you quit.
+
+After that, the cat appears every time you log in. If you don't want that, click the cat face in the menu bar and untick Open at Login, or turn it off at the bottom right of the Try moves page.
+
+You can also build it yourself in about a minute, with Xcode or the Command Line Tools (`xcode-select --install`):
 
 ```bash
-# 在這個 repo 的資料夾裡
+# in this repo's folder
 scripts/build.sh
 open "dist/Meow Cursor.app"
 ```
 
-## 安裝 Windows 版
+## Install on Windows
 
-需要 64 位元的 Windows 11，不用另外安裝其他東西。Windows 10 應該也能用，但還沒有人試過。
+You need 64-bit Windows 11, and nothing else to install. Windows 10 should work too, but nobody has tried it yet.
 
-1. 到 [Releases](https://github.com/ang09356684/meow-cursor/releases) 下載 `Meow-Cursor-…-Windows-x64.zip`，在檔案上按右鍵，選「解壓縮全部」。
-2. 打開解壓縮後的資料夾，連按兩下 `MeowCursor.exe`。
-3. 它沒有數位簽章，所以第一次會跳出警告。看到「Windows 已保護您的電腦」，按「其他資訊」，再按「仍要執行」；看到「無法確認發行者」，按「執行」。
+1. Download `Meow-Cursor-…-Windows-x64.zip` from [Releases](https://github.com/ang09356684/meow-cursor/releases), right-click it and choose Extract All.
+2. Open the extracted folder and double-click `MeowCursor.exe`.
+3. The app has no code signature, so Windows warns you the first time. If it says "Windows protected your PC", click More info, then Run anyway. If it says the publisher could not be verified, click Run.
 
-第一次打開時，指標會變成一隻三花貓，並請你選第一隻貓。
+The first time you open it, your pointer becomes a calico and the app asks you to pick your first cat.
 
-| 想做的事 | 怎麼做 |
+| To do this | Do that |
 |---|---|
-| 換貓、改顏色、改大小 | 按工作列右邊的貓臉。沒看到的話，先按旁邊的「^」 |
-| 暫停或結束 | 在貓臉上按右鍵 |
-| 不要開機自動啟動 | 在貓臉上按右鍵，取消「開機自動啟動」；控制面板「試試動作」頁的右下角也能關 |
-| 指標不見了 | 按 Ctrl+Alt+Shift+M 結束程式，原本的指標就會回來 |
-| 更新 | 先結束，再用新的資料夾換掉舊的。貓和設定都會留著 |
-| 移除 | 先取消「開機自動啟動」並結束，再刪掉資料夾。貓和設定存在 `%APPDATA%\MeowCursor` |
+| Switch cats, change colors or size | Click the cat face at the right end of the taskbar. If you can't see it, click "^" next to it first |
+| Pause or quit | Right-click the cat face |
+| Stop it from opening when you sign in | Right-click the cat face and untick Start with Windows, or turn it off at the bottom right of the Try moves page |
+| Get a missing pointer back | Press Ctrl+Alt+Shift+M to quit the app. Your normal pointer comes back |
+| Update | Quit, then replace the old folder with the new one. Your cats and settings are kept |
+| Remove | Untick Start with Windows and quit, then delete the folder. Your cats and settings are in `%APPDATA%\MeowCursor` |
 
-系統詢問「要允許變更嗎」，或打開開始功能表時，會暫時換回原本的指標，關掉後貓就會回來。
+While Windows asks whether to allow changes, or while the Start menu is open, you see your normal pointer. The cat comes back when you close it.
 
-也可以自己編譯，需要 [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)：
+You can also build it yourself with the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0):
 
 ```powershell
-# 在這個 repo 的資料夾裡，zip 會在 windows\dist
+# in this repo's folder; the zip ends up in windows\dist
 powershell -ExecutionPolicy Bypass -File windows\package.ps1
 ```
 
-## 分享你的貓
+## Share your cat
 
-1. 到「調整毛色」頁按「匯出…」，貓會存成一個只有幾 KB 的 `.meowcat` 檔。
-2. 把檔案傳給朋友，對方拖進控制面板，就會有一隻一樣的貓。在 Mac 上也可以直接連按兩下。Mac 和 Windows 可以互傳。
+1. On the Coat page, click Export… to save the cat as a `.meowcat` file of just a few KB.
+2. Send the file to a friend. They drag it into the control panel and get the same cat. On a Mac, double-clicking the file works too. Cats can be shared between Mac and Windows.
 
-檔案裡只有貓的名字、顏色、花紋和體型，沒有照片。
+The file holds only the cat's name, colors, markings and body shape. It contains no photos.
 
-## 用照片做自己的貓
+## Make your own cat from photos
 
-工具會照著照片描出花紋，先做一份初稿，再對照照片修到像。
+A tool traces the markings from your photos into a first draft. The draft is then corrected against the photos until it looks right.
 
-需要下面四個角度，每個角度準備 2 到 3 張。這裡的左右是貓自己的左右，兩邊的花紋通常不一樣。
+You need these four angles, with 2 or 3 photos of each. Left and right mean the cat's own left and right, and the markings on the two sides usually differ.
 
-| 角度 | 怎麼拍 |
+| Angle | How to take it |
 |---|---|
-| 正面臉 | 蹲到跟貓一樣高，讓牠正對鏡頭、張開眼睛 |
-| 左側全身 | 貓頭朝畫面左邊，站著或走路 |
-| 右側全身 | 貓頭朝畫面右邊，站著或走路 |
-| 後上方 | 從貓的背後往下拍，耳朵到背都要拍到。這張最常漏拍，少了它後頸就會畫錯 |
+| Face, front | Get down to the cat's height, face toward the camera, eyes open |
+| Whole left side | Head toward the left of the picture, standing or walking |
+| Whole right side | Head toward the right of the picture, standing or walking |
+| Above and behind | Cat facing away, shot downward, from both ears to the back. This one is missed most often, and without it the nape comes out wrong |
 
-最簡單的做法，是在這個資料夾打開 [Claude Code](https://claude.com/claude-code)，跟它說「用這個資料夾的照片新增一隻貓」。內建的 `new-cat` skill 會檢查照片、做出初稿、對照著修，最後請你確認。
+The easiest way is to open [Claude Code](https://claude.com/claude-code) in this folder and say "add a new cat from the photos in this folder". The included `new-cat` skill checks the photos, makes the draft, corrects it and asks you to confirm.
 
-工具本身只在你的電腦上處理照片。用 Claude Code 時，它需要看照片，所以照片會傳給 Claude。
+The tool itself handles your photos only on your Mac. With Claude Code, Claude has to look at the photos, so they are sent to Claude.
 
-也可以自己執行指令：
+You can also run the commands yourself:
 
 ```bash
 swift build -c release
-.build/release/CatCursor --new-cat mimi --name 咪咪 --photos ~/Pictures/mimi --out preview/mimi
-# 看 preview/mimi/mimi-check/ 的對照圖，修改 preview/mimi/mimi.json，滿意後匯出
+.build/release/CatCursor --new-cat mimi --name Mimi --photos ~/Pictures/mimi --out preview/mimi
+# compare the images in preview/mimi/mimi-check/, edit preview/mimi/mimi.json, then export
 .build/release/CatCursor --cats preview/mimi --export-cats ~/Desktop
 ```
 
-做好後連按兩下桌面上的 `咪咪.meowcat`，就會加進 app。完整說明在 [docs/03_new_cat.md](docs/03_new_cat.md)。
+Double-click `Mimi.meowcat` on your desktop to add it to the app. The full guide is [docs/03_new_cat.md](docs/03_new_cat.md) (in Chinese).
 
-## 開發
+## Development
 
-Mac 版用 Swift、AppKit、SwiftUI 和 Metal 寫成，沒有用第三方套件。Windows 版在 `windows/`，用 C#、WPF 和 Direct3D 寫成。貓不是一張張圖片，而是用骨架和 shader 即時畫出來的，所以可以轉到任何角度。
+The Mac version is written in Swift with AppKit, SwiftUI and Metal, with no third-party packages. The Windows version is in `windows/` and is written in C# with WPF and Direct3D. The cat isn't a set of images: a skeleton and a shader draw it live, so it can face any direction.
 
-![骨架](docs/images/skeleton.png)
+![Skeleton](docs/images/skeleton.png)
 
-| 想知道 | 看這裡 |
+The docs are in Traditional Chinese.
+
+| Topic | File |
 |---|---|
-| 整體流程和文件目錄 | [docs/01_flow.md](docs/01_flow.md) |
-| 架構和花紋座標 | [docs/02_architecture.md](docs/02_architecture.md) |
-| 骨架和動作怎麼做 | [docs/04_rig.md](docs/04_rig.md)、[docs/07_motion.md](docs/07_motion.md) |
-| 翻譯和加新語言 | [docs/10_languages.md](docs/10_languages.md) |
-| Windows 版 | [docs/09_mac_windows.md](docs/09_mac_windows.md) |
+| Overview and list of docs | [docs/01_flow.md](docs/01_flow.md) |
+| Architecture and marking coordinates | [docs/02_architecture.md](docs/02_architecture.md) |
+| Skeleton and moves | [docs/04_rig.md](docs/04_rig.md), [docs/07_motion.md](docs/07_motion.md) |
+| Translations and adding a language | [docs/10_languages.md](docs/10_languages.md) |
+| Windows version | [docs/09_mac_windows.md](docs/09_mac_windows.md) |
 
 ```bash
-scripts/check.sh std       # 動作和畫面檢查
-scripts/check/panel.sh     # 控制面板檢查
-scripts/readme.sh          # 重做這一頁的圖（需要 ffmpeg）
+scripts/check.sh std       # motion and rendering checks
+scripts/check/panel.sh     # control panel checks
+scripts/readme.sh          # redo the pictures on this page (needs ffmpeg)
 ```
 
-## 授權
+## License
 
-[MIT](LICENSE)。可以自由使用、修改和散布，只要保留授權聲明。
+[MIT](LICENSE). Free to use, change and share, as long as you keep the license notice.

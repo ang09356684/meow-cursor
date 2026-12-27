@@ -49,7 +49,7 @@ locales/<語言>.lproj/InfoPlist.strings     Finder 與系統設定裡的 app �
 
 ## README
 
-每種語言一份，跟介面支援的語言一樣：中文是 `README.md`，其他是 `README.<語言>.md`，第一行互相切換。
+每種語言一份，跟介面支援的語言一樣：英文是 `README.md`（GitHub 首頁顯示的就是它），中文是 `README.zh-Hant.md`，其他是 `README.<語言>.md`，第一行互相切換。
 
 - 六份的內容和順序相同，**改一份要六份一起改**。
 - 動作、毛色、分頁、開關的名稱照翻譯檔寫，動作的分組標題是說明用的，不用跟面板一樣；macOS、Windows 的按鈕名稱照系統的寫法。泰文的 Windows 安全警告沒查到官方寫法，所以附上英文。
@@ -61,7 +61,7 @@ locales/<語言>.lproj/InfoPlist.strings     Finder 與系統設定裡的 app �
 scripts/check/panel.sh language
 ```
 
-會查：六個檔案的鍵和 `%@` 數量一致、程式用到的鍵都有、沒有用不到的鍵、介面程式沒有寫死的中文、每種語言每一頁都沒有漏翻或把版面擠歪、選單和視窗跟著換、設定記得住；六份 README 的名稱跟翻譯檔一樣、圖和連結沒有斷。「喵！」對話框會不會超出畫布在 `scripts/check.sh` 的 `react`。打包好的 app 會跟著系統語言，用 `-AppleLanguages "(ja-JP)"` 逐一試過六種，法文會退回英文。
+會查：六個檔案的鍵和 `%@` 數量一致、程式用到的鍵都有、沒有用不到的鍵、介面程式沒有寫死的中文、每種語言每一頁都沒有漏翻或把版面擠歪、選單和視窗跟著換、設定記得住；六份 README 的名稱跟翻譯檔一樣、圖和連結沒有斷、下載連結是現在的版本。「喵！」對話框會不會超出畫布在 `scripts/check.sh` 的 `react`。打包好的 app 會跟著系統語言，用 `-AppleLanguages "(ja-JP)"` 逐一試過六種，法文會退回英文。
 
 看畫面：`.build/release/CatCursor --cats cats --lang es --panel-shot preview/es/p.png`。
 

@@ -1,4 +1,4 @@
-[繁體中文](README.md) | [English](README.en.md) | [日本語](README.ja.md) | **ไทย** | [한국어](README.ko.md) | [Español](README.es.md)
+[English](README.md) | [繁體中文](README.zh-Hant.md) | [日本語](README.ja.md) | **ไทย** | [한국어](README.ko.md) | [Español](README.es.md)
 
 # Meow Cursor
 
@@ -6,9 +6,9 @@
 
 ขยับเมาส์ แมวก็วิ่งตาม คลิก แมวก็ยื่นเท้าหน้ามาแตะ ลูกศรเดิมจะกลายเป็นจุดเลเซอร์สีแดง จุดอยู่ตรงไหนก็คลิกตรงนั้น
 
-**[ดาวน์โหลดสำหรับ Mac](https://github.com/ang09356684/meow-cursor/releases/latest)** · macOS 14 ขึ้นไป, Apple Silicon · [วิธีติดตั้ง](#ติดตั้งบน-mac)
+**[ดาวน์โหลดสำหรับ Mac](https://github.com/ang09356684/meow-cursor/releases/download/v0.3/Meow-Cursor-0.3.zip)** · macOS 14 ขึ้นไป, Apple Silicon · [วิธีติดตั้ง](#ติดตั้งบน-mac)
 
-**[ดาวน์โหลดสำหรับ Windows](https://github.com/ang09356684/meow-cursor/releases)** · Windows 11 แบบ 64 บิต · [วิธีติดตั้ง](#ติดตั้งบน-windows)
+**[ดาวน์โหลดสำหรับ Windows](https://github.com/ang09356684/meow-cursor/releases/download/v0.3/Meow-Cursor-0.3-Windows-x64.zip)** · Windows 11 แบบ 64 บิต · [วิธีติดตั้ง](#ติดตั้งบน-windows)
 
 ![แมวสามสีเดินบนเดสก์ท็อป กดปุ่ม เข็นไหมพรม แล้วก็มึนจนล้ม](docs/images/readme/hero.gif)
 

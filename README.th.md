@@ -219,6 +219,10 @@ scripts/check/panel.sh     # ตรวจแผงควบคุม
 scripts/readme.sh          # สร้างรูปในหน้านี้ใหม่ (ต้องมี ffmpeg)
 ```
 
+## ที่มา
+
+ได้แรงบันดาลใจจาก [Cat cursor](https://x.com/bitan_builds/status/2136065279038029899) ของ Bitan Paul ([@bitan_builds](https://x.com/bitan_builds)) ส่วนตัวแมวและโปรแกรมสร้างขึ้นใหม่ทั้งหมด
+
 ## สัญญาอนุญาต
 
 [MIT](LICENSE) ใช้ แก้ไข และเผยแพร่ได้อย่างอิสระ เพียงคงข้อความสัญญาอนุญาตไว้

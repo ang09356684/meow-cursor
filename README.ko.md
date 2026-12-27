@@ -219,6 +219,10 @@ scripts/check/panel.sh     # 제어판 검사
 scripts/readme.sh          # 이 페이지의 그림 다시 만들기(ffmpeg 필요)
 ```
 
+## 출처
+
+아이디어는 Bitan Paul([@bitan_builds](https://x.com/bitan_builds))의 [Cat cursor](https://x.com/bitan_builds/status/2136065279038029899)에서 영감을 받았고, 고양이와 프로그램은 처음부터 새로 만들었어요.
+
 ## 라이선스
 
 [MIT](LICENSE). 라이선스 고지만 남기면 자유롭게 쓰고, 고치고, 배포할 수 있어요.

@@ -219,6 +219,10 @@ scripts/check/panel.sh     # コントロールパネルの検査
 scripts/readme.sh          # このページの画像を作り直す（ffmpeg が必要）
 ```
 
+## クレジット
+
+このアプリは、Bitan Paul さん（[@bitan_builds](https://x.com/bitan_builds)）の [Cat cursor](https://x.com/bitan_builds/status/2136065279038029899) から着想を得ました。ねことプログラムは一から作ったものです。
+
 ## ライセンス
 
 [MIT](LICENSE)。ライセンス表示を残せば、自由に使用、変更、配布できます。

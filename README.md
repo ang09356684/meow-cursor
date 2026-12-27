@@ -219,6 +219,10 @@ scripts/check/panel.sh     # control panel checks
 scripts/readme.sh          # redo the pictures on this page (needs ffmpeg)
 ```
 
+## Credits
+
+Inspired by [Cat cursor](https://x.com/bitan_builds/status/2136065279038029899) by Bitan Paul ([@bitan_builds](https://x.com/bitan_builds)). The cat and the app were built from scratch.
+
 ## License
 
 [MIT](LICENSE). Free to use, change and share, as long as you keep the license notice.

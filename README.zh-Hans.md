@@ -217,6 +217,10 @@ scripts/check/panel.sh     # 控制面板检查
 scripts/readme.sh          # 重做这一页的图（需要 ffmpeg）
 ```
 
+## 出处
+
+点子受 Bitan Paul（[@bitan_builds](https://x.com/bitan_builds)）的 [Cat cursor](https://x.com/bitan_builds/status/2136065279038029899) 启发，猫和程序都是重新做的。
+
 ## 许可
 
 [MIT](LICENSE)。可以自由使用、修改和分发，只要保留许可声明。

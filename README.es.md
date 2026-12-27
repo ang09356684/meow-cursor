@@ -219,6 +219,10 @@ scripts/check/panel.sh     # comprueba el panel de control
 scripts/readme.sh          # rehace las imágenes de esta página (necesita ffmpeg)
 ```
 
+## Créditos
+
+Inspirado en [Cat cursor](https://x.com/bitan_builds/status/2136065279038029899), de Bitan Paul ([@bitan_builds](https://x.com/bitan_builds)). El gato y el programa se hicieron desde cero.
+
 ## Licencia
 
 [MIT](LICENSE). Puedes usarla, modificarla y compartirla libremente, siempre que conserves el aviso de licencia.

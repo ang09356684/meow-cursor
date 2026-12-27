@@ -236,6 +236,26 @@ public sealed class PanelZoomTests : IDisposable
         Assert.Equal(0.044, StageView.ShortestWait(0.022, 0.025), 6);
     }
 
+    [Fact]
+    public void The_first_points_decide_between_turning_and_moving()
+    {
+        var (drag, turn, move) = StageDrag.Start(isCloseUp: true).Add(new Vector2(1, 2));
+        Assert.Equal((DragWay.Open, 0f, 0f), (drag.Way, turn, move));
+        (drag, turn, move) = drag.Add(new Vector2(0, 3));
+        Assert.Equal((DragWay.Move, 0f, 5f), (drag.Way, turn, move));     // nothing of the way is lost
+        (drag, turn, move) = drag.Add(new Vector2(30, 1));
+        Assert.Equal((DragWay.Move, 0f, 1f), (drag.Way, turn, move));     // and it stays like that
+
+        (drag, turn, move) = StageDrag.Start(isCloseUp: true).Add(new Vector2(-6, 3));
+        Assert.Equal((DragWay.Turn, -6f, 0f), (drag.Way, turn, move));
+        (_, turn, move) = drag.Add(new Vector2(0, 40));
+        Assert.Equal((0f, 0f), (turn, move));
+
+        // The whole cat turns at once, as before.
+        (drag, turn, move) = StageDrag.Start(isCloseUp: false).Add(new Vector2(1, 50));
+        Assert.Equal((DragWay.Turn, 1f, 0f), (drag.Way, turn, move));
+    }
+
     // ---- The panel ----
 
     [Fact]
@@ -311,6 +331,82 @@ public sealed class PanelZoomTests : IDisposable
             view.UpdateLayout();
             PanelPageTests.All(view).OfType<Button>().Single(b => AutomationProperties.GetName(b) == name).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
         }
+    });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Dragging_turns_or_moves_also_while_painting(bool isPainting) => PanelPageTests.OnUiThread(() =>
+    {
+        var library = new CatLibrary(folder: null, "三花貓", _ => { });
+        var context = new PanelContext(library, new SettingsStore(Path.Combine(folder, "settings.json")), dark: false, _ => { }, _ => { }, new PretendStartupEntry());
+        context.CancelDraft();
+        context.Open(PanelPage.Coat);
+        if (isPainting) context.StartPainting();
+        var view = PanelPageTests.Lay(context).Stage;
+        var stage = context.Stage;
+        Settle(stage);
+        var side = view.ActualWidth;
+
+        // Presses, moves in small steps like a mouse, and lets go. Returns how far the cat turned and the picture moved.
+        (float Turned, Vector2 Moved) Drag(MouseButton button, double x, double y, double fromX = 0.5, double fromY = 0.5)
+        {
+            var (yaw, centre) = (stage.Yaw, stage.Centre);
+            var at = new Point(side * fromX, side * fromY);
+            view.Press(at, button);
+            for (var i = 1; i <= 20; i++) view.MoveTo(at + new Vector(x, y) * (i / 20.0));
+            var result = (stage.Yaw - yaw, stage.Centre - centre);
+            view.LetGo();
+            return result;
+        }
+
+        // The whole cat: only sideways, and the right button does nothing.
+        var whole = Drag(MouseButton.Left, 40, 60);
+        Assert.Equal(40 * 0.012f, whole.Turned, 0.001f);
+        Assert.Equal(Vector2.Zero, whole.Moved);
+        Assert.Equal((0f, Vector2.Zero), Drag(MouseButton.Right, 40, 60));
+
+        stage.See(PanelLook.Head);
+        stage.Zoom(3);
+        Settle(stage);
+        var points = stage.Span / side;
+        var up = Drag(MouseButton.Left, 6, -40);
+        Assert.Equal(0, up.Turned);                            // it does not even turn a little
+        Near(new Vector2(0, (float)(-40 * points)), up.Moved);
+        var across = Drag(MouseButton.Left, 40, 6);
+        Assert.Equal(40 * 0.012f, across.Turned, 0.001f);
+        var any = Drag(MouseButton.Right, -20, 15);
+        Assert.Equal(0, any.Turned);
+        Near(new Vector2(20, 15) * (float)points, any.Moved);
+        Settle(stage);
+
+        // A second button changes nothing until the first one is up.
+        view.Press(new Point(side / 2, side / 2), MouseButton.Right);
+        view.Press(new Point(side / 2, side / 2), MouseButton.Left);
+        var (yaw, centre) = (stage.Yaw, stage.Centre);
+        view.MoveTo(new Point(side / 2 + 12, side / 2));
+        Assert.Equal(yaw, stage.Yaw);
+        Near(centre + new Vector2((float)(-12 * points), 0), stage.Centre);
+        view.LetGo();
+        centre = stage.Centre;
+        view.MoveTo(new Point(side / 2 + 40, side / 2 + 40));   // no button any more
+        Assert.Equal((yaw, centre), (stage.Yaw, stage.Centre));
+
+        if (!isPainting)
+        {
+            context.Art.Dispose();
+            return;
+        }
+        // On the cat the left button paints, and only there.
+        view.Canvas.Drawn = Rig.Build(stage.Pose, stage.Yaw, stage.Shown, new RigView(new Vector2((float)side), stage.Span / (float)side, 0.011f, 0.026f, 0) { Centre = stage.Centre });
+        var painted = Drag(MouseButton.Left, 10, 30);
+        Assert.Equal((0f, Vector2.Zero), painted);
+        Assert.NotEmpty(context.Settings.PaintedOn(context.Cat));
+        var count = context.Settings.PaintedOn(context.Cat).Count;
+        Assert.NotEqual(Vector2.Zero, Drag(MouseButton.Right, 10, 20).Moved);
+        Assert.NotEqual(Vector2.Zero, Drag(MouseButton.Left, 0, -20, fromY: 0.98).Moved);   // outside of the hoop
+        Assert.Equal(count, context.Settings.PaintedOn(context.Cat).Count);
+        context.Art.Dispose();
     });
 
     [Fact]

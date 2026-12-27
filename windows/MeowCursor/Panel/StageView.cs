@@ -10,12 +10,15 @@ using MeowCursor.Panel.Craft;
 namespace MeowCursor.Panel;
 
 /// <summary>
-/// The large cat. It can be turned by dragging, and the wheel goes closer. Drawn with every refresh while something moves, 30 times a second while it
+/// The large cat. It can be turned by dragging, and the wheel goes closer; then dragging up and down moves the picture. Drawn with every refresh while something moves, 30 times a second while it
 /// just stands there, and not at all while nobody can see it.
 /// </summary>
 internal sealed class StageView : FrameworkElement
 {
     private const double Above = 96, Beside = 48, HoopCorner = 28, TurnPerPoint = 0.012, ZoomPerNotch = 1.18, MostNotches = 4, StillBeforeRelease = 0.08;
+
+    /// <summary>What a pressed button does.</summary>
+    private enum Grip { None, Paint, Drag, Slide }
 
     private readonly PanelContext context;
     private readonly PaintCanvas canvas;
@@ -23,9 +26,11 @@ internal sealed class StageView : FrameworkElement
     private readonly Stopwatch clock = Stopwatch.StartNew();
     private WriteableBitmap? picture;
     private byte[] pixels = [];
-    private double last, lastDrag, lastX;
+    private double last, lastDrag;
     private (double Now, double Before) cost;
-    private Point? sliding;
+    private Grip grip;
+    private StageDrag drag;
+    private Point heldAt;
     private bool lively, running, aside;
 
     public StageView(PanelContext context)
@@ -46,6 +51,8 @@ internal sealed class StageView : FrameworkElement
 
     /// <summary>A stroke is being painted, so the camera has to stay.</summary>
     public bool IsBusy => canvas.IsBusy;
+
+    internal PaintCanvas Canvas => canvas;
 
     /// <summary>Starts or stops drawing, depending on whether the window can be seen.</summary>
     public void Refresh()
@@ -83,75 +90,95 @@ internal sealed class StageView : FrameworkElement
         d.DrawRoundedRectangle(null, Paint.Seam(context.Theme.OnKnit, 2.5, 8, 6, 0.75), hoop.Inset(1.5), HoopCorner, HoopCorner);
     }
 
-    protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
-    {
-        e.Handled = true;
-        if (sliding is not null) return;
-        if (canvas.Press(e.GetPosition(this), RenderSize))
-        {
-            // Without a stroke the coat is full, and there is nothing to follow.
-            if (canvas.IsBusy) CaptureMouse();
-            Hurry();
-            return;
-        }
-        CaptureMouse();
-        context.Stage.Grab();
-        (lastX, lastDrag) = (e.GetPosition(this).X, clock.Elapsed.TotalSeconds);
-        Hurry();
-    }
+    protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e) => OnPress(e);
 
-    /// <summary>In a close look the right button moves the picture.</summary>
-    protected override void OnMouseRightButtonDown(MouseButtonEventArgs e)
+    protected override void OnMouseRightButtonDown(MouseButtonEventArgs e) => OnPress(e);
+
+    protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
     {
-        e.Handled = true;
-        if (!context.Stage.IsCloseUp || IsMouseCaptured) return;
-        sliding = e.GetPosition(this);
-        CaptureMouse();
-        canvas.Leave();   // no ring that stays behind
-        Cursor = Cursors.ScrollAll;
+        if (grip is Grip.Paint or Grip.Drag) ReleaseMouseCapture();
     }
 
     protected override void OnMouseRightButtonUp(MouseButtonEventArgs e)
     {
-        if (sliding is not null) ReleaseMouseCapture();
+        if (grip == Grip.Slide) ReleaseMouseCapture();
     }
 
-    protected override void OnMouseMove(MouseEventArgs e)
+    protected override void OnMouseMove(MouseEventArgs e) => MoveTo(e.GetPosition(this));
+
+    protected override void OnLostMouseCapture(MouseEventArgs e)
     {
-        if (sliding is { } from)
+        LetGo();
+        if (!IsMouseOver) StepAside(false);
+    }
+
+    private void OnPress(MouseButtonEventArgs e)
+    {
+        e.Handled = true;
+        Press(e.GetPosition(this), e.ChangedButton);
+        // Without the mouse nobody would say when the button is up again.
+        if (grip != Grip.None && !CaptureMouse()) LetGo();
+    }
+
+    /// <summary>The left button paints on the cat, and turns or moves it everywhere else. In a close look the right button moves it any way.</summary>
+    internal void Press(Point at, MouseButton button)
+    {
+        if (grip != Grip.None) return;   // the other button is still down
+        (heldAt, lastDrag) = (at, clock.Elapsed.TotalSeconds);
+        if (button == MouseButton.Right)
         {
-            var to = e.GetPosition(this);
-            sliding = to;
-            Slide(to - from);
+            if (context.Stage.Look == PanelLook.Whole) return;
+            grip = Grip.Slide;
+            canvas.Leave();   // no ring that stays behind
+            Cursor = Cursors.ScrollAll;
+            return;
+        }
+        if (canvas.Press(at, RenderSize))
+        {
+            // Without a stroke the coat is full, and there is nothing to follow.
+            if (canvas.IsBusy) grip = Grip.Paint;
+        }
+        else
+        {
+            grip = Grip.Drag;
+            drag = StageDrag.Start(context.Stage.Look != PanelLook.Whole);
+            context.Stage.Grab();
+        }
+        Hurry();
+    }
+
+    internal void MoveTo(Point at)
+    {
+        var by = at - heldAt;
+        heldAt = at;
+        if (grip == Grip.Slide)
+        {
+            Slide(by);
             return;
         }
         if (context.IsPainting)
         {
-            var at = e.GetPosition(this);
             canvas.Paint(at, RenderSize);
             Cursor = canvas.Follow(at, RenderSize);
             StepAside(true);
             InvalidateVisual();
-            if (canvas.IsBusy) return;
         }
-        if (!IsMouseCaptured) return;
-        double x = e.GetPosition(this).X, now = clock.Elapsed.TotalSeconds;
-        if (x == lastX) return;
-        context.Stage.Drag((float)((x - lastX) * TurnPerPoint), (float)(now - lastDrag));
-        (lastX, lastDrag) = (x, now);
+        if (grip != Grip.Drag) return;
+        (drag, var turn, var move) = drag.Add(new System.Numerics.Vector2((float)by.X, (float)by.Y));
+        if (move != 0) Slide(new Vector(0, move));
+        if (turn == 0) return;
+        var now = clock.Elapsed.TotalSeconds;
+        context.Stage.Drag((float)(turn * TurnPerPoint), (float)(now - lastDrag));
+        lastDrag = now;
     }
 
-    protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
+    internal void LetGo()
     {
-        if (sliding is null) ReleaseMouseCapture();
-    }
-
-    protected override void OnLostMouseCapture(MouseEventArgs e)
-    {
-        if (sliding is not null) (sliding, Cursor) = (null, Cursors.Hand);
-        else if (canvas.IsBusy) canvas.Lift();
-        else context.Stage.Release(stopped: clock.Elapsed.TotalSeconds - lastDrag > StillBeforeRelease);
-        if (!IsMouseOver) StepAside(false);
+        var was = grip;
+        grip = Grip.None;
+        if (was == Grip.Slide) Cursor = Cursors.Hand;
+        if (was == Grip.Drag) context.Stage.Release(stopped: clock.Elapsed.TotalSeconds - lastDrag > StillBeforeRelease);
+        if (canvas.IsBusy) canvas.Lift();
         Hurry();
     }
 
@@ -173,7 +200,7 @@ internal sealed class StageView : FrameworkElement
     /// <summary>Forward is closer, and what the pointer is on stays there.</summary>
     internal void Wheel(Point at, int delta)
     {
-        if (canvas.IsBusy || sliding is not null || ActualWidth < 1) return;
+        if (canvas.IsBusy || grip == Grip.Slide || ActualWidth < 1) return;
         var notches = Math.Clamp(delta / (double)Mouse.MouseWheelDeltaForOneLine, -MostNotches, MostNotches);
         var spot = new System.Numerics.Vector2((float)((at.X - ActualWidth / 2) / ActualWidth), (float)((ActualHeight / 2 - at.Y) / ActualWidth));
         context.Stage.Zoom((float)Math.Pow(ZoomPerNotch, notches), spot);
@@ -232,7 +259,7 @@ internal sealed class StageView : FrameworkElement
         if (!context.IsPainting)
         {
             StepAside(false);
-            if (sliding is null) Cursor = Cursors.Hand;
+            if (grip != Grip.Slide) Cursor = Cursors.Hand;
         }
         context.Stage.Step((float)Math.Min(0.05, dt));
         Draw();
@@ -254,7 +281,7 @@ internal sealed class StageView : FrameworkElement
         if (context.Art.DrawStage(context.Stage, side, above, beside, context.Settings.Effects, context.Texts.Language, pixels) is not { } rig) return;
         canvas.Drawn = rig;
         // The cat may have moved under a mouse that stands still.
-        if (context.IsPainting && IsMouseOver && sliding is null) Cursor = canvas.Follow(Mouse.GetPosition(this), RenderSize);
+        if (context.IsPainting && IsMouseOver && grip != Grip.Slide) Cursor = canvas.Follow(Mouse.GetPosition(this), RenderSize);
         picture.WritePixels(new Int32Rect(0, 0, width, height), pixels, width * 4, 0);
         InvalidateVisual();
     }

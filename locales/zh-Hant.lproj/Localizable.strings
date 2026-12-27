@@ -93,6 +93,11 @@
 "effects.note" = "愛心、Zzz、星星";
 "rest" = "休息";
 "rest.note" = "不動時坐下、理毛、睡著";
+"startup" = "開機自動啟動";
+"startup.note" = "登入後貓會自己出現";
+"startup.hint" = "開機後貓會自己出現。不想要的話，之後在「試試動作」頁關掉。";
+"startup.failed" = "開機自動啟動沒有改成功。請到「系統設定 → 一般 → 登入項目」加入或移除 Meow Cursor。";
+"startup.move" = "先把 Meow Cursor 移到「應用程式」，重新打開後再試一次。";
 
 /* 調整體型 */
 "preset" = "一鍵變身";

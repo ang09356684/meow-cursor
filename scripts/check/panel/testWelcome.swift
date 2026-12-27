@@ -11,7 +11,7 @@ import AppKit
     let (l, f) = fresh("a"), id = l.cats[0].id
     ok(l.cats.count == 1 && l.starter == id && l.cats[0].name == "三花貓" && files(f) == [id + ".json"], "還沒有貓時先放一隻三花，有存檔")
     let b = open(l), s = b.settings
-    ok(b.says("做你的第一隻貓") && b.has("語言") && !b.has("取消") && b.says("選單列的貓臉"), "直接進引導，可以換語言"); b.straight("引導")
+    ok(b.says("做你的第一隻貓") && b.has("語言") && !b.has("取消") && b.says("選單列的貓臉") && b.says("開機後貓會自己出現"), "直接進引導，可以換語言，會說開機自動啟動"); b.straight("引導")
     b.tap("橘貓"); b.tap("名字"); b.type("小橘"); s.language = .en; pump(0.2)
     ok(b.says("Make your first cat") && b.has("Add 小橘") && b.stage.coat.look == CoatTemplates.all.first { $0.id == "orange" }!.look, "中途換語言，選好的毛色和名字還在"); b.straight("引導英文")
     s.language = .zh; pump(0.2); b.tap("新增小橘")

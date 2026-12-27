@@ -129,7 +129,7 @@ struct YarnToggleStyle: ToggleStyle {
                 }
                 .frame(width: 64, height: 36)
             }
-            .frame(minHeight: 48).contentShape(Rectangle())
+            .frame(minHeight: 44).contentShape(Rectangle())
         }
         .buttonStyle(.plain).onHover { hover = $0 }
         .animation(still ? nil : .spring(duration: 0.28, bounce: 0.25), value: c.isOn)

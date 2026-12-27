@@ -17,6 +17,8 @@ struct NewCatPage: View {
     var still = false
     /// 第一次打開的引導
     var first = false
+    /// 已經登記開機自動啟動
+    var startup = false
     let add: () -> Void
     /// 縮圖一張一張畫，畫好一張就更新一次
     @State private var drawn = 0
@@ -50,6 +52,10 @@ struct NewCatPage: View {
                 // 這個 app 沒有 Dock 圖示，一開始就要講清楚之後從哪裡回來
                 HStack(spacing: 6) { Image(systemName: "menubar.arrow.up.rectangle"); Text(tr("welcome.menu")) }
                     .font(PanelType.note).foregroundStyle(Color(theme.soft)).padding(.top, PanelGap.s)
+                if startup {
+                    HStack(alignment: .firstTextBaseline, spacing: 6) { Image(systemName: "power"); Text(tr("startup.hint")).fixedSize(horizontal: false, vertical: true) }
+                        .font(PanelType.note).foregroundStyle(Color(theme.soft)).padding(.top, PanelGap.s)
+                }
             }
         }
         .task {

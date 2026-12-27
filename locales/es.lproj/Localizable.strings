@@ -93,6 +93,11 @@
 "effects.note" = "Corazones, Zzz, estrellas";
 "rest" = "Descanso";
 "rest.note" = "Quieto, se sienta y duerme";
+"startup" = "Inicio automático";
+"startup.note" = "El gato aparece solo";
+"startup.hint" = "El gato también aparecerá al iniciar sesión. Puedes desactivarlo después en «Gestos».";
+"startup.failed" = "No se pudo cambiar. Añade o quita Meow Cursor en Ajustes del Sistema → General → Ítems de inicio.";
+"startup.move" = "Mueve Meow Cursor a la carpeta Aplicaciones, ábrelo de nuevo e inténtalo otra vez.";
 
 /* 調整體型 */
 "preset" = "Estilos";

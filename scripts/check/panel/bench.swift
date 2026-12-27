@@ -101,10 +101,10 @@ final class Bench {
     /// 桌面那隻收到要做的動作
     var played: [Mode] = []
 
-    init(_ library: CatLibrary, page: PanelPage = .actions, draft: CatDraft? = nil) {
+    init(_ library: CatLibrary, page: PanelPage = .actions, draft: CatDraft? = nil, startup: Startup = Startup()) {
         self.library = library; settings.catID = library.cats[0].id; stage = PanelStage(coat: draft?.coat.borrowed("panel-draft") ?? library.cats[0])
         w = NSWindow(contentRect: CGRect(origin: .zero, size: PanelView.size), styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)
-        let v = PanelView(library: library, art: PanelArt(renderer: renderer), settings: settings, stage: stage, play: { [unowned self] in played.append($0) }, page: page, draft: draft)
+        let v = PanelView(library: library, art: PanelArt(renderer: renderer), settings: settings, stage: stage, startup: startup, play: { [unowned self] in played.append($0) }, page: page, draft: draft)
         host = PanelHost(rootView: AnyView(v.environmentObject(input)))
         w.titlebarAppearsTransparent = true; w.titleVisibility = .hidden; w.isReleasedWhenClosed = false
         w.contentView = host; w.setContentSize(PanelView.size); input.start()

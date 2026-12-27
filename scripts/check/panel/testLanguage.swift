@@ -80,7 +80,7 @@ final class Memo: UserDefaults {
     // 選單列
     let t = Settings(store: nil), panel = ControlPanel(library: library, renderer: renderer, settings: t) { _ in }; t.language = .en; pump(0.1)
     let menu = FakeItem.last!.menu!; menu.delegate?.menuNeedsUpdate?(menu)
-    ok(menu.items.suffix(5).map(\.title) == ["Pause and Use the Normal Pointer", "Open Control Panel…", "Language", "", "Quit"], "選單列選單換成英文 \(menu.items.suffix(5).map(\.title))")
+    ok(menu.items.suffix(6).map(\.title) == ["Pause and Use the Normal Pointer", "Open Control Panel…", "Open at Login", "Language", "", "Quit"], "選單列選單換成英文 \(menu.items.suffix(6).map(\.title))")
     ok(FakeItem.last!.fake.toolTip == "墨墨 is your pointer", "圖示說明換成英文，貓名不翻譯"); panel.show(); pump(0.2)
     let mine = { app.windows.filter(\.isVisible).map(\.title) }; ok(mine().contains("Meow Cursor"), "面板打開了")
     let sub = menu.items[menu.items.count - 3].submenu!; sub.performActionForItem(at: sub.items.firstIndex { $0.title == "日本語" }!); pump(0.1)

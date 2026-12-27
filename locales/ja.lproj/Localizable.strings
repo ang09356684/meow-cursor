@@ -93,6 +93,11 @@
 "effects.note" = "ハート、Zzz、星";
 "rest" = "休憩";
 "rest.note" = "止まると座って眠る";
+"startup" = "自動で起動";
+"startup.note" = "ログインするとねこが登場";
+"startup.hint" = "ログインするとねこが自動で現れます。あとで「うごき」ページでオフにできます。";
+"startup.failed" = "変更できませんでした。「システム設定 → 一般 → ログイン項目」で Meow Cursor を追加または削除してください。";
+"startup.move" = "Meow Cursor を「アプリケーション」に移動し、開き直してからもう一度お試しください。";
 
 /* 調整體型 */
 "preset" = "変身";

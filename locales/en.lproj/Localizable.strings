@@ -93,6 +93,11 @@
 "effects.note" = "Hearts, Zzz, stars";
 "rest" = "Rest";
 "rest.note" = "Sits, grooms, naps if idle";
+"startup" = "Open at Login";
+"startup.note" = "The cat appears by itself";
+"startup.hint" = "The cat also opens at login. You can turn that off later under “Try moves”.";
+"startup.failed" = "Could not change this. Add or remove Meow Cursor in System Settings → General → Login Items.";
+"startup.move" = "Move Meow Cursor to the Applications folder, open it again, then try once more.";
 
 /* 調整體型 */
 "preset" = "Presets";

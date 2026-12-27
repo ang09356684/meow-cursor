@@ -93,6 +93,11 @@
 "effects.note" = "하트, Zzz, 별";
 "rest" = "휴식";
 "rest.note" = "멈추면 앉고 핥고 자요";
+"startup" = "자동 시작";
+"startup.note" = "로그인하면 고양이가 나타나요";
+"startup.hint" = "로그인하면 고양이가 자동으로 나타나요. 나중에 ‘동작’ 페이지에서 끌 수 있어요.";
+"startup.failed" = "바꾸지 못했어요. 시스템 설정 → 일반 → 로그인 항목에서 Meow Cursor를 추가하거나 제거하세요.";
+"startup.move" = "Meow Cursor를 응용 프로그램 폴더로 옮기고 다시 연 다음 시도하세요.";
 
 /* 調整體型 */
 "preset" = "빠른 변신";

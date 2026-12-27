@@ -17,7 +17,7 @@ private func megabytes() -> Double {
     func windows() -> [NSWindow] { app.windows.filter { $0.title == "Meow Cursor" && $0.isVisible } }
 
     // 選單
-    ok(open().filter { !$0.isSeparatorItem }.map(\.title) == cats.map(\.name) + ["暫停，換回原本的指標", "打開控制面板…", "語言", "結束"] && item.fake.image != nil, "選單的項目，圖示有貓臉")
+    ok(open().filter { !$0.isSeparatorItem }.map(\.title) == cats.map(\.name) + ["暫停，換回原本的指標", "打開控制面板…", "開機自動啟動", "語言", "結束"] && item.fake.image != nil, "選單的項目，圖示有貓臉")
     let icon = item.fake.image; pick("橘子"); ok(s.catID == "juzi" && open().first { $0.state == .on }?.title == "橘子" && item.fake.image !== icon, "從選單換橘子，圖示跟著換")
     pick("暫停，換回原本的指標"); ok(s.paused && item.fake.appearsDisabled && item.fake.toolTip?.contains("橘子") == true, "從選單暫停，圖示變淡")
     pick("讓橘子繼續"); ok(!s.paused && !item.fake.appearsDisabled, "從選單繼續"); pick("墨墨")

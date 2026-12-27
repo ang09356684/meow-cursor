@@ -106,6 +106,8 @@ You need macOS 14 or later and a Mac with Apple silicon.
 
 Your pointer then becomes a calico, and the app asks you to pick your first cat. To pause, switch cats or quit, click the cat face in the menu bar. Your normal pointer comes back when you quit.
 
+From then on the cat opens by itself when you log in. To stop that, click the cat face in the menu bar and untick Open at Login. The switch is also at the bottom right of the Try moves page.
+
 You can also build it yourself in about a minute, with Xcode or the Command Line Tools (`xcode-select --install`):
 
 ```bash

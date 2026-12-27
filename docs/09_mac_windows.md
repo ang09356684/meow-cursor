@@ -285,6 +285,7 @@ Claude 看不到游標，也感覺不到手感，所以**由使用者操作、�
 | `Panel*.swift`、`ControlPanel.swift` | `MeowCursor/Panel/`；不碰畫面的算法在 `MeowCursor.Core/Panel/` |
 | `App.swift` | `MeowCursor/Program.cs`、`Tray/TrayApp.cs` |
 | `Settings.swift` | `MeowCursor.Core/Settings/`，存檔在 `MeowCursor/Panel/SettingsStore.cs` |
+| `Startup.swift` | `MeowCursor/StartupEntry.cs`。`locales/` 的 `startup.*` 是 Mac 的說法，Windows 用自己的蓋掉；`startup.move` 只有 Mac 會用到 |
 | `L10n.swift` | `MeowCursor.Core/Text/` |
 | `PhotoCoat*.swift`、`Preview.swift`、`ReadmeArt.swift`、`Sim.swift` | 沒有搬。只在 Mac 做新貓、截圖和產生標準答案 |
 | `locales/`、`my-cats/`、`windows/golden/` | 兩邊讀同一份。提到 Mac 操作的句子，Windows 另外寫在 `MeowCursor.Core/Text/windows/`，六種語言都要改 |
@@ -294,7 +295,7 @@ Claude 看不到游標，也感覺不到手感，所以**由使用者操作、�
 | 項目 | Windows 版 | 為什麼 |
 |---|---|---|
 | 連按兩下 `.meowcat` | 沒有登記，要拖進面板、按「匯入…」，或把檔案拖到 `MeowCursor.exe` 上 | 不用安裝的程式不該改使用者的系統設定 |
-| 開機自動啟動 | 預設打開，在右鍵選單和「試試動作」頁可以關掉。Mac 版沒有 | 使用者要求的。寫在 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`，見 `StartupEntry.cs`；在工作管理員關掉的也會尊重。自己編譯的版本不會主動登記 |
+| 開機自動啟動 | 預設打開，在右鍵選單和「試試動作」頁可以關掉。Mac 版也有，規則一樣，做法不同（`Startup.swift`） | 使用者要求的。寫在 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`，見 `StartupEntry.cs`；在工作管理員關掉的也會尊重。自己編譯的版本不會主動登記 |
 | 畫花紋時轉動貓 | 滾輪也可以轉 | Mac 是兩指左右滑 |
 | 復原 | Ctrl+Z | |
 | 匯入的檔案多兩個上限（`CatFile.MaxStripes`、`MaxClipping`） | 特別寬又特別長的條紋、特別多層的遮罩會被拒絕 | Direct2D 畫這種圖要十幾秒，看守程式會以為主程式卡死。上限是現有的貓的二十倍以上 |

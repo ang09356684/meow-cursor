@@ -117,14 +117,25 @@
 設定存在 `UserDefaults`，打包版的檔案是 `~/Library/Preferences/local.catcursor.plist`。讀到壞值就用預設。
 
 - `catID` 哪隻貓（空的就是第一隻）、`language` 介面語言（沒有就是跟系統）、`scale` 大小（87，面板上寫 100%；範圍 43.5–174，也就是 50–200%，1 單位幾 pt）、`panelSize` 控制面板的寬高（沒拉過就沒有）、`marker` 標記（`laser`；另有 `paw`、`none`）。
-- `effects` 特效（開）、`rest` 休息動作（開）、`paused` 暫停（關）、`launchedOnce` 是否啟動過（寫在 `App.swift`）。
+- `effects` 特效（開）、`rest` 休息動作（開）、`paused` 暫停（關）、`launchedOnce` 是否啟動過（寫在 `App.swift`）、`startupAsked` 是否自動登記過開機自動啟動（寫在 `Startup.swift`）。
 - `physiques`、`coatEdits`：每隻貓調過的體型、毛色，存成 JSON。
 - 使用者的貓都存在 `~/Library/Application Support/CatCursor/cats/`。
+
+**開機自動啟動**（`Startup.swift`，用系統的 `SMAppService.mainApp`，會出現在「系統設定 → 一般 → 登入項目」）：
+
+- 規則跟 Windows 版一樣：放在「應用程式」裡的，第一次打開就自動登記，**只做這一次**。之後不管在 app 裡或系統設定關掉，都不會自己加回去。
+- 自己編譯的 `dist/` 那份不會主動登記，要的話自己打開開關。
+- 開關顯示的是系統的狀態，不是自己記的，所以在系統設定改了也會跟著變。打開選單、面板變成使用中的視窗時各問一次。
+- 問系統要跨程序，平常約 2 ms，在背景問，才不會卡住游標。
+- 沒登記過時系統回報 `notFound`，不是錯誤。本來就關著的再關一次會丟錯誤，所以成不成功只看最後的狀態。
+- 還在下載資料夾就打開時，macOS 會從唯讀的暫存位置執行（路徑有 `/AppTranslocation/`），登記了下次找不到，所以請使用者先移到「應用程式」。
+- 登入時由系統打開的那次不會跳出面板（`Startup.openedAtLogin`）。
+- 12/27 用另一個識別碼的小程式實測過：ad-hoc 簽章可以登記；同一個位置換成新版，登記還在。**沒有真的登出再登入試過。**
 
 `scripts/build.sh` 產生 `dist/Meow Cursor.app`：編譯 → 組裝（執行檔、`locales/*.lproj`、Info.plist）→ 複製圖示 → 簽章 → 離開專案資料夾跑一次，確認畫得出引導頁。`cats/` 的範例貓不會放進去。全部成功才換掉舊的，並做出 `dist/Meow-Cursor-<版本>.zip`。
 
 - Info.plist 登記了 `.meowcat` 檔，在 Finder 連按兩下會用這個 app 打開。
-- 識別碼 `local.catcursor`，最低 macOS 14.0，只有這台電腦的架構（arm64）。沒有「開機自動啟動」。
+- 識別碼 `local.catcursor`，最低 macOS 14.0，只有這台電腦的架構（arm64）。
 - 編譯器會把原始碼路徑（含電腦帳號名稱）寫進執行檔，打包時用 `strip` 拿掉；bundle 裡還找得到家目錄路徑就會失敗。
 - 簽章是 ad-hoc，沒有公證。別人下載後第一次打開預期會被擋，README 寫了怎麼放行，還沒在別台 Mac 試過。要省掉這一步，得加入 Apple Developer Program 做簽章和公證。
 - **發佈新版本**：改 `scripts/build.sh` 的 `VERSION` → 跑檢查和打包 → commit、push → `gh release create v<版本> dist/Meow-Cursor-<版本>.zip`。zip 只放在 GitHub Releases，不進版控。

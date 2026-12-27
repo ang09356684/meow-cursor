@@ -27,14 +27,14 @@ final class LanguageMenu: NSMenu {
 
 /// 控制面板視窗與選單列圖示。視窗關掉就整個釋放，不留任何計時器。
 final class ControlPanel: NSObject, NSWindowDelegate, NSMenuDelegate {
-    private let library: CatLibrary, renderer: Renderer, settings: Settings, play: (Mode) -> Void
+    private let library: CatLibrary, renderer: Renderer, settings: Settings, startup: Startup, play: (Mode) -> Void
     private var cats: [Coat] { library.cats }
     private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
     private weak var stage: PanelStage?
     private var window: NSWindow?, input: PanelInput?, bag = Set<AnyCancellable>(), faces: [String: (style: Coat.Style, image: NSImage)] = [:]
 
-    init(library: CatLibrary, renderer: Renderer, settings: Settings, play: @escaping (Mode) -> Void) {
-        self.library = library; self.renderer = renderer; self.settings = settings; self.play = play
+    init(library: CatLibrary, renderer: Renderer, settings: Settings, startup: Startup = Startup(), play: @escaping (Mode) -> Void) {
+        self.library = library; self.renderer = renderer; self.settings = settings; self.startup = startup; self.play = play
         super.init()
         let menu = NSMenu(); menu.delegate = self; item.menu = menu
         if NSApp.mainMenu == nil { NSApp.mainMenu = shortcuts() }
@@ -51,6 +51,12 @@ final class ControlPanel: NSObject, NSWindowDelegate, NSMenuDelegate {
             guard let self else { return }
             faces = faces.filter { self.library[$0.key] != nil }; refreshItem(fresh: true)
         }.store(in: &bag)
+        // 選單打開後才問到系統的狀態，要改到已經打開的選單上
+        startup.$on.receive(on: DispatchQueue.main).sink { [weak self] on in
+            self?.item.menu?.items.first { $0.action == #selector(ControlPanel.toggleStartup) }?.state = on ? .on : .off
+        }.store(in: &bag)
+        // 從選單改不成功時沒有地方講，打開面板說明
+        startup.$trouble.compactMap { $0 }.receive(on: DispatchQueue.main).sink { [weak self] _ in self?.show() }.store(in: &bag)
         // 一套貼圖約 50 MB，換貓後舊的那隻不用留著
         settings.$catID.removeDuplicates().dropFirst().receive(on: DispatchQueue.main).sink { [weak self] _ in self?.renderer.forgetCoats() }.store(in: &bag)
         refreshItem()
@@ -66,7 +72,7 @@ final class ControlPanel: NSObject, NSWindowDelegate, NSMenuDelegate {
             let first = library.starter.map { _ in CatDraft(template: CatLibrary.firstPick.id) }
             let stage = PanelStage(coat: first?.coat.borrowed("panel-draft") ?? settings.dressed(cat)), input = PanelInput()
             stage.asleep = settings.paused; self.stage = stage
-            let view = PanelView(library: library, art: PanelArt(renderer: renderer), settings: settings, stage: stage, play: play, draft: first).environmentObject(input)
+            let view = PanelView(library: library, art: PanelArt(renderer: renderer), settings: settings, stage: stage, startup: startup, play: play, draft: first).environmentObject(input)
             let w = NSWindow(contentRect: CGRect(origin: .zero, size: PanelView.size), styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                              backing: .buffered, defer: false)
             w.title = tr("app.name"); w.titleVisibility = .hidden; w.titlebarAppearsTransparent = true
@@ -89,6 +95,7 @@ final class ControlPanel: NSObject, NSWindowDelegate, NSMenuDelegate {
     /// 在 Finder 連按兩下貓咪檔
     func take(_ files: [URL]) { show(); input?.files = files }
 
+    func windowDidBecomeKey(_ n: Notification) { startup.refresh() }
     func windowDidResize(_ n: Notification) { if let v = window?.contentView { settings.panelSize = v.frame.size } }
     func windowWillClose(_ n: Notification) {
         input?.stop(); input = nil
@@ -111,7 +118,7 @@ final class ControlPanel: NSObject, NSWindowDelegate, NSMenuDelegate {
         let s = tr(settings.paused ? "status.resting" : "status.working", cat.name)
         b.toolTip = s; b.setAccessibilityLabel(tr("pair", tr("app.name"), s))
     }
-    func menuNeedsUpdate(_ menu: NSMenu) { menu.removeAllItems(); menuItems().forEach(menu.addItem) }
+    func menuNeedsUpdate(_ menu: NSMenu) { menu.removeAllItems(); menuItems().forEach(menu.addItem); startup.refresh() }
     func menuItems() -> [NSMenuItem] {
         func make(_ title: String, _ sel: Selector, key: String = "") -> NSMenuItem {
             let i = NSMenuItem(title: title, action: sel, keyEquivalent: key); i.target = self; return i
@@ -119,14 +126,16 @@ final class ControlPanel: NSObject, NSWindowDelegate, NSMenuDelegate {
         let list = cats.map { c -> NSMenuItem in
             let i = make(c.name, #selector(pick(_:))); i.representedObject = c.id; i.state = c.id == cat.id ? .on : .off; i.image = face(c); return i
         }
+        let auto = make(tr("startup"), #selector(toggleStartup)); auto.state = startup.on ? .on : .off
         // 地球圖示：看不懂現在的語言也找得到
         let lang = NSMenuItem(title: tr("language"), action: nil, keyEquivalent: "")
         lang.submenu = LanguageMenu(settings); lang.image = NSImage(systemSymbolName: "globe", accessibilityDescription: nil)
         return list + [.separator(), make(settings.paused ? tr("menu.resume", cat.name) : tr("menu.pause"), #selector(togglePause)),
-                       make(tr("menu.panel"), #selector(open), key: ","), lang, .separator(), make(tr("menu.quit"), #selector(quit), key: "q")]
+                       make(tr("menu.panel"), #selector(open), key: ","), auto, lang, .separator(), make(tr("menu.quit"), #selector(quit), key: "q")]
     }
     @objc private func pick(_ i: NSMenuItem) { if let id = i.representedObject as? String { settings.catID = id } }
     @objc private func togglePause() { settings.paused.toggle() }
+    @objc private func toggleStartup() { startup.set(!startup.on) }
     @objc private func open() { show() }
     @objc private func quit() { NSApp.terminate(nil) }
 

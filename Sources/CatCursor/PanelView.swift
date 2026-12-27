@@ -13,6 +13,7 @@ struct PanelView: View {
     let art: PanelArt
     @ObservedObject var settings: Settings
     @ObservedObject var stage: PanelStage
+    @ObservedObject var startup = Startup()
     let play: (Mode) -> Void
     /// 截圖用：預覽改放一張靜態圖（Metal 圖層截不到）
     var still = false
@@ -225,7 +226,7 @@ struct PanelView: View {
         .foregroundStyle(Color(theme.ink))
         .padding(.leading, Self.pagePad).padding(.trailing, PanelGap.l).padding(.top, 18).padding(.bottom, PanelGap.m)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .overlay(alignment: .bottom) { if let n = notice { failed(n) } }
+        .overlay(alignment: .bottom) { if let n = notice ?? startup.trouble?.text { failed(n) } }
     }
 
     private var hint: String {
@@ -262,7 +263,7 @@ struct PanelView: View {
                 if first { languageButton } else { Button(tr("cancel"), action: cancel).buttonStyle(SeamStyle()).keyOperable(cancel) }
             }
             Text(tr(first ? "welcome.hint" : "new.hint")).font(PanelType.note).foregroundStyle(Color(theme.soft)).padding(.top, 2)
-            NewCatPage(draft: Binding { draft ?? CatDraft() } set: { if draft != nil { draft = $0 } }, art: art, still: still, first: first, add: add).padding(.top, PanelGap.s)
+            NewCatPage(draft: Binding { draft ?? CatDraft() } set: { if draft != nil { draft = $0 } }, art: art, still: still, first: first, startup: startup.on, add: add).padding(.top, PanelGap.s)
         }
         .onExitCommand(perform: cancel)
     }
@@ -314,7 +315,7 @@ struct PanelView: View {
         } catch { notice = PanelNotice.text(tr("notice.remove", gone.name), error) }
     }
     private func failed(_ text: String) -> some View {
-        let close = { notice = nil }
+        let close = { notice = nil; startup.trouble = nil }
         return HStack(spacing: PanelGap.m) {
             Image(systemName: "exclamationmark.triangle.fill")
             Text(text).font(PanelType.label).fixedSize(horizontal: false, vertical: true)
@@ -376,7 +377,7 @@ struct PanelView: View {
             }
             .padding(.top, PanelGap.s)
             SeamShape().stroke(Color(theme.soft, 0.7), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [6, 6]))
-                .frame(height: 2).padding(.vertical, PanelGap.m).accessibilityHidden(true)
+                .frame(height: 2).padding(.vertical, 12).accessibilityHidden(true)
             tuning
         }
     }
@@ -416,9 +417,10 @@ struct PanelView: View {
                     Text(tr("marker")).font(PanelType.label)
                     HStack(spacing: PanelGap.xs) { ForEach(MarkerStyle.allCases, id: \.self, content: markerButton) }
                 }
-                VStack(spacing: PanelGap.xs) {
+                VStack(spacing: 0) {
                     toggle(tr("effects"), tr("effects.note"), $settings.effects)
                     toggle(tr("rest"), tr("rest.note"), $settings.rest)
+                    toggle(tr("startup"), tr("startup.note"), Binding { startup.on } set: { startup.set($0) })
                 }
             }
             .padding(.top, PanelGap.s)

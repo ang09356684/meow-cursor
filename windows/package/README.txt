@@ -13,6 +13,17 @@ https://github.com/ang09356684/meow-cursor
 請把整個資料夾放在一起，少了 MeowCursor.Guard.exe 或 runtime 就不能用。
 
 
+简体中文
+--------
+开始：双击 MeowCursor.exe。鼠标指针会变成猫，并请你做第一只猫。
+退出：在任务栏右边的猫脸上点右键，选“退出”。看不到猫脸就先点旁边的“^”。
+指针不见了：按 Ctrl+Alt+Shift+M，猫会退出，原来的指针会回来。
+开机自动启动：默认打开。在猫脸上点右键可以取消。
+移除：先取消“开机自动启动”并退出，再删掉这个文件夹。你做的猫和设置在 %APPDATA%\MeowCursor，不要了也可以删掉。
+
+请把整个文件夹放在一起，少了 MeowCursor.Guard.exe 或 runtime 就不能用。
+
+
 English
 -------
 Start: double-click MeowCursor.exe. The pointer becomes a cat, and you can make your first one.

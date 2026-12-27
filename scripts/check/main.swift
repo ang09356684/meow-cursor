@@ -102,7 +102,7 @@ if only == "all" || only == "slip" {
         check(worst.1 < (d == 45 ? 0.15 : most), "上限 \(Int(limit(d))) pt/s 以內，最差 " + say(worst.0, d, worst.1)) }
     print("   以下是已知限制，只列出數字")
     for (d, k) in [(0.0, 1.25), (0, 1.5), (0, 2), (90, 1.25), (90, 1.5), (90, 2)] { print("   超過上限", say(k * limit(d), d, slip(k * limit(d), d))) }
-    // 朝向最多轉到 62 度，差 0.2 弧度以內也不轉，沒對準時腳會往旁邊滑。每 10 度量一次，列出超過 15% 的
+    // 朝向差 0.2 弧度以內不轉，沒對準時腳會往旁邊滑。每 10 度量一次，列出超過 15% 的
     for d in stride(from: -90.0, through: 90, by: 10) { let v = limit(d) / 2, k = slip(v, d); if k > 0.15 { print("   朝向沒對準", say(v, d, k)) } }
 }
 if only == "all" || only == "ground" {

@@ -265,7 +265,10 @@ final class Brain {
     private func offset(_ yaw: Float) -> D2 {
         // (sin 對應的角度, x, y)：-90 面向觀眾、0 側面、90 背對
         let table: [(Float, Double, Double)] = [(-90, 0, -0.27), (-60, 0.31, -0.22), (-30, 0.52, -0.07), (0, 0.60, 0.10),
-                                                (25, 0.58, 0.28), (50, 0.52, 0.50), (72, 0.47, 0.95), (90, 0, 1.14)]
+                                                (25, 0.58, 0.28), (50, 0.52, 0.50),
+                                                // 沿著臉的前面往上，過了耳尖再從頭頂滑過去。走直線會穿過耳朵，擋住點擊點
+                                                (58, 0.525, 0.78), (64, 0.515, 1.04), (68, 0.47, 1.13), (72, 0.39, 1.17),
+                                                (82, 0.19, 1.175), (90, 0, 1.14)]
         let deg = asin(max(-1, min(1, sin(yaw)))) * 180 / .pi, sign: Double = cos(yaw) < 0 ? -1 : 1
         var i = 0
         while i < table.count - 2, deg > table[i + 1].0 { i += 1 }
@@ -302,9 +305,8 @@ final class Brain {
         if len > ropeLength + 0.5 {
             rope /= len; tailEnd = pointer - rope * ropeLength
             if abs(rope.x) > 0.25, shakeMode == nil { facingRight = rope.x > 0 }
-            // 畫面上下被壓扁，換回地面的方向；斜上方停在 62 度，只有幾乎垂直往上才整隻背對
+            // 畫面上下被壓扁，換回地面的方向
             var a = Float(atan2(rope.y / Double(Rig.sinB), abs(rope.x))) * 180 / .pi
-            a = a > 81 ? 90 : min(a, 62)
             if mode == .drag { a = min(a, 30) }
             let t = (facingRight ? a : 180 - a) * .pi / 180
             if abs(wrapPi(t - yawTarget)) > 0.2 { yawTarget = t }

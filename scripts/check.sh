@@ -3,7 +3,6 @@
 # 每種體型都用兩種大小跑：58 偏小，91 接近預設的 87。只想跑一種：SIZES=58 scripts/check.sh std
 # 已知沒過的項目，後面會標「已知」：
 #   cover 忙：垂直往上移動後馬上忙碌，貓轉身途中擋住點擊點一瞬間
-#   edge（全部最大、大小 58）：往上快速移動的途中按試播，手有一瞬間超出畫布。真的用滑鼠點不會
 set -e
 cd "$(dirname "$0")/.."
 out=.build/check; mkdir -p "$out"
@@ -22,7 +21,7 @@ wait $a; wait $b; wait $g; wait $v
 tmp="$(mktemp -d)"; trap 'chmod -R u+w "$tmp"; rm -rf "$tmp"' EXIT
 "$out/coat" --cats cats "$tmp" > "$out/coat.txt" 2>/dev/null || echo "NG 毛色檢查中途停掉" >> "$out/coat.txt"
 # 列出沒過的項目，跟 known 完全一樣的才標「已知」；數字變差就不會符合
-known='^cover .*忙：1/180 load 90°×1 *$|^edge max 58 .*：."paw[LR]": 1.0, "paw[LR]": 1.0.$'
+known='^cover .*忙：1/180 load 90°×1 *$'
 bad=0; old=0
 ng() { # 檔案 說明
     while IFS= read -r line; do

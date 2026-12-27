@@ -169,7 +169,7 @@ struct CoatPage: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 0) { ForEach(swatches) { patch($0, now: now, on: $0.id == part.id, count: swatches.count).frame(maxWidth: .infinity) } }
             let eyes = part.id == "eye", key = eyes ? side.rawValue : part.id
-            ToneEditor(part: part, hex: now.color(key).uppercased(), same: !changed(key, now), side: eyes ? Binding { side } set: { pen.flush(); side = $0 } : nil,
+            ToneEditor(part: part, hex: now.color(key).uppercased(), same: !changed(key, now) || key == "collar" && now.wear == .off, side: eyes ? Binding { side } set: { pen.flush(); side = $0 } : nil,
                        wear: part.id == "collar" ? Binding { now.wear } set: { pen.flush(); settings.wear(cat, $0) } : nil,
                        dragging: $dragging, pen: pen, still: still) { settings.paint(cat, key, $0) }
                 .id(cat.id + key).padding(.top, PanelGap.s)

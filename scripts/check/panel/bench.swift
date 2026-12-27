@@ -117,7 +117,7 @@ final class Bench {
     // MARK: 照名稱找
 
     /// 照輔助功能的名稱找控制項。版面移動時測試不用改；名稱不見了 VoiceOver 也念不到，本來就該失敗
-    struct Part { let label: String, value: String, frame: CGRect, focused: Bool }
+    struct Part { let label: String, value: String, frame: CGRect, focused: Bool, enabled: Bool }
     var parts: [Part] {
         var out: [Part] = []
         // SwiftUI 的節點沒有正式宣告符合 NSAccessibilityProtocol，所以用名稱讀
@@ -127,7 +127,8 @@ final class Bench {
             let p = Part(label: read(o, "accessibilityLabel") as? String ?? "",
                          value: v as? String ?? (v as? NSNumber)?.stringValue ?? read(o, "accessibilityValueDescription") as? String ?? "",
                          frame: CGRect(x: f.minX, y: PanelView.size.height - f.maxY, width: f.width, height: f.height),
-                         focused: o.responds(to: NSSelectorFromString("isAccessibilityFocused")) && o.value(forKey: "accessibilityFocused") as? Bool == true)
+                         focused: o.responds(to: NSSelectorFromString("isAccessibilityFocused")) && o.value(forKey: "accessibilityFocused") as? Bool == true,
+                         enabled: !o.responds(to: NSSelectorFromString("isAccessibilityEnabled")) || o.value(forKey: "accessibilityEnabled") as? Bool != false)
             if depth > 0, !p.label.isEmpty || !p.value.isEmpty { out.append(p) }
             if depth < 40 { for case let c as NSObject in read(o, "accessibilityChildren") as? [Any] ?? [] { walk(c, depth + 1) } }
         }

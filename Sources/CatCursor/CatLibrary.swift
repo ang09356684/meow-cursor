@@ -8,6 +8,14 @@ struct CoatEdit: Codable, Equatable {
     var wear: CollarWear?                // nil = 照原本。顏色在 colors 的 collar，脫掉再戴回來還是同一個顏色
     var isEmpty: Bool { colors.isEmpty && hidden == nil && painted == nil && wear == nil }
 }
+extension CoatEdit {
+    /// 看不懂的戴法（以後的新版寫的）當作沒選。整筆讀不出來的話，所有貓改過的顏色和花紋都會不見
+    init(from d: Decoder) throws {
+        let c = try d.container(keyedBy: CodingKeys.self)
+        colors = try c.decodeIfPresent([String: String].self, forKey: .colors) ?? [:]; hidden = try c.decodeIfPresent([String].self, forKey: .hidden)
+        painted = try c.decodeIfPresent([Coat.Shape].self, forKey: .painted); wear = try? c.decodeIfPresent(CollarWear.self, forKey: .wear)
+    }
+}
 /// 不戴、只戴項圈、加鈴鐺
 enum CollarWear: String, CaseIterable, Codable { case off, band, bell; var title: String { tr("collar.\(self)") } }
 

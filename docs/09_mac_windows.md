@@ -154,6 +154,7 @@ powershell -ExecutionPolicy Bypass -File windows\package.ps1
 | 2026-12-27 | A | 項圈和鈴鐺：跟 `collar.png` 的 10 格比，骨架跟 `collar.json` 比；另外用 8 種體型 × 15 種動作 × 3 個時間點 × 6 個方向，比省略計算和不省略的圖 | 平均每個色階差 0.01–0.03。2160 張裡最差的一張約 10 個像素不同，都在輪廓邊緣。`dotnet test` 263 項全部通過 |
 | 2026-12-27 | A | 沒戴項圈的貓有沒有變慢 | 用 CPU 畫沒有差別（每張約 1.2–1.5 ms）；用顯示卡每張多 2–7 微秒。戴著項圈時，算骨架多 9 微秒 |
 | 2026-12-27 | A | 用貓原本沒有的顏色畫花紋 | 正在畫的那一筆會變成洋紅色，放開後才正常（Mac 是放開後也不對）。已修好，並加了測試 |
+| 2026-12-27 | A | 放大看大貓：`dotnet test` 277 項；另外在真的面板上用程式按按鈕、送滾輪，不用顯示卡 | 全部通過。放到最大時面板最慢 23 ms 回應。右鍵拖曳、觸控板兩指張開還沒有人實際試過 |
 
 **還沒試過的**（需要人操作，或電腦 A 沒有那個設備）：觸控板兩指在瀏覽器裡捲動時貓會不會滾成球、瀏覽器以外的播放器的全螢幕影片、網頁影片的進度條、以系統管理員執行的視窗上看不看得到指標、從網頁下載時防毒會不會誤報、真的「允許變更」畫面和鎖定畫面、睡眠、切換使用者、縮放比例不同的螢幕、獨佔全螢幕的遊戲、用音量鍵讓貓喵、觸控板捲動、用輸入法打貓的名字、螢幕報讀、從網頁下載後第一次打開的「Windows 已保護您的電腦」（只看過另一種「無法確認發行者」的警告，按「執行」後正常）、Windows 10、ARM 電腦。七種語言裡只有 Windows 才有的句子（`MeowCursor.Core/Text/windows/`）是 Claude 寫的，沒有請母語的人看過。
 
@@ -292,7 +293,7 @@ Claude 看不到游標，也感覺不到手感，所以**由使用者操作、�
 | `CatFile.swift`、`CatLibrary.swift` | `MeowCursor.Core/Coats/CatFile.cs`、`CatLibrary.cs`、`CoatEdit.cs`；設定在 `MeowCursor.Core/Settings/` |
 | `Marker.swift`、`Effects.swift` | `MeowCursor/Drawing/MarkerArt.cs`、`EffectArt.cs` |
 | `Desktop*.swift` | `MeowCursor/Desktop/`、`Safety/`、`MeowCursor.Guard/`。做法不同，只對照行為 |
-| `Panel*.swift`、`ControlPanel.swift` | `MeowCursor/Panel/`；不碰畫面的算法在 `MeowCursor.Core/Panel/` |
+| `Panel*.swift`、`ControlPanel.swift` | `MeowCursor/Panel/`；不碰畫面的算法在 `MeowCursor.Core/Panel/`。`PanelZoom.swift` 是 `PanelLens.cs`、`PanelStage.Zoom.cs` 和 `ZoomButtons.cs` |
 | `App.swift` | `MeowCursor/Program.cs`、`Tray/TrayApp.cs` |
 | `Settings.swift` | `MeowCursor.Core/Settings/`，存檔在 `MeowCursor/Panel/SettingsStore.cs` |
 | `Startup.swift` | `MeowCursor/StartupEntry.cs`。`locales/` 的 `startup.*` 是 Mac 的說法，Windows 用自己的蓋掉；`startup.move` 只有 Mac 會用到 |
@@ -306,7 +307,8 @@ Claude 看不到游標，也感覺不到手感，所以**由使用者操作、�
 |---|---|---|
 | 連按兩下 `.meowcat` | 沒有登記，要拖進面板、按「匯入…」，或把檔案拖到 `MeowCursor.exe` 上 | 不用安裝的程式不該改使用者的系統設定 |
 | 開機自動啟動 | 預設打開，在右鍵選單和「試試動作」頁可以關掉。Mac 版也有，規則一樣，做法不同（`Startup.swift`） | 使用者要求的。寫在 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`，見 `StartupEntry.cs`；在工作管理員關掉的也會尊重。自己編譯的版本不會主動登記 |
-| 畫花紋時轉動貓 | 滾輪也可以轉 | Mac 是兩指左右滑 |
+| 放大看大貓 | 滾輪放大、縮小，觸控板兩指張開也會變成滾輪；放大後按住右鍵拖是移動；Ctrl＋、Ctrl－、Ctrl 0。畫花紋時滾輪也是放大，不再是轉動，要轉就拖貓旁邊的空白處 | 觸控板兩指滑和滑鼠滾輪分不出來，所以都當成放大。Mac 的兩指滑是移動 |
+| 放大後畫得慢 | 畫大貓最多用一半的時間（`StageView.ShortestWait`） | 沒有顯示卡時，放大 8 倍一張要 22 ms（電腦 A），沒放大是 4 ms。有顯示卡都不到 1 ms |
 | 復原 | Ctrl+Z | |
 | 匯入的檔案多兩個上限（`CatFile.MaxStripes`、`MaxClipping`） | 特別寬又特別長的條紋、特別多層的遮罩會被拒絕 | Direct2D 畫這種圖要十幾秒，看守程式會以為主程式卡死。上限是現有的貓的二十倍以上 |
 | 設定檔壞了 | 改名成 `settings.json.damaged` 留著，再從預設值開始 | 不會弄丟畫過的花紋 |

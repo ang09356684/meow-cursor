@@ -88,11 +88,15 @@
 "marker.named" = "クリックの印：%@";
 "marker.laser" = "レーザー";
 "marker.paw" = "肉球";
+"marker.arrow" = "矢印";
 "marker.none" = "なし";
 "effects" = "エフェクト";
 "effects.note" = "ハート、Zzz、星";
 "rest" = "休憩";
 "rest.note" = "止まると座って眠る";
+"capture" = "スクショに写さない";
+"capture.note" = "画面共有でポインタも消える";
+"capture.note.arrow" = "画面共有では矢印だけ見える";
 "startup" = "自動で起動";
 "startup.note" = "ログインするとねこが登場";
 "startup.hint" = "ログインするとねこが自動で現れます。あとで「うごき」ページでオフにできます。";
@@ -137,6 +141,11 @@
 "swatch.nose" = "鼻";
 "swatch.earInner" = "耳の内側";
 "swatch.yarn" = "毛糸玉";
+"swatch.collar" = "首輪";
+"swatch.bell" = "鈴";
+"collar.off" = "なし";
+"collar.band" = "首輪";
+"collar.bell" = "鈴つき";
 "eyes.both" = "両目";
 "eyes.left" = "左目";
 "eyes.right" = "右目";

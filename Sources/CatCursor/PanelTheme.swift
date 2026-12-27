@@ -81,7 +81,7 @@ enum PanelType {
     /// 每種語言的手寫字型與字級倍率，粗細都挑接近的。前面的沒裝就用後面的，都沒有就用系統圓體
     private static let hands: [Language: [(name: String, scale: CGFloat)]] = {
         let latin: [(String, CGFloat)] = [("ChalkboardSE-Bold", 0.92), ("Noteworthy-Bold", 0.95)]
-        return [.zh: [("HannotateTC-W7", 1), ("STYuanti-TC-Bold", 1)], .ja: [("TsukuBRdGothic-Bold", 1), ("HiraMaruProN-W4", 1)],
+        return [.zh: [("HannotateTC-W7", 1), ("STYuanti-TC-Bold", 1)], .hans: [("HannotateSC-W7", 1), ("STYuanti-SC-Bold", 1)], .ja: [("TsukuBRdGothic-Bold", 1), ("HiraMaruProN-W4", 1)],
                 .ko: [("BMJUAOTF", 1.05), ("AppleSDGothicNeo-Bold", 1)], .th: [("SukhumvitSet-Bold", 1), ("Thonburi-Bold", 0.95)], .en: latin, .es: latin]
     }()
     /// 貓名和小標用手寫體，其他用系統字。貓名是使用者取的，可能跟介面不同語言，所以傳進來挑一個每個字都有的字型

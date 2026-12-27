@@ -1,4 +1,4 @@
-**English** | [繁體中文](README.zh-Hant.md) | [日本語](README.ja.md) | [ไทย](README.th.md) | [한국어](README.ko.md) | [Español](README.es.md)
+**English** | [繁體中文](README.zh-Hant.md) | [简体中文](README.zh-Hans.md) | [日本語](README.ja.md) | [ไทย](README.th.md) | [한국어](README.ko.md) | [Español](README.es.md)
 
 # Meow Cursor
 
@@ -16,7 +16,7 @@ Move the mouse and the cat runs after it. Click, and it reaches out and taps wit
 - 13 built-in coats. You can change the colors, markings and body shape, give each eye its own color, or paint your own markings with a brush.
 - Make a cat that looks like your own from photos, then save it as a file to share with friends.
 - It needs no internet connection and asks for no system permissions.
-- Supports six languages: English, Traditional Chinese, Japanese, Thai, Korean and Spanish. It uses your system language by default, and you can change it.
+- Supports seven languages: English, Traditional and Simplified Chinese, Japanese, Thai, Korean and Spanish. It uses your system language by default, and you can change it.
 
 ## Moves
 

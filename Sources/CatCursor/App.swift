@@ -39,6 +39,7 @@ final class AppController: NSObject, NSApplicationDelegate {
         brain.physique = coat.physique ?? Physique()
         desktop.markerStyle = settings.marker
         desktop.effectsEnabled = settings.effects
+        desktop.hiddenFromCapture = settings.capture
         brain.scale = Float(settings.scale)
         brain.restEnabled = settings.rest
         if settings.paused { if desktop.running { desktop.stop() } } else if !desktop.running { desktop.start() }

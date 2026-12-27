@@ -191,15 +191,16 @@ final class ControlPanel: NSObject, NSWindowDelegate, NSMenuDelegate {
                 save(calico, .coat, "calico-coat", dark: dark) { $0.paint(calico, "orange", "#B4682B"); $0.flip(calico, calico.groups[0]) }
             }
             guard let white = CoatTemplates.all.first(where: { $0.id == "white" }), let plain = try? library.add(white, name: "麻糬") else { return }
-            do {
-                let s = Settings(store: nil); s.catID = plain.id; s.paint(plain, "eyeR", "#E2B53C")
-                let stage = PanelStage(coat: s.dressed(plain)), out = "\(stem)-eyes.png"; stage.drag(-.pi / 2 - stage.yaw, dt: 0); for _ in 0..<240 { stage.step(1 / 60) }
-                if let im = image(library: library, art: art, settings: s, stage: stage, dark: false, page: .coat, swatch: "eye") { Preview.write(im, out); print(out) }
+            for (name, swatch) in [("eyes", "eye"), ("collar", "collar")] {
+                let s = Settings(store: nil); s.catID = plain.id
+                if swatch == "eye" { s.paint(plain, "eyeR", "#E2B53C") } else { s.wear(plain, .bell) }
+                let stage = PanelStage(coat: s.dressed(plain)), out = "\(stem)-\(name).png"; if swatch == "eye" { stage.drag(-.pi / 2 - stage.yaw, dt: 0) }; for _ in 0..<240 { stage.step(1 / 60) }
+                if let im = image(library: library, art: art, settings: s, stage: stage, dark: false, page: .coat, swatch: swatch) { Preview.write(im, out); print(out) }
             }
             for look in [PaintBrush.Look.whole, .head] { for dark in [false, true] {
                 let s = Settings(store: nil), stage = PanelStage(coat: plain), head = look == .head; s.catID = plain.id
                 stage.drag((head ? -0.35 : -1.05) - stage.yaw, dt: 0); stage.brush = PaintBrush(color: head ? "orange" : "dark", look: look); for _ in 0..<240 { stage.step(1 / 60) }
-                scribble(s, plain, stage); stage.past = [[]]; stage.coat = s.dressed(plain).borrowed("panel-paint")
+                scribble(s, plain, stage); stage.past = [[]]; stage.coat = s.dressed(plain).forPainting
                 let out = "\(stem)-paint\(head ? "-head" : "")\(dark ? "-dark" : "").png"
                 if let im = image(library: library, art: art, settings: s, stage: stage, dark: dark, page: .coat) { Preview.write(im, out); print(out) }
             } }

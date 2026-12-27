@@ -41,6 +41,7 @@ final class PanelArt {
     static func face(_ r: Renderer, _ coat: Coat, px: Int, yaw: Float = -.pi / 2 + 0.10, tilt: Float = 0.06,
                      ink: Float = 0.013, border: Float = 0.030) -> CGImage? {
         var p = Pose()
+        var coat = coat; coat.collar = nil   // 沒有脖子，項圈沒地方戴
         p.head = V3(0, 0, 0.55); p.chest = p.head; p.eyeOpen = 1; p.headPitch = 0.34; p.headRoll = tilt
         func head(_ center: V2, _ span: Float, _ px: Int) -> CGImage? {
             var g = rig(coat, p, yaw: yaw, center: center, span: span, px: Float(px), ink: ink, border: border, time: 0)

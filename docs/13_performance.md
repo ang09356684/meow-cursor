@@ -180,6 +180,7 @@ Mac 和 Windows 有新想法時先互相說，一起判斷合不合理，再由�
 
 ```bash
 scripts/check/perf.sh same             # 離屏比對：特效有沒有被切到、小貼圖、循環播放、省略的重畫
+scripts/check/perf.sh shots <檔> 110 collar   # 戴著項圈量畫一張的時間，比沒戴多 3–10%
 scripts/check/perf.sh same desk        # 桌面上跑約 45 秒：視窗位置、停下對準、睡熟、醒來
 scripts/check/perf.sh same border      # 桌面上跑約 30 秒：兩個螢幕的交界，要接兩個螢幕
 scripts/check/perf.sh live             # 量每種狀態的耗用，約 55 秒

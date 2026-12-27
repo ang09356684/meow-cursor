@@ -88,11 +88,15 @@
 "marker.named" = "เครื่องหมายจุดคลิก: %@";
 "marker.laser" = "เลเซอร์";
 "marker.paw" = "อุ้งเท้า";
+"marker.arrow" = "ลูกศร";
 "marker.none" = "ไม่แสดง";
 "effects" = "เอฟเฟกต์";
 "effects.note" = "หัวใจ, Zzz, ดาว";
 "rest" = "พักผ่อน";
 "rest.note" = "หยุดนิ่งแล้วนั่ง เลียขน หลับ";
+"capture" = "ซ่อนแมวในภาพหน้าจอ";
+"capture.note" = "แชร์หน้าจอก็ไม่เห็นตัวชี้";
+"capture.note.arrow" = "แชร์หน้าจอเห็นแค่ลูกศร";
 "startup" = "เปิดอัตโนมัติ";
 "startup.note" = "แมวมาเองเมื่อเข้าสู่ระบบ";
 "startup.hint" = "แมวจะมาเองเมื่อเข้าสู่ระบบ ปิดได้ทีหลังในหน้า “ลองท่าทาง”";
@@ -137,6 +141,11 @@
 "swatch.nose" = "จมูก";
 "swatch.earInner" = "ในหู";
 "swatch.yarn" = "ไหมพรม";
+"swatch.collar" = "ปลอกคอ";
+"swatch.bell" = "กระดิ่ง";
+"collar.off" = "ไม่ใส่";
+"collar.band" = "ปลอกคอ";
+"collar.bell" = "มีกระดิ่ง";
 "eyes.both" = "ทั้งสอง";
 "eyes.left" = "ซ้าย";
 "eyes.right" = "ขวา";

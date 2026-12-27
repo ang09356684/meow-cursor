@@ -210,6 +210,9 @@ struct MarkerIcon: View {
             if style == .none {
                 let r = CGRect(x: s.width / 2 - 12, y: s.height / 2 - 12, width: 24, height: 24)
                 g.stroke(Path(ellipseIn: r), with: .color(Color(theme.soft)), style: StrokeStyle(lineWidth: 2, lineCap: .round, dash: [4, 5]))
+            } else if style == .arrow {
+                let im = NSCursor.arrow.image, k = 27 / Self.arrow.height   // 只看有畫的那一塊，才會在正中間
+                g.draw(Image(nsImage: im), in: CGRect(x: s.width / 2 - Self.arrow.midX * k, y: s.height / 2 - Self.arrow.midY * k, width: im.size.width * k, height: im.size.height * k))
             } else {
                 g.withCGContext { c in
                     let k: CGFloat = 1.8
@@ -218,8 +221,18 @@ struct MarkerIcon: View {
                 }
             }
         }
-        .frame(width: 60, height: 40).accessibilityHidden(true)
+        .frame(width: 56, height: 40).accessibilityHidden(true)
     }
+    /// 系統箭頭的圖裡有畫的範圍，y 往下
+    private static let arrow: CGRect = {
+        let im = NSCursor.arrow.image, w = Int(im.size.width), h = Int(im.size.height), all = CGRect(origin: .zero, size: im.size)
+        guard let c = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue), let d = c.data else { return all }
+        NSGraphicsContext.saveGraphicsState(); NSGraphicsContext.current = NSGraphicsContext(cgContext: c, flipped: false)
+        im.draw(in: all); NSGraphicsContext.restoreGraphicsState()
+        var r = CGRect.null
+        for y in 0..<h { for x in 0..<w where d.load(fromByteOffset: y * c.bytesPerRow + x * 4 + 3, as: UInt8.self) > 128 { r = r.union(CGRect(x: x, y: y, width: 1, height: 1)) } }
+        return r.isNull ? all : r
+    }()
 }
 extension MarkerStyle {
     var title: String { tr("marker.\(self)") }

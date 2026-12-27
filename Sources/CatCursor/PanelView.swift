@@ -8,6 +8,8 @@ struct PanelView: View {
     static let size = CGSize(width: 1008, height: 720), largest = CGSize(width: 1600, height: 960)
     /// 右邊的紙固定這麼寬，視窗拉寬時多出來的都給左邊
     private static let pageWidth: CGFloat = 568, pagePad: CGFloat = PanelGap.xl
+    /// 右頁裡面可以放東西的寬度
+    static let pageRoom = pageWidth - pagePad - PanelGap.l
 
     @ObservedObject var library: CatLibrary
     let art: PanelArt
@@ -38,8 +40,7 @@ struct PanelView: View {
     private var cat: Coat { library[settings.catID] ?? cats[0] }
     private var dressed: Coat { settings.dressed(cat) }
     /// 左邊的大貓：新增時是還沒加進來的那隻
-    /// 畫花紋時用另一份貼圖，還沒畫完的不會影響桌面的貓
-    private var shown: Coat { draft.map { $0.coat.borrowed("panel-draft") } ?? (stage.brush == nil ? dressed : dressed.borrowed("panel-paint")) }
+    private var shown: Coat { draft.map { $0.coat.borrowed("panel-draft") } ?? (stage.brush == nil ? dressed : dressed.forPainting) }
     private var theme: PanelTheme { PanelTheme(held ?? shown, dark: scheme == .dark) }
     private var drag: Binding<Bool> {
         Binding { dragging } set: { on in
@@ -412,14 +413,15 @@ struct PanelView: View {
                 Text("\(Int((settings.scale / Settings.defaultScale * 100).rounded()))%").font(PanelType.note.monospacedDigit()).foregroundStyle(Color(theme.soft))
             }
             YarnSlider(value: $settings.scale, range: Settings.scaleRange, home: Settings.defaultScale, lead: Self.pagePad)
-            HStack(alignment: .top, spacing: PanelGap.xl) {
-                VStack(alignment: .leading, spacing: PanelGap.xs) {
-                    Text(tr("marker")).font(PanelType.label)
-                    HStack(spacing: PanelGap.xs) { ForEach(MarkerStyle.allCases, id: \.self, content: markerButton) }
+            // 兩欄一樣寬，每列 44；記號占兩列
+            HStack(alignment: .top, spacing: PanelGap.l) {
+                VStack(spacing: 0) {
+                    markers
+                    toggle(tr("effects"), tr("effects.note"), $settings.effects)
                 }
                 VStack(spacing: 0) {
-                    toggle(tr("effects"), tr("effects.note"), $settings.effects)
                     toggle(tr("rest"), tr("rest.note"), $settings.rest)
+                    toggle(tr("capture"), tr(settings.marker == .arrow ? "capture.note.arrow" : "capture.note"), $settings.capture)
                     toggle(tr("startup"), tr("startup.note"), Binding { startup.on } set: { startup.set($0) })
                 }
             }
@@ -427,11 +429,18 @@ struct PanelView: View {
         }
     }
 
+    private var markers: some View {
+        VStack(alignment: .leading, spacing: PanelGap.xs) {
+            Text(tr("marker")).font(PanelType.label)
+            HStack(spacing: 0) { ForEach(MarkerStyle.allCases, id: \.self, content: markerButton) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading).frame(height: 88, alignment: .top)
+    }
     private func markerButton(_ m: MarkerStyle) -> some View {
         let on = settings.marker == m, pick = { settings.marker = m }
         return Button(action: pick) {
-            VStack(spacing: 2) { MarkerIcon(style: m); Text(m.title).font(PanelType.note.weight(on ? .semibold : .regular)) }
-                .frame(width: 76, height: 72).overlay(YarnLoop(shown: on).padding(2))
+            VStack(spacing: -4) { MarkerIcon(style: m); Text(m.title).font(PanelType.note.weight(on ? .semibold : .regular)) }
+                .lineLimit(1).minimumScaleFactor(0.85).padding(.bottom, 4).padding(.horizontal, 5).frame(width: 61, height: 64).overlay(YarnLoop(shown: on).padding(1))
         }
         .buttonStyle(StickerStyle()).keyOperable(pick)
         .accessibilityLabel(tr("marker.named", m.title)).accessibilityAddTraits(on ? .isSelected : [])

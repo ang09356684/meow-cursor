@@ -8,7 +8,7 @@ final class Settings: ObservableObject {
     static let scaleRange: ClosedRange<Double> = defaultScale * 0.5...defaultScale * 2
 
     private enum Key {
-        static let catID = "catID", scale = "scale", marker = "marker", effects = "effects", rest = "rest", paused = "paused", physiques = "physiques", coats = "coatEdits", language = "language", panel = "panelSize"
+        static let catID = "catID", scale = "scale", marker = "marker", effects = "effects", rest = "rest", capture = "capture", paused = "paused", physiques = "physiques", coats = "coatEdits", language = "language", panel = "panelSize"
     }
     /// nil 表示不存檔（截圖與測試用）
     private let store: UserDefaults?
@@ -25,6 +25,8 @@ final class Settings: ObservableObject {
     @Published var marker: MarkerStyle = .laser { didSet { store?.set(marker.rawValue, forKey: Key.marker) } }
     @Published var effects = true { didSet { store?.set(effects, forKey: Key.effects) } }
     @Published var rest = true { didSet { store?.set(rest, forKey: Key.rest) } }
+    /// 截圖、錄影、分享畫面時拍不到貓（別人也看不到指標）
+    @Published var capture = false { didSet { store?.set(capture, forKey: Key.capture) } }
     /// 每隻貓各自調過的體型，沒調過的不在裡面
     @Published var physiques: [String: Physique] = [:] {
         didSet { if physiques != oldValue { store?.set(try? JSONEncoder().encode(physiques), forKey: Key.physiques) } }
@@ -49,6 +51,7 @@ final class Settings: ObservableObject {
         if let v = (s.object(forKey: Key.marker) as? String).flatMap(MarkerStyle.init) { _marker = Published(initialValue: v) }
         if let v = Settings.bool(s.object(forKey: Key.effects)) { _effects = Published(initialValue: v) }
         if let v = Settings.bool(s.object(forKey: Key.rest)) { _rest = Published(initialValue: v) }
+        if let v = Settings.bool(s.object(forKey: Key.capture)) { _capture = Published(initialValue: v) }
         if let d = s.data(forKey: Key.physiques), let v = try? JSONDecoder().decode([String: Physique].self, from: d) { _physiques = Published(initialValue: v) }
         if let d = s.data(forKey: Key.coats), let v = try? JSONDecoder().decode([String: CoatEdit].self, from: d) { _coatEdits = Published(initialValue: v) }
         if let v = (s.object(forKey: Key.language) as? String).flatMap(Language.init) { _language = Published(initialValue: v); L10n.choice = v }

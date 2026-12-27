@@ -15,6 +15,12 @@ import simd
     ok(marks.isEmpty, "\(MarkerStyle.allCases.count) 種點擊記號都選得到 \(marks)")
     b.tap("特效"); b.tap("休息"); ok(!s.effects && !s.rest && b["特效"]?.value == "0", "關掉特效和休息")
     b.tap("特效"); b.tap("休息"); ok(s.effects && s.rest && b["特效"]?.value == "1", "再打開")
+    ok(!s.capture && b["截圖時不拍到貓"]?.value == "0", "一開始截圖拍得到")
+    b.tap("截圖時不拍到貓"); ok(s.capture && b["截圖時不拍到貓"]?.value == "1", "截圖的開關按了會變")
+    b.tap("截圖時不拍到貓"); ok(!s.capture && s.effects && s.rest, "再按一次就變回來，不影響別的開關")
+    let store = Memo(), kept = Settings(store: store); kept.capture = true
+    let again = Settings(store: store); ok(again.capture, "截圖的開關會記住")
+    store.set(1, forKey: "capture"); let bad = Settings(store: store); ok(!bad.capture, "壞的紀錄用預設")
 
     b.tap("暫停"); ok(s.paused && st.asleep && b.has("繼續"), "暫停，大貓去睡")
     b.played = []; b.tap("左手拍"); ok(b.played.isEmpty && st.playing == .pawL, "暫停時只有大貓會動")
@@ -52,17 +58,19 @@ import simd
 /// 只用鍵盤：Tab 走得到每個控制項，空白鍵和方向鍵有作用
 @MainActor func keyboard() {
     let b = Bench(CatLibrary(builtIn: cats, folder: nil)), s = b.settings
-    let stay = Set(PanelPage.allCases.map(\.title) + ["新增貓咪", "暫停", "繼續"])   // 按了會離開這一頁，另外試
+    let stay = Set(PanelPage.allCases.map(\.title) + PanelFacing.allCases.map { "看\($0.title)" } + ["新增貓咪", "暫停", "繼續"])   // 按了會離開這一頁或只是轉方向，另外試
     var worked = Set<String>()
     let been = b.tour { name in
-        let n = name ?? "滑桿", was = (s.catID, s.marker, s.effects, s.rest, s.scale, b.played.count)
-        if name == nil { b.right() } else if !stay.contains(n), !n.hasPrefix("看") { b.space() }
-        if wait(0.2, { (s.catID, s.marker, s.effects, s.rest, s.scale) != (was.0, was.1, was.2, was.3, was.4) || b.played.count != was.5 }) { worked.insert(n) }
+        func now() -> [String] { [s.catID, "\(s.marker)", "\(s.scale)", "\(b.played.count)"] + [s.effects, s.rest, s.capture].map(String.init) }
+        let n = name ?? "滑桿", was = now()
+        if name == nil { b.right() } else if !stay.contains(n) { b.space() }
+        if wait(0.2, { now() != was }) { worked.insert(n) }
     }
     ok(Set(b.played).count == actions.count, "鍵盤按得到 \(actions.count) 個動作，實際 \(Set(b.played).count)")
     let want = ["選橘子", "滑桿"] + MarkerStyle.allCases.dropFirst().map { "點擊記號：\($0.title)" }
     ok(want.allSatisfy(worked.contains), "鍵盤可以換貓、調大小、換記號 \(want.filter { !worked.contains($0) })")
-    ok(worked.contains { $0.hasPrefix("特效") } && worked.contains { $0.hasPrefix("休息") }, "鍵盤可以切特效和休息")
+    let flips = ["特效", "休息", "截圖時不拍到貓"]
+    ok(flips.allSatisfy { f in worked.contains { $0.hasPrefix(f) } }, "鍵盤切得到 \(flips.count) 個開關 \(worked.sorted())")
     ok(Set(PanelFacing.allCases.map { "看\($0.title)" }).union(PanelPage.allCases.map(\.title)).union(["新增貓咪", "暫停"]).isSubset(of: been), "走得到方向、分頁、新增、暫停")
     ok(b.input.keyboard, "用鍵盤時會顯示目前在哪一個")
 

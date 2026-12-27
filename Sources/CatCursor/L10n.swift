@@ -3,17 +3,19 @@ import Foundation
 /// 介面支援的語言。rawValue 就是 locales/<語言>.lproj 的名稱，也是存進設定的值。
 /// 新增一種語言：多一個資料夾、這裡多一個 case，再到 PanelType 挑手寫字型。
 enum Language: String, CaseIterable, Identifiable {
-    case zh = "zh-Hant", en, ja, th, ko, es
+    case zh = "zh-Hant", hans = "zh-Hans", en, ja, th, ko, es
     var id: String { rawValue }
     /// 用自己的文字寫，看不懂現在的介面也找得到
     var name: String {
-        switch self { case .zh: return "繁體中文"; case .en: return "English"; case .ja: return "日本語"; case .th: return "ไทย"; case .ko: return "한국어"; case .es: return "Español" }
+        switch self { case .zh: return "繁體中文"; case .hans: return "简体中文"; case .en: return "English"; case .ja: return "日本語"; case .th: return "ไทย"; case .ko: return "한국어"; case .es: return "Español" }
     }
-    private var code: String { String(rawValue.prefix(2)) }
 
-    /// 照使用者的語言順序挑第一個有支援的，都沒有就用英文。各種中文都用繁體
+    /// 照使用者的語言順序挑第一個有支援的，都沒有就用英文。中文看用哪種字：台灣、香港、澳門是繁體，中國、新加坡是簡體
     static func match(_ preferred: [String]) -> Language {
-        preferred.lazy.compactMap { p in allCases.first { $0.code == Locale.Language(identifier: p).languageCode?.identifier } }.first ?? .en
+        preferred.lazy.compactMap { p in
+            let l = Locale.Language(identifier: p), code = l.languageCode?.identifier ?? ""
+            return Language(rawValue: code == "zh" ? "zh-\(l.script?.identifier ?? "")" : code)
+        }.first ?? .en
     }
     /// 系統的語言。在系統設定替這個 app 單獨指定的語言也算在裡面，改了要重開才會變
     static let system = match(Locale.preferredLanguages)

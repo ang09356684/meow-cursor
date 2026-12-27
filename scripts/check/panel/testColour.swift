@@ -17,7 +17,7 @@ private func differ(_ a: [UInt8], _ b: [UInt8]) -> Int {
     for c in cats {
         let s = Settings(store: nil), a = sides.map { pixels(s.dressed(c), $0, px: 784) }
         for w in c.swatches { s.paint(c, w.id, "#4F9B78") }; let changed = zip(a, sides).map { differ($0, pixels(s.dressed(c), $1, px: 784)) }
-        for (i, w) in c.swatches.enumerated() { s.paint(c, w.id, i % 2 == 0 ? nil : c.color(w.id).lowercased()) }
+        for (i, w) in c.swatches.enumerated() { s.paint(c, w.id, i % 2 == 0 ? nil : c.color(w.id).lowercased()) }; s.wear(c, c.wear)
         ok(changed.allSatisfy { $0 > 2000 } && s.coatEdits.isEmpty && zip(a, sides).allSatisfy { $0 == pixels(s.dressed(c), $1, px: 784) }, "\(c.name)全部改色再還原，一個像素都不差")
     }
     // 點花色時，大貓轉到的那一面要看得到那一塊

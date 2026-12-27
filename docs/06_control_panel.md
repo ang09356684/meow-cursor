@@ -13,9 +13,9 @@
 | 左上 | 貓名、暫停或繼續（暫停時指標換回系統原本的） |
 | 左中 | 大貓預覽，拖曳可以轉，按鈕可以看四個方向 |
 | 左下 | 選貓、「＋」新增。三隻以上只放貓臉。四隻以內全部看得到；更多時用箭頭或滾輪捲動，或把視窗拉寬 |
-| 分頁「試試動作」 | 14 個動作貼紙，點了大貓和桌面的貓一起做；大小（50–200%）、點擊記號、特效、休息、開機自動啟動（[08_desktop.md](08_desktop.md) 第 4 節）。右上角換語言 |
+| 分頁「試試動作」 | 14 個動作貼紙，點了大貓和桌面的貓一起做；大小（50–200%）、點擊記號、特效、休息、截圖時不拍到貓、開機自動啟動（[08_desktop.md](08_desktop.md) 第 4 節）。右上角換語言 |
 | 分頁「調整體型」 | 4 種一鍵體型、11 條滑桿。見 [04_rig.md](04_rig.md) |
-| 分頁「調整毛色」 | 選要改的顏色 → 常見毛色、色碼或三條滑桿；用畫筆畫花紋（[12_paint_coat.md](12_paint_coat.md)）；開關花色；匯出、改名、刪除 |
+| 分頁「調整毛色」 | 選要改的顏色 → 常見毛色、色碼或三條滑桿；項圈和鈴鐺；用畫筆畫花紋（[12_paint_coat.md](12_paint_coat.md)）；開關花色；匯出、改名、刪除 |
 | 按「＋」之後 | 右邊換成基本毛色清單、名字、新增、匯入、取消。毛色資料見 [05_base_coats.md](05_base_coats.md) |
 | 第一次打開 | 右邊直接是「做你的第一隻貓」，見下一節 |
 | 選單列 | 換貓、暫停、打開面板、開機自動啟動、語言、結束 |
@@ -23,6 +23,10 @@
 左右眼可以不同色。點「眼睛」後選兩眼、左眼或右眼，左右是貓自己的左右；色塊照面對面看到的樣子排，所以右眼在左邊：
 
 ![左右眼不同色](images/panel-eyes.png)
+
+最後一塊是項圈，選不戴、項圈、加鈴鐺，再挑顏色。沒戴時色塊是虛線框；這時直接挑顏色就會戴上。拿掉再戴回來還是同一個顏色。掛了鈴鐺，右邊才會多一塊「鈴鐺」可以挑顏色。畫花紋時項圈會先拿掉，才不會擋住要畫的地方：
+
+![項圈和鈴鐺](images/panel-collar.png)
 
 ![新增貓咪](images/panel-new-cat.png)
 
@@ -84,7 +88,7 @@ app 不附任何貓。`CatLibrary` 發現一隻都沒有時：
 
 - 貓的清單在 `CatLibrary`，新增、改名、刪除後走同樣的路。
 - 畫貓一律用 `settings.dressed(cat)`，它會套上改過的毛色和體型。
-- 改體型用 `settings.reshape`，改顏色用 `settings.paint`，開關花色用 `settings.flip`，畫花紋用 `settings.draw`。眼睛有三個名稱：`eye` 兩眼一起、`eyeL` 只改左眼、`eyeR` 只改右眼（`EyeSide`），左右是貓自己的左右。跟原本一樣的值會自動拿掉，不留紀錄。這四個都要傳**還沒套設定**的 `cat`。
+- 改體型用 `settings.reshape`，改顏色用 `settings.paint`，開關花色用 `settings.flip`，畫花紋用 `settings.draw`。眼睛有三個名稱：`eye` 兩眼一起、`eyeL` 只改左眼、`eyeR` 只改右眼（`EyeSide`），左右是貓自己的左右。項圈戴不戴用 `settings.wear`（`CollarWear`），顏色是 `settings.paint` 的 `collar` 和 `bell`。跟原本一樣的值會自動拿掉，不留紀錄。這幾個都要傳**還沒套設定**的 `cat`。
 - 試播動作是例外：直接呼叫 `play` → `brain.play()`，暫停時只有大貓會動。
 
 ## 什麼時候重畫
@@ -122,12 +126,12 @@ app 不附任何貓。`CatLibrary` 發現一隻都沒有時：
 
 1. `Settings.swift`：加 `Key`、`@Published` 變數（`didSet` 存檔），在 `init` 讀回來並檢查壞值。
 2. `App.swift` 的 `apply()`：傳給 `desktop` 或 `brain`。
-3. `PanelView.swift` 的 `tuning`：加一行 `toggle("名稱", "說明", $settings.xxx)`。
+3. `PanelView.swift` 的 `tuning`：加一行 `toggle("名稱", "說明", $settings.xxx)`。現在是兩欄三列（記號占兩格），剛好放滿；名稱和說明各只有一行，寬度最多約 160 pt（說明約 13 個中文字、27 個英文字母）。
 
 **新增一個分頁**
 
 1. `PanelView.swift` 的 `PanelPage` 加一個 case，標題寫在翻譯檔的 `tab.<case>`。
-2. 補上 `right`（內容）、`restore`（右上角按鈕）兩個 `switch`，漏掉會編譯失敗；說明寫在翻譯檔的 `hint.<case>` 和 `hint.<case>.paused`，六種語言都要。
+2. 補上 `right`（內容）、`restore`（右上角按鈕）兩個 `switch`，漏掉會編譯失敗；說明寫在翻譯檔的 `hint.<case>` 和 `hint.<case>.paused`，七種語言都要。
 3. 內容寫成新的 `PanelXxx.swift`。有滑桿就接 `dragging: drag`，拖曳時才不會一直重畫小圖。
 4. `ControlPanel.snapshot` 加一行 `save(...)` 出截圖。
 5. 右頁內寬只有 512 pt，超過會把整個面板推歪。目前三個分頁加「恢復」按鈕已接近滿，第四個放不下，要先縮短名稱或移走按鈕。
@@ -146,7 +150,7 @@ swift build -c release
 .build/release/CatCursor --cats cats --panel-shot preview/panel.png
 ```
 
-不開視窗，輸出 19 張到 `preview/`，檔名結尾 `-dark` 是深色模式，加 `--lang en` 可以換語言：`cats/` 每隻貓的動作頁、`-shape` 體型頁、`-coat` 毛色頁、`panel-new` 新增頁、`panel-welcome` 第一次打開的引導、`panel-calico-coat` 新增的三花、`panel-paint` 畫花紋、`panel-paint-head` 拉近看頭、`panel-eyes` 左右眼不同色。
+不開視窗，輸出 20 張到 `preview/`，檔名結尾 `-dark` 是深色模式，加 `--lang en` 可以換語言：`cats/` 每隻貓的動作頁、`-shape` 體型頁、`-coat` 毛色頁、`panel-new` 新增頁、`panel-welcome` 第一次打開的引導、`panel-calico-coat` 新增的三花、`panel-paint` 畫花紋、`panel-paint-head` 拉近看頭、`panel-eyes` 左右眼不同色、`panel-collar` 項圈和鈴鐺。
 
 截圖工具畫不出 Metal 圖層、系統輸入框和 AppKit 元件，所以 `still` 為真時會換成靜態的圖或文字。新元件用到這些時也要處理 `still`。
 
@@ -170,6 +174,7 @@ scripts/check/panel.sh coat strip    # 只跑這兩項
 | `colors` | 改色能完整還原、花色轉得到、文字對比、縮圖快取 | `testColour.swift` |
 | `startup` | 開機自動啟動：第一次自動登記、關掉後不再打開、系統不允許時的說明。登入項目是假的 | `testStartup.swift` |
 | `eyes` | 左右眼不同色：畫在對的那一眼、改和還原、匯出、存檔 | `testEyes.swift` |
+| `collar` | 項圈和鈴鐺：戴上、換顏色、拿掉、還原、畫花紋時先拿掉、匯出、存檔 | `testCollar.swift` |
 | `paint`、`brush` | 用畫筆畫花紋：整個操作流程；筆畫的位置準不準 | `testPaint.swift` |
 | `fit`、`play` | 各種體型做每個動作，大貓都不超出預覽區 | `testFit.swift` |
 

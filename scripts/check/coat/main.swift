@@ -1,6 +1,7 @@
 // 新增貓與改毛色的檢查，由 scripts/check.sh 編譯執行：--cats <內建貓資料夾> <空的暫存資料夾>
 // 重點是「一定還原得回來」：改色、關部位之後還原，畫面要逐點相同。
 import Foundation
+import simd
 L10n.choice = .zh   // 下面比對的是中文名稱，不管系統是什麼語言
 func ok(_ b: Bool, _ s: String) { print(b ? "OK" : "NG", s) }
 let dir = URL(fileURLWithPath: CommandLine.arguments[3]), base = Coat.loadAll(), lib = CatLibrary(builtIn: base, folder: dir), s = Settings(store: nil), r = try! Renderer()
@@ -34,3 +35,32 @@ for t in CoatTemplates.all {
     ok(dead.isEmpty, "\(t.name)：\(t.groups.count) 個開關都看得出差別" + (dead.isEmpty ? "" : "，除了 " + dead.joined(separator: "、")))
 }
 ok(r.cachedCoats <= 4, "畫過 \(CoatTemplates.all.count + base.count + 1) 隻貓之後，貼圖只留 \(r.cachedCoats) 隻")
+
+// 項圈和鈴鐺
+var worn = t; worn.id = "worn"; worn.collar = "#E2483D"; worn.bell = true
+func bones(_ p: Pose, _ yaw: Float, _ c: Coat) -> [V4] { Rig(pose: p, yaw: yaw, coat: c, pixels: V2(1, 1), unitsPerPixel: 1, ink: 0, border: 0, time: 0).uniforms }
+let plain = String(decoding: try! CatFile.data(t), as: UTF8.self), kept = try! CatFile.data(worn), back = try! CatFile.read(kept, named: "x")
+ok(bones(Pose(), 0, t).count == 56 && !plain.contains("collar") && !plain.contains("bell"), "沒戴項圈的貓，骨架和檔案都跟以前一樣")
+ok(back.collar == worn.collar && back.bell == true && shot(back) == shot(worn), "戴項圈的貓，匯出再匯入都還在")
+ok((try? CatFile.read(Data(String(decoding: kept, as: UTF8.self).replacingOccurrences(of: "#E2483D", with: "red").utf8), named: "x")) == nil, "項圈的顏色寫錯，不收")
+var bare = worn; bare.bell = nil; ok(shot(t) != shot(bare) && shot(bare) != shot(worn), "項圈、鈴鐺都看得到")
+// 每種體型、每個動作連著跑：數字正常、鈴鐺不會陷進地裡、也不會忽然跳到別的地方
+var broken = 0, odd = 0, deep: Float = 1, jump: Float = 0, at = "", frames = 0
+for k in 0..<7 {
+    var b = Physique(); if k > 0 { for (i, f) in Physique.fields.enumerated() { b[keyPath: f.path] = [k == 1, k == 2, i % 2 == 0, i % 2 == 1, i < 6, i >= 6][k - 1] ? f.range.upperBound : f.range.lowerBound } }
+    worn.physique = b; let brain = Brain(); brain.scale = 91; brain.physique = b; var f = InputFrame(), old: [V4]?; f.dt = 1 / 60; f.pointer = CGPoint(x: 400, y: 400)
+    for m in Mode.allCases { brain.play(m); for i in 0..<110 {
+        f.time += 1 / 60; if i > 80 { f.pointer.x += 4 }; let o = brain.update(f), u = bones(o.pose, o.yaw, worn); frames += 1
+        if u.contains(where: { !($0.x.isFinite && $0.y.isFinite && $0.z.isFinite && $0.w.isFinite) }) { broken += 1; continue }
+        // 睡著時沒有鈴鐺、滾成球時沒有項圈，其他時候都要有
+        let hung = u[55].w > 1.5; if o.pose.girth > 0.05 ? u.count != 56 : o.pose.girth > 0.0171 ? hung || u.count == 56 : o.pose.girth < 0.0129 && !hung { odd += 1 }
+        if !hung { old = nil; continue }
+        if abs(o.pose.roll) + abs(o.pose.pitch) < 0.01 { deep = min(deep, u[58].z + o.pose.lift - u[58].w) }
+        if let w = old {   // 比胸口和頭多動了多少
+            func d(_ n: Int) -> Float { simd_length(V3(u[n].x - w[n].x, u[n].y - w[n].y, u[n].z - w[n].z)) }
+            let j = d(58) - 2 * max(d(8), d(9)); if j > jump { jump = j; at = "\(m) 第 \(i) 格 體型 \(k)" }
+        }
+        old = u
+    } }
+}
+ok(broken == 0, "項圈：\(frames) 格的數字都正常"); ok(odd == 0, "只有睡著時沒有鈴鐺，只有滾成球時沒有項圈，\(odd) 格不對"); ok(deep > -0.02, "鈴鐺最低離地 \(deep)"); ok(jump < 0.1, "鈴鐺一格最多自己多動 \(jump)（\(at)）")

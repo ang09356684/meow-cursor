@@ -44,7 +44,7 @@ enum CatFile {
 
     private static func sound(_ c: Coat) -> Bool {
         let words = [c.name] + c.colors.keys + (c.hidden ?? []) + c.shapes.compactMap(\.group)
-        guard c.colors["base"] != nil, c.colors["main"] != nil, c.colors.count <= 20, (c.colors.values + [c.eye, c.eyeR ?? c.eye, c.nose, c.earInner, c.yarn]).allSatisfy(Coat.isHex),
+        guard c.colors["base"] != nil, c.colors["main"] != nil, c.colors.count <= 20, (c.colors.values + [c.eye, c.eyeR ?? c.eye, c.nose, c.earInner, c.yarn, c.collar ?? c.yarn, c.bellColor ?? c.yarn]).allSatisfy(Coat.isHex),
               c.shapes.count <= maxShapes, c.groups.count <= maxGroups, words.allSatisfy({ $0.utf8.count <= 200 }) else { return false }
         func within(_ v: Float?, _ r: ClosedRange<Float>) -> Bool { v.map(r.contains) ?? true }
         var points = 0, length = 0.0

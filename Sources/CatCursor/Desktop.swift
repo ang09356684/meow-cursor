@@ -5,8 +5,10 @@ import QuartzCore
 final class Desktop: NSObject {
     private let renderer: Renderer, brain: Brain
     var coat: Coat? { didSet { redraw = true } }
-    var markerStyle: MarkerStyle = .laser
+    var markerStyle: MarkerStyle = .laser { didSet { if markerStyle != oldValue { showOrHideCursor() } } }
     var effectsEnabled = true { didSet { redraw = true } }
+    /// 截圖、錄影、分享畫面時拍不到貓
+    var hiddenFromCapture = false { didSet { if hiddenFromCapture != oldValue { share() } } }
     private(set) var running = false
 
     /// 滑鼠位置的來源；測試時可換成模擬路徑，不必真的移動滑鼠
@@ -15,6 +17,11 @@ final class Desktop: NSObject {
     var pointerOnly = false
     /// 現在是否不該顯示（鎖定、睡眠、切到別的使用者）；測試時可換掉
     var isBlocked: () -> Bool = Desktop.sessionBlocked
+    /// 正在全螢幕看影片：貓收起來，換回系統游標
+    var isWatching: (CGPoint) -> Bool = DesktopVideo.playing
+    /// 貓被系統的畫面藏起來或蓋住：換回系統游標，貓照樣跟著
+    var isCovered: (Int, CGPoint) -> Bool = DesktopCover.covered
+    private var covered = false
     /// 滑鼠在這裡時貓先讓開，只留游標（控制面板畫花紋時，貓會擋住要畫的地方）
     var aside: (CGPoint) -> Bool = { _ in false }
     private(set) var away = false
@@ -26,6 +33,8 @@ final class Desktop: NSObject {
     private var catWindow: DesktopWindow!, markerWindow: DesktopWindow!
     private let metal = CAMetalLayer(), effectLayer = CALayer(), markerLayer = CALayer()
     let nap = DesktopNap()
+    /// 遠端控制時系統游標要看得到，貓照樣跟著
+    private(set) lazy var remote = DesktopRemote { [weak self] in self?.showOrHideCursor() }
     private lazy var volume = DesktopVolume { [weak self] in self?.volumeChanged = true }
 
     private var link: CADisplayLink?, idleTimer: Timer?, housekeeping: Timer?
@@ -51,16 +60,19 @@ final class Desktop: NSObject {
         guard running else { return }
         running = false
         suspend(); housekeeping?.invalidate(); housekeeping = nil
-        volume.stop(); monitors.forEach { NSEvent.removeMonitor($0) }; monitors = []
+        volume.stop(); remote.stop(); monitors.forEach { NSEvent.removeMonitor($0) }; monitors = []
         observers.forEach { $0.0.removeObserver($0.1) }; observers = []
     }
 
     private func buildWindows() {
         catWindow = DesktopWindow(above: 0); markerWindow = DesktopWindow(above: 1)
+        share()
         metal.device = renderer.device; metal.pixelFormat = .bgra8Unorm; metal.isOpaque = false
         metal.colorspace = CGColorSpace(name: CGColorSpace.sRGB)   // 廣色域螢幕上毛色才不會過飽和
         for (w, l) in [(catWindow!, metal as CALayer), (catWindow!, effectLayer), (catWindow!, nap.layer), (markerWindow!, markerLayer)] { w.contentView!.layer!.addSublayer(l) }
     }
+
+    private func share() { for w in [catWindow, markerWindow] { w?.sharingType = hiddenFromCapture ? .none : .readOnly } }
 
     // MARK: 系統狀態：鎖定、睡眠、切換使用者、螢幕保護時收起來並還原游標
 
@@ -86,7 +98,15 @@ final class Desktop: NSObject {
         guard running else { return }
         // 螢幕保護結束的通知若漏掉，滑鼠一動就當作結束
         if screensaver, suspended, readPointer() != lastPointer { screensaver = false }
-        if isBlocked() || screensaver { suspend() } else { resume(); cursor.enforce() }
+        remote.look(now: CACurrentMediaTime())
+        if isBlocked() || screensaver || isWatching(readPointer()) { suspend(); return }
+        // 剛放上去的視窗，系統要過一下才查得到，下一次再看有沒有被蓋住
+        if suspended { resume() } else { look() }
+        cursor.enforce()
+    }
+    private func look() {
+        let now = isCovered(markerWindow.windowNumber, readPointer())
+        if now != covered { covered = now; showOrHideCursor() }
     }
     private static func sessionBlocked() -> Bool {
         if NSScreen.screens.isEmpty || CGDisplayIsAsleep(CGMainDisplayID()) != 0 { return true }
@@ -103,11 +123,12 @@ final class Desktop: NSObject {
         lastTime = now; lastActive = now; markerKey = nil; catWindow.forget(); markerWindow.forget()
         sharpest = NSScreen.screens.map(\.backingScaleFactor).max() ?? 1
         resetCounters(); step(now, period: 1 / 60)   // 先把貓放到定位再藏游標，中間不會兩個都看不到
-        front(); cursor.hide(); watchdog.start(); wake()
+        front(); showOrHideCursor(); watchdog.start(); wake()
     }
+    private func showOrHideCursor() { if suspended || remote.active || covered || markerStyle == .arrow { cursor.show() } else { cursor.hide() } }
     private func suspend() {
         guard !suspended else { return }
-        suspended = true
+        suspended = true; covered = false
         link?.invalidate(); link = nil; idleTimer?.invalidate(); idleTimer = nil; idle = false
         nap.drop(); metal.isHidden = false
         cursor.show(); watchdog.stop(); lastPointer = readPointer()
@@ -170,6 +191,15 @@ final class Desktop: NSObject {
     // MARK: 滑鼠輸入（位置與按鍵用輪詢，滾輪用事件監聽；都不需要權限）
 
     private var clicks: [UInt32] = [0, 0, 0], wheel: UInt32 = 0
+    /// 拖著東西時，來源的 app 會把它放上這個剪貼簿。只看次數有沒有變，不讀內容
+    private let dragboard = NSPasteboard(name: .drag)
+    private var dragCount: Int?, delicate = false
+    /// 按下時看得出來會擋住嗎。不是一般箭頭：手指（網頁的進度條）、文字、十字、縮放；自己的面板則是滑桿和轉貓
+    static func delicate(_ k: DesktopCursor.Kind, own: Bool) -> Bool { own || k == .hand || k == .image }
+    /// 這一點上面是不是自己的視窗，例如控制面板。貓和標記點不到，不算
+    static func ownWindow(at p: CGPoint) -> Bool {
+        NSApp.window(withWindowNumber: NSWindow.windowNumber(at: p, belowWindowWithWindowNumber: 0)).map { !($0 is DesktopWindow) } ?? false
+    }
     private var scrolled: Float = 0, wheelMonitored = false, wheelMissed: UInt32 = 0, volumeChanged = false
     private static let downs: [CGEventType] = [.leftMouseDown, .rightMouseDown, .otherMouseDown]
     private static func count(_ t: CGEventType) -> UInt32 { CGEventSource.counterForEventType(.combinedSessionState, eventType: t) }
@@ -196,6 +226,11 @@ final class Desktop: NSObject {
             let c = Self.count(Self.downs[b]); down[b] = held & (1 << b) != 0 || c != clicks[b]; clicks[b] = c
         }
         i.left = down[0]; i.right = down[1]; i.middle = down[2]
+        if i.left {
+            let n = dragboard.changeCount
+            if dragCount == nil { dragCount = n; delicate = Self.delicate(cursor.kind, own: Self.ownWindow(at: i.pointer)) }
+            i.carrying = delicate || n != dragCount
+        } else { dragCount = nil }
         let w = Self.count(.scrollWheel), n = w &- wheel; wheel = w
         if scrolled != 0 { i.scroll = scrolled; scrolled = 0 } else if n > 0, !wheelMonitored {
             // 監聽收不到時的備援：只知道有在滾，不知道方向，給正值
@@ -203,7 +238,7 @@ final class Desktop: NSObject {
         }
         i.volumeChanged = volumeChanged; volumeChanged = false
         let moved = i.pointer != lastPointer; lastPointer = i.pointer
-        if pointerOnly { i.left = false; i.right = false; i.middle = false; i.scroll = 0; i.volumeChanged = false; return moved }
+        if pointerOnly { i.left = false; i.right = false; i.middle = false; i.scroll = 0; i.volumeChanged = false; i.carrying = false; return moved }
         return moved || down.contains(true) || i.scroll != 0 || i.volumeChanged
     }
 
@@ -246,7 +281,7 @@ final class Desktop: NSObject {
     /// 睡熟了就換成先畫好的循環。回傳 true 表示這一幀不用畫
     private func loop(_ f: CatFrame, _ now: Double) -> Bool {
         guard let n = f.nap, let coat, NSScreen.screens.contains(where: { $0.frame.intersects(catWindow.rect) }) else { nap.drop(); return false }
-        let key = DesktopNap.Key(look: coat.look, physique: coat.physique, eyes: [coat.eye, coat.eyeR ?? "", coat.nose, coat.earInner], scale: scale, backing: backing, yaw: f.yaw, side: n.side, effects: effectsEnabled, space: catWindow.space)
+        let key = DesktopNap.Key(style: coat.style, scale: scale, backing: backing, yaw: f.yaw, side: n.side, effects: effectsEnabled, space: catWindow.space)
         func asleep(_ t: Float) -> Rig { var c = AnimContext(); c.time = t; c.side = n.side; return rig(Anim.sleep(c), f.yaw, coat, 0) }
         guard nap.prepare(key, cat: { renderer.image(asleep($0), coat: coat, size: Int(metal.drawableSize.width)) },
                           zzz: { effectImage([Effect(kind: .zzz, t: $0)], asleep(0)) }) else { return false }
@@ -268,14 +303,16 @@ final class Desktop: NSObject {
 
     // MARK: 點擊點標記
 
-    private struct MarkerKey: Equatable { var style: MarkerStyle, yarn: String?, angle: Int, yaw: Int, age: Int, cursor: Int, scale: CGFloat, backing: CGFloat }
+    private struct MarkerKey: Equatable { var style: MarkerStyle, yarn: String?, angle: Int, yaw: Int, age: Int, cursor: Int, ringed: Bool, scale: CGFloat, backing: CGFloat }
     private var markerKey: MarkerKey?, markerSide: CGFloat = Marker.size
 
+    /// 游標是手指時標記外面加一圈。推著東西時不加，例如滑桿和影片的進度條，才不會擋住拉鈕
+    static func ringed(_ k: DesktopCursor.Kind, _ m: Mode) -> Bool { k == .hand && m != .drag }
     private func drawMarker(_ f: CatFrame, at p: CGPoint) {
-        let rippling = f.clickAge >= 0 && f.clickAge < Marker.rippleTime
+        let rippling = f.clickAge >= 0 && f.clickAge < Marker.rippleTime, ringed = Self.ringed(cursor.kind, f.mode)
         let key = MarkerKey(style: markerStyle, yarn: f.yarn ? (coat?.yarn ?? "#F08DB3") : nil, angle: f.yarn ? Int(f.yarnAngle * 60) : 0, yaw: f.yarn ? Int(f.yaw * 40) : 0,
-                            age: rippling ? Int(f.clickAge * 240) : -1, cursor: cursor.version, scale: scale, backing: markerWindow.backingScaleFactor)
-        let shape = cursor.kind == .image ? cursor.image : nil, hot = cursor.hotSpot
+                            age: rippling ? Int(f.clickAge * 240) : -1, cursor: cursor.version, ringed: ringed, scale: scale, backing: markerWindow.backingScaleFactor)
+        let shape = cursor.kind == .image && markerStyle != .arrow ? cursor.image : nil, hot = cursor.hotSpot
         if key != markerKey {
             markerKey = key
             // 原本的游標圖可能比標記大，熱點也不一定在中間
@@ -286,7 +323,7 @@ final class Desktop: NSObject {
                 if f.yarn {
                     let y = Coat.rgb(key.yarn!)
                     Marker.draw(in: c, frame: f, style: markerStyle, yarn: CGColor(srgbRed: CGFloat(y.x), green: CGFloat(y.y), blue: CGFloat(y.z), alpha: 1), scale: scale)
-                } else if shape == nil { Self.pointer(c, f, markerStyle, hand: cursor.kind == .hand, scale) }
+                } else if shape == nil { Self.pointer(c, f, markerStyle, ringed: ringed, scale) }
                 if let im = shape {   // 文字、縮放、十字等：直接畫原本的游標，才知道現在能做什麼
                     if !f.yarn, markerStyle != .none { Marker.ripple(in: c, age: f.clickAge) }
                     NSGraphicsContext.saveGraphicsState(); NSGraphicsContext.current = NSGraphicsContext(cgContext: c, flipped: false)
@@ -297,9 +334,9 @@ final class Desktop: NSObject {
         }
         markerWindow.place(center: p, side: markerSide)
     }
-    /// 一般標記；游標是手指（可以點）時放大並加一圈
-    static func pointer(_ c: CGContext, _ f: CatFrame, _ style: MarkerStyle, hand: Bool, _ scale: CGFloat) {
-        guard hand else { return Marker.draw(in: c, frame: f, style: style, yarn: Sticker.red, scale: scale) }
+    /// 一般標記；ringed 是放大並加一圈
+    static func pointer(_ c: CGContext, _ f: CatFrame, _ style: MarkerStyle, ringed: Bool, _ scale: CGFloat) {
+        guard ringed, style != .arrow else { return Marker.draw(in: c, frame: f, style: style, yarn: Sticker.red, scale: scale) }
         let r: CGFloat = 11, ring = CGPath(ellipseIn: CGRect(x: -r, y: -r, width: r * 2, height: r * 2), transform: nil)
         Sticker.stroke(c, ring, Sticker.color(0x33292A, 0.8), 4.4); Sticker.stroke(c, ring, Sticker.white, 3.2); Sticker.stroke(c, ring, Sticker.red, 1.6)
         var still = f; still.clickAge = -1

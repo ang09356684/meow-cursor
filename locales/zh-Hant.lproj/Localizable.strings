@@ -88,11 +88,15 @@
 "marker.named" = "點擊記號：%@";
 "marker.laser" = "雷射點";
 "marker.paw" = "肉球";
+"marker.arrow" = "箭頭";
 "marker.none" = "不顯示";
 "effects" = "特效";
 "effects.note" = "愛心、Zzz、星星";
 "rest" = "休息";
 "rest.note" = "不動時坐下、理毛、睡著";
+"capture" = "截圖時不拍到貓";
+"capture.note" = "錄影、分享畫面也看不到指標";
+"capture.note.arrow" = "錄影、分享畫面只看得到箭頭";
 "startup" = "開機自動啟動";
 "startup.note" = "登入後貓會自己出現";
 "startup.hint" = "開機後貓會自己出現。不想要的話，之後在「試試動作」頁關掉。";
@@ -137,6 +141,11 @@
 "swatch.nose" = "鼻子";
 "swatch.earInner" = "耳朵內側";
 "swatch.yarn" = "毛線球";
+"swatch.collar" = "項圈";
+"swatch.bell" = "鈴鐺";
+"collar.off" = "不戴";
+"collar.band" = "項圈";
+"collar.bell" = "加鈴鐺";
 "eyes.both" = "兩眼";
 "eyes.left" = "左眼";
 "eyes.right" = "右眼";

@@ -99,7 +99,7 @@ struct Same {
         }
         func page(_ rect: CGRect, _ f: (CGContext) -> Void) -> CGImage { let c = DesktopWindow.canvas(Int(rect.width * b), Int(rect.height * b), nil)!; c.scaleBy(x: b, y: b); c.translateBy(x: -rect.minX, y: -rect.minY); f(c); return c.makeImage()! }
         let box = Effects.box([Effect(kind: .zzz, t: 0)], head: head, scale: scale)!, all = CGRect(x: 0, y: 0, width: side, height: side)
-        let key = DesktopNap.Key(look: coat.look, physique: nil, eyes: [], scale: scale, backing: b, yaw: 0.4, side: 1, effects: true, space: nil)
+        let key = DesktopNap.Key(style: coat.style, scale: scale, backing: b, yaw: 0.4, side: 1, effects: true, space: nil)
         var turns = 0
         while !nap.prepare(key, cat: { r.image(rig($0), coat: coat, size: 550) }, zzz: { t in (page(box) { Effects.draw([Effect(kind: .zzz, t: t)], in: $0, head: head, scale: scale) }, box) }), turns < 200 { turns += 1 }
         nap.play(time: 0, puffTime: 0, canvas: canvas, side: CGFloat(side))

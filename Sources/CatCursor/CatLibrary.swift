@@ -5,18 +5,23 @@ struct CoatEdit: Codable, Equatable {
     var colors: [String: String] = [:]   // 欄位名見 Coat.swatches
     var hidden: [String]?                // nil = 照原本的開關
     var painted: [Coat.Shape]?           // 用畫筆畫的，蓋在原本的花紋上面
-    var isEmpty: Bool { colors.isEmpty && hidden == nil && painted == nil }
+    var wear: CollarWear?                // nil = 照原本。顏色在 colors 的 collar，脫掉再戴回來還是同一個顏色
+    var isEmpty: Bool { colors.isEmpty && hidden == nil && painted == nil && wear == nil }
 }
+/// 不戴、只戴項圈、加鈴鐺
+enum CollarWear: String, CaseIterable, Codable { case off, band, bell; var title: String { tr("collar.\(self)") } }
 
 extension Coat {
     struct Swatch: Identifiable, Equatable { let id: String; var title: String { tr("swatch.\(id)") } }
     private static let fur = ["base", "main", "orange", "dark", "light", "smudge"]
-    private static let details = ["eye", "nose", "earInner", "yarn"]
+    private static let details = ["eye", "nose", "earInner", "yarn", "collar"]
+    /// 還沒戴過項圈的貓，戴上時先用紅色；鈴鐺先用金色
+    static let collarRed = "#E2574C", bellGold = "#FFCC45"
 
     /// 這隻貓可以調的顏色，只列真的有用到的
     var swatches: [Swatch] {
         let used = Set(shapes.map(\.color)).union(["base"])
-        return (Coat.fur.filter(used.contains) + Coat.details).map(Swatch.init)
+        return (Coat.fur.filter(used.contains) + Coat.details + (wear == .bell ? ["bell"] : [])).map(Swatch.init)
     }
     /// 畫筆可以用的毛色：原本有的，加上幾種常見的。白貓的主色跟底色一樣，畫了看不出來，不列
     var inks: [Swatch] {
@@ -27,17 +32,20 @@ extension Coat {
     var groups: [String] { shapes.compactMap(\.group).reduce(into: []) { if !$0.contains($1) { $0.append($1) } } }
 
     func color(_ id: String) -> String {
-        switch id { case "eye", "eyeL": return eye; case "eyeR": return eyeR ?? eye; case "nose": return nose; case "earInner": return earInner; case "yarn": return yarn; default: return colors[id] ?? CoatPaint.spare[id] ?? "#FF00FF" }
+        switch id { case "eye", "eyeL": return eye; case "eyeR": return eyeR ?? eye; case "nose": return nose; case "earInner": return earInner; case "yarn": return yarn; case "collar": return collar ?? Coat.collarRed; case "bell": return bellColor ?? Coat.bellGold; default: return colors[id] ?? CoatPaint.spare[id] ?? "#FF00FF" }
     }
+    var wear: CollarWear { collar == nil ? .off : bell == true ? .bell : .band }
     func applying(_ e: CoatEdit) -> Coat {
         var c = self
         c.shapes += e.painted ?? []
         for k in CoatPaint.colors where c.colors[k] == nil && (e.colors[k] != nil || e.painted?.contains { $0.color == k } == true) { c.colors[k] = CoatPaint.spare[k] }
         for (k, v) in e.colors where Coat.isHex(v) {
-            switch k { case "eye": c.eye = v; case "eyeR": c.eyeR = v; case "nose": c.nose = v; case "earInner": c.earInner = v; case "yarn": c.yarn = v; default: if c.colors[k] != nil { c.colors[k] = v } }
+            switch k { case "eye": c.eye = v; case "eyeR": c.eyeR = v; case "nose": c.nose = v; case "earInner": c.earInner = v; case "yarn": c.yarn = v; case "bell": c.bellColor = v; default: if c.colors[k] != nil { c.colors[k] = v } }
         }
         if c.eyeR?.uppercased() == c.eye.uppercased() { c.eyeR = nil }
         if let h = e.hidden { c.hidden = h }
+        let w = e.wear ?? wear
+        c.collar = w == .off ? nil : e.colors["collar"].flatMap { Coat.isHex($0) ? $0 : nil } ?? color("collar"); c.bell = w == .bell ? true : nil; if w != .bell { c.bellColor = nil }
         return c
     }
     static func isHex(_ s: String) -> Bool { s.wholeMatch(of: #/#[0-9A-Fa-f]{6}/#) != nil }

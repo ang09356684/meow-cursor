@@ -23,9 +23,10 @@
 - `Rig.swift`：姿勢 → 骨架點（脊椎 3、頭 1、腿 4×3、尾 8、耳 2×3），腿用兩節 IK；打包成 shader 的 uniform。
 - `Physique.swift`：體型參數（頭大小、腿長、胖瘦等 11 項倍率）與滑桿的名稱、範圍，做法見 `docs/04_rig.md`。
 - `Shader.swift`：SDF 光線行進；膠囊與球平滑融合成身體，畫花紋、臉、外框、陰影。畫布切成小格，每格只算碰得到的部位，**改身體粗細時 `gather` 也要改**，見 `13_performance.md`。
-- `L10n.swift`＋`locales/`：六種語言的介面文字，見 `10_languages.md`。
+- `L10n.swift`＋`locales/`：七種語言的介面文字，見 `10_languages.md`。
 - `CatFile.swift`：匯出、匯入貓咪檔，見 `11_share_cats.md`。
 - 毛色檔的 `eye` 是兩眼的顏色；左右眼不同色時多寫 `eyeR`，是貓自己的右眼，這時 `eye` 就是左眼。沒寫就是同色，舊檔不用改。
+- 戴項圈的貓多寫 `collar`（顏色）；再寫 `"bell": true` 就掛鈴鐺，`bellColor` 是鈴鐺的顏色，沒寫就是金色。沒寫就是沒戴，畫出來跟以前一樣。做法見 `docs/04_rig.md`，面板的選項見 `docs/06_control_panel.md`。
 - `CoatSkin.swift`、`CoatPaint.swift`、`PanelPaint.swift`：用畫筆改花紋，見 `12_paint_coat.md`。`CoatSkin` 用跟 `Shader.swift` 一樣的公式算滑鼠點在哪，**改身體形狀時兩邊要一起改**。
 - `ReadmeArt.swift`＋`scripts/readme.sh`：README 的動畫和截圖。改了貓、動作或面板之後跑一次。
 - `cats/`：墨墨和橘子，開發和測試用的範例貓，**不會打包進 app**。
@@ -35,7 +36,7 @@
 - `CoatTemplates.swift`：快速新增用的 13 種基本毛色。`CatLibrary.swift`：貓的清單（使用者自己的）、第一次打開時先放的那隻、改毛色的資料，做法見 `05_base_coats.md`。
 - `PhotoCoat.swift`：照片 → `cats/<id>.json` 的工具（macOS Vision 去背與抓關節點，本機執行）。
 - `Renderer.swift`：Metal 上螢幕與離屏輸出。
-- `Desktop.swift`：桌面層主體（更新節奏、滑鼠輸入、畫貓與標記）。`DesktopCursor.swift` 藏游標與判斷形狀、`DesktopWindow.swift` 透明視窗、`DesktopVolume.swift` 音量監聽、`DesktopGuard.swift` 卡死保護、`DesktopNap.swift` 睡熟後的循環播放。
+- `Desktop.swift`：桌面層主體（更新節奏、滑鼠輸入、畫貓與標記）。`DesktopCursor.swift` 藏游標與判斷形狀、`DesktopWindow.swift` 透明視窗、`DesktopVolume.swift` 音量監聽、`DesktopGuard.swift` 卡死保護、`DesktopNap.swift` 睡熟後的循環播放、`DesktopCover.swift` 貓被蓋住時換回系統游標、`DesktopVideo.swift` 判斷是不是在全螢幕看影片、`DesktopRemote.swift` 判斷是不是有人用遠端桌面控制。
 - `Settings.swift`：設定與存檔。`ControlPanel.swift`：控制面板視窗與選單列。
 - `PanelView.swift` 面板版面、`PanelShape.swift` 調整體型分頁與一鍵體型、`PanelStage.swift` 預覽與貓臉、`PanelMotion.swift` 動作按鈕清單、`PanelControls.swift` 滑桿與開關、`PanelCraft.swift` 毛線與針織、`PanelTheme.swift` 顏色（由貓的設定檔算出）、`PanelIcon.swift` 圖示。
 - `scripts/check.sh`：自動檢查行為與極端體型。

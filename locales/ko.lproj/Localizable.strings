@@ -88,11 +88,15 @@
 "marker.named" = "클릭 표시: %@";
 "marker.laser" = "레이저";
 "marker.paw" = "발바닥";
+"marker.arrow" = "화살표";
 "marker.none" = "없음";
 "effects" = "효과";
 "effects.note" = "하트, Zzz, 별";
 "rest" = "휴식";
 "rest.note" = "멈추면 앉고 핥고 자요";
+"capture" = "스크린샷에서 숨기기";
+"capture.note" = "화면 공유에 포인터도 안 보여요";
+"capture.note.arrow" = "화면 공유엔 화살표만 보여요";
 "startup" = "자동 시작";
 "startup.note" = "로그인하면 고양이가 나타나요";
 "startup.hint" = "로그인하면 고양이가 자동으로 나타나요. 나중에 ‘동작’ 페이지에서 끌 수 있어요.";
@@ -137,6 +141,11 @@
 "swatch.nose" = "코";
 "swatch.earInner" = "귀 안쪽";
 "swatch.yarn" = "털실";
+"swatch.collar" = "목걸이";
+"swatch.bell" = "방울";
+"collar.off" = "없음";
+"collar.band" = "목걸이";
+"collar.bell" = "방울";
 "eyes.both" = "양쪽";
 "eyes.left" = "왼쪽";
 "eyes.right" = "오른쪽";

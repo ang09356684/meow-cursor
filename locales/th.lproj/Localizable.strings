@@ -141,6 +141,10 @@
 "swatch.nose" = "จมูก";
 "swatch.earInner" = "ในหู";
 "swatch.yarn" = "ไหมพรม";
+"swatch.collar" = "ปลอกคอ";
+"collar.off" = "ไม่ใส่";
+"collar.band" = "ปลอกคอ";
+"collar.bell" = "มีกระดิ่ง";
 "eyes.both" = "ทั้งสอง";
 "eyes.left" = "ซ้าย";
 "eyes.right" = "ขวา";

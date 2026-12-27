@@ -141,6 +141,10 @@
 "swatch.nose" = "Nariz";
 "swatch.earInner" = "Oreja int.";
 "swatch.yarn" = "Ovillo";
+"swatch.collar" = "Collar";
+"collar.off" = "Sin";
+"collar.band" = "Collar";
+"collar.bell" = "Cascabel";
 "eyes.both" = "Ambos";
 "eyes.left" = "Izq.";
 "eyes.right" = "Der.";

@@ -141,6 +141,10 @@
 "swatch.nose" = "코";
 "swatch.earInner" = "귀 안쪽";
 "swatch.yarn" = "털실";
+"swatch.collar" = "목걸이";
+"collar.off" = "없음";
+"collar.band" = "목걸이";
+"collar.bell" = "방울";
 "eyes.both" = "양쪽";
 "eyes.left" = "왼쪽";
 "eyes.right" = "오른쪽";

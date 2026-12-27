@@ -14,7 +14,7 @@ locales/<語言>.lproj/InfoPlist.strings     Finder 與系統設定裡的 app �
 - 語言代號：`zh-Hant`、`zh-Hans`、`en`、`ja`、`th`、`ko`、`es`。這是 macOS 標準的格式，打包時整個複製到 app 的 `Contents/Resources`，所以「系統設定 → 一般 → 語言與地區 → 應用程式」也能替這個 app 單獨指定語言（要重開 app）。
 - 程式裡只寫鍵：`tr("tab.actions")`；有參數時寫 `tr("cat.pick", cat.name)`，翻譯裡用 `%@`，兩個以上用 `%1$@`、`%2$@`，順序可以照各語言調。
 - 查不到時先用中文；連中文都沒有就直接顯示鍵，一眼看得出漏了哪個。
-- 鍵的分組寫在翻譯檔的註解裡。幾組是照資料的 id 組出來的：`action.<動作>`、`trigger.<動作>`、`shape.<欄位>`、`coat.<毛色 id>`、`color.<顏色>`、`swatch.<欄位>`、`marking.<花色>`。
+- 鍵的分組寫在翻譯檔的註解裡。幾組是照資料的 id 組出來的：`action.<動作>`、`trigger.<動作>`、`shape.<欄位>`、`coat.<毛色 id>`、`color.<顏色>`、`swatch.<欄位>`、`collar.<選項>`、`marking.<花色>`。
 - `marking.` 後面是中文（例如 `marking.白襪子`），因為那是存在使用者貓咪設定檔裡的 `group`，改了舊檔會對不上。照片做的貓可能有自己取的名稱，查不到就顯示原文。
 
 ## 用哪種語言

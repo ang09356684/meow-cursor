@@ -141,6 +141,10 @@
 "swatch.nose" = "Nose";
 "swatch.earInner" = "Inner ear";
 "swatch.yarn" = "Yarn";
+"swatch.collar" = "Collar";
+"collar.off" = "None";
+"collar.band" = "Collar";
+"collar.bell" = "With bell";
 "eyes.both" = "Both";
 "eyes.left" = "Left";
 "eyes.right" = "Right";

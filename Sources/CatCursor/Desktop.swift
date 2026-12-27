@@ -281,7 +281,7 @@ final class Desktop: NSObject {
     /// 睡熟了就換成先畫好的循環。回傳 true 表示這一幀不用畫
     private func loop(_ f: CatFrame, _ now: Double) -> Bool {
         guard let n = f.nap, let coat, NSScreen.screens.contains(where: { $0.frame.intersects(catWindow.rect) }) else { nap.drop(); return false }
-        let key = DesktopNap.Key(look: coat.look, physique: coat.physique, eyes: [coat.eye, coat.eyeR ?? "", coat.nose, coat.earInner], scale: scale, backing: backing, yaw: f.yaw, side: n.side, effects: effectsEnabled, space: catWindow.space)
+        let key = DesktopNap.Key(style: coat.style, scale: scale, backing: backing, yaw: f.yaw, side: n.side, effects: effectsEnabled, space: catWindow.space)
         func asleep(_ t: Float) -> Rig { var c = AnimContext(); c.time = t; c.side = n.side; return rig(Anim.sleep(c), f.yaw, coat, 0) }
         guard nap.prepare(key, cat: { renderer.image(asleep($0), coat: coat, size: Int(metal.drawableSize.width)) },
                           zzz: { effectImage([Effect(kind: .zzz, t: $0)], asleep(0)) }) else { return false }

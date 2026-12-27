@@ -38,8 +38,7 @@ struct PanelView: View {
     private var cat: Coat { library[settings.catID] ?? cats[0] }
     private var dressed: Coat { settings.dressed(cat) }
     /// 左邊的大貓：新增時是還沒加進來的那隻
-    /// 畫花紋時用另一份貼圖，還沒畫完的不會影響桌面的貓
-    private var shown: Coat { draft.map { $0.coat.borrowed("panel-draft") } ?? (stage.brush == nil ? dressed : dressed.borrowed("panel-paint")) }
+    private var shown: Coat { draft.map { $0.coat.borrowed("panel-draft") } ?? (stage.brush == nil ? dressed : dressed.forPainting) }
     private var theme: PanelTheme { PanelTheme(held ?? shown, dark: scheme == .dark) }
     private var drag: Binding<Bool> {
         Binding { dragging } set: { on in

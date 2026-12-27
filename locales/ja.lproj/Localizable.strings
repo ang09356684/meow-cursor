@@ -141,6 +141,10 @@
 "swatch.nose" = "鼻";
 "swatch.earInner" = "耳の内側";
 "swatch.yarn" = "毛糸玉";
+"swatch.collar" = "首輪";
+"collar.off" = "なし";
+"collar.band" = "首輪";
+"collar.bell" = "鈴つき";
 "eyes.both" = "両目";
 "eyes.left" = "左目";
 "eyes.right" = "右目";

@@ -10,7 +10,7 @@ Mueve el ratón y el gato corre detrás. Haz clic y da un toque con la pata. En 
 
 **[Descargar para Windows](https://github.com/ang09356684/meow-cursor/releases/download/v0.4/Meow-Cursor-0.4-Windows-x64.zip)** · Windows 11 de 64 bits · [Cómo instalarlo](#instalación-en-windows)
 
-![Un gato calicó camina por el escritorio, pulsa un botón, hace rodar un ovillo y se marea](docs/images/readme/hero.gif)
+![Un gato calicó se estira en el escritorio, pulsa un botón, hace rodar un ovillo, suelta corazones y al final se sienta a lamerse la pata](docs/images/readme/hero.gif)
 
 - 14 gestos. El gato reacciona de forma distinta cuando haces clic, arrastras, giras la rueda o cambias el volumen. Si dejas quieto el ratón, se sienta, se lame y acaba durmiéndose.
 - 13 pelajes incluidos. Puedes cambiar los colores, las manchas y el cuerpo, poner cada ojo de un color o pintar tus propias manchas con un pincel.

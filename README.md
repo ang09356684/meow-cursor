@@ -10,7 +10,7 @@ Move the mouse and the cat runs after it. Click, and it reaches out and taps wit
 
 **[Download for Windows](https://github.com/ang09356684/meow-cursor/releases/download/v0.4/Meow-Cursor-0.4-Windows-x64.zip)** · 64-bit Windows 11 · [How to install](#install-on-windows)
 
-![A calico walks across the desktop, presses a button, pushes yarn and gets dizzy](docs/images/readme/hero.gif)
+![A calico stretches on the desktop, presses a button, pushes yarn, purrs with hearts, then sits down and licks a paw](docs/images/readme/hero.gif)
 
 - 14 moves. The cat reacts differently when you click, drag, scroll or change the volume. Leave the mouse alone and it sits down, grooms itself and finally falls asleep.
 - 13 built-in coats. You can change the colors, markings and body shape, give each eye its own color, or paint your own markings with a brush.

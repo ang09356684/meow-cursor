@@ -10,7 +10,7 @@
 
 **[下载 Windows 版](https://github.com/ang09356684/meow-cursor/releases/download/v0.4/Meow-Cursor-0.4-Windows-x64.zip)** · 需要 64 位的 Windows 11 · [安装步骤](#安装-windows-版)
 
-![三花猫在桌面上走路、按按钮、推毛线球、被晃晕](docs/images/readme/hero.gif)
+![三花猫在桌面上伸懒腰、按按钮、推毛线球、冒爱心，最后坐下来舔爪子](docs/images/readme/hero.gif)
 
 - 一共有 14 种动作。点击、拖动、滚动、调音量时，猫的反应都不一样；放着不动，它会坐下、舔毛，最后睡着。
 - 内置 13 种毛色。颜色、花纹、体型都能自定义，左右眼可以不同色，也可以用画笔画出自己的花纹。

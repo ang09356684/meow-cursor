@@ -43,9 +43,17 @@ locales/<語言>.lproj/InfoPlist.strings     Finder 與系統設定裡的 app �
 
 ## 改翻譯、加語言
 
-- 改字：直接改 `.strings`，重新打包。
+- 改字：直接改 `.strings`，重新打包。動作、毛色、分頁的名稱和「開機自動啟動」也寫在 README 裡，要一起改。
 - 加一條：六個檔案都要加，漏了檢查不會過。
-- 加語言：複製一個 `.lproj` 翻好 → `Language` 加一個 case 和名稱 → `PanelType.hands` 挑字型。
+- 加語言：複製一個 `.lproj` 翻好 → `Language` 加一個 case 和名稱 → `PanelType.hands` 挑字型 → 寫一份 README（見下一節）。
+
+## README
+
+每種語言一份，跟介面支援的語言一樣：中文是 `README.md`，其他是 `README.<語言>.md`，第一行互相切換。
+
+- 六份的內容和順序相同，**改一份要六份一起改**。
+- 動作、毛色、分頁、開關的名稱照翻譯檔寫；macOS、Windows 的按鈕名稱照系統的寫法。泰文的 Windows 安全警告沒查到官方寫法，所以附上英文。
+- 面板截圖每種語言一套，由 `scripts/readme.sh` 產生；截圖裡的貓名在 `ReadmeArt.names`，加語言時也要加。
 
 ## 檢查
 
@@ -53,8 +61,8 @@ locales/<語言>.lproj/InfoPlist.strings     Finder 與系統設定裡的 app �
 scripts/check/panel.sh language
 ```
 
-會查：六個檔案的鍵和 `%@` 數量一致、程式用到的鍵都有、沒有用不到的鍵、介面程式沒有寫死的中文、每種語言每一頁都沒有漏翻或把版面擠歪、選單和視窗跟著換、設定記得住。「喵！」對話框會不會超出畫布在 `scripts/check.sh` 的 `react`。打包好的 app 會跟著系統語言，用 `-AppleLanguages "(ja-JP)"` 逐一試過六種，法文會退回英文。
+會查：六個檔案的鍵和 `%@` 數量一致、程式用到的鍵都有、沒有用不到的鍵、介面程式沒有寫死的中文、每種語言每一頁都沒有漏翻或把版面擠歪、選單和視窗跟著換、設定記得住；六份 README 的名稱跟翻譯檔一樣、圖和連結沒有斷。「喵！」對話框會不會超出畫布在 `scripts/check.sh` 的 `react`。打包好的 app 會跟著系統語言，用 `-AppleLanguages "(ja-JP)"` 逐一試過六種，法文會退回英文。
 
 看畫面：`.build/release/CatCursor --cats cats --lang es --panel-shot preview/es/p.png`。
 
-翻譯是 Claude 寫的，還沒有請母語人士看過。
+翻譯（含日、泰、韓、西的 README）是 Claude 寫的，還沒有請母語人士看過。

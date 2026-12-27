@@ -1,4 +1,4 @@
-[繁體中文](README.md) | **English** | [日本語](README.ja.md)
+[繁體中文](README.md) | **English** | [日本語](README.ja.md) | [ไทย](README.th.md) | [한국어](README.ko.md) | [Español](README.es.md)
 
 # Meow Cursor
 

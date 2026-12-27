@@ -44,6 +44,22 @@ final class Memo: UserDefaults {
     ok(used.subtracting(zh.keys).isEmpty, "\(used.count) 個用到的鍵都有翻譯 \(used.subtracting(zh.keys).sorted())")
     ok(Set(zh.keys).subtracting(used).isEmpty, "沒有用不到的翻譯 \(Set(zh.keys).subtracting(used).sorted())")
 
+    // README：每種語言一份，名稱跟翻譯檔一樣，圖和連結沒有斷
+    let base = URL(fileURLWithPath: "."), files = Language.allCases.map { $0 == .zh ? "README.md" : "README.\($0.rawValue).md" }
+    var shape: [String] = []   // 圖和檔案的順序，每份都要跟第一份一樣
+    for (l, f) in zip(Language.allCases, files) {
+        let s = (try? String(contentsOf: base.appendingPathComponent(f), encoding: .utf8)) ?? "", t = L10n.tables[l]!, lines = s.components(separatedBy: "\n")
+        let names = actions.map { "action.\($0.mode.rawValue)" } + PanelMotion.rows.map { "row.\($0.id)" } + CoatTemplates.all.map { "coat.\($0.id)" } + pages.map { "tab.\($0)" } + ["cat.add", "startup"]
+        let gap = names.compactMap { t[$0] }.filter { !s.contains($0) }; ok(!s.isEmpty && gap.isEmpty, "\(f)：動作、毛色、分頁的名稱跟介面一樣 \(gap)")
+        // GitHub 的標題連結：小寫，拿掉標點，空格換成 -
+        let heads = Set(lines.filter { $0.hasPrefix("#") }.map { $0.replacing(#/^#+ /#, with: "").lowercased().replacing(#/[^\p{L}\p{M}\p{N}_\- ]/#, with: "").replacing(" ", with: "-") })
+        let links = s.matches(of: #/(?:\]\(|src=")([^)"]+)[)"]/#).map { String($0.1) }.filter { !$0.hasPrefix("http") }
+        let cut = links.filter { $0.hasPrefix("#") ? !heads.contains(String($0.dropFirst())) : !FileManager.default.fileExists(atPath: $0) }
+        let plain = links.filter { !$0.hasPrefix("#") && !$0.hasPrefix("README") }.map { $0.replacing("panel/\(l.rawValue)-", with: "panel/") }
+        if shape.isEmpty { shape = plain }
+        ok(!plain.isEmpty && plain == shape && cut.isEmpty && Set(links).isSuperset(of: files.filter { $0 != f }) && lines[0].contains("**\(l.name)**"), "\(f)：圖和連結都在、順序跟其他份一樣，連得到其他 \(files.count - 1) 種語言 \(cut)")
+    }
+
     // 跟著系統
     let cases: [([String], Language)] = [(["zh-Hant-TW"], .zh), (["zh-Hans-CN"], .zh), (["en-GB"], .en), (["ja-JP"], .ja), (["th-TH"], .th), (["ko-KR"], .ko), (["es-MX"], .es), (["fr-FR", "es-ES"], .es), (["fr-FR"], .en), ([], .en)]
     let off = cases.filter { Language.match($0.0) != $0.1 }; ok(off.isEmpty, "\(cases.count) 種系統語言都對到該用的 \(off)")

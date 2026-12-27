@@ -7,7 +7,8 @@ enum ReadmeArt {
     static let fps = 16.0
     private static let paper = CGColor(srgbRed: 0.957, green: 0.925, blue: 0.878, alpha: 1)
     private static func template(_ id: String) -> Coat { CoatTemplates.all.first { $0.id == id }! }
-    private static let names: [Language: [String]] = [.zh: ["麻糬", "橘子", "墨墨"], .en: ["Mochi", "Ginger", "Domino"], .ja: ["もち", "みかん", "すみ"]]
+    private static let names: [Language: [String]] = [.zh: ["麻糬", "橘子", "墨墨"], .en: ["Mochi", "Ginger", "Domino"], .ja: ["もち", "みかん", "すみ"],
+                                                      .th: ["โมจิ", "ส้มจี๊ด", "ถ่าน"], .ko: ["모찌", "귤이", "까미"], .es: ["Mochi", "Canela", "Dominó"]]
 
     @MainActor static func write(_ r: Renderer, to dir: String) {
         _ = NSApplication.shared

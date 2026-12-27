@@ -107,7 +107,7 @@ powershell -ExecutionPolicy Bypass -File windows\package.ps1
 | 3. 畫法 | 貓、花紋貼圖、點擊標記、特效。Metal 改寫成 HLSL | `Shader`、`Renderer`、`Coat`、`CoatTemplates`、`Marker`、`Effects`，見 [05_base_coats.md](05_base_coats.md)。貼圖外側留給圓頭的那幾段也要做，見 [12_paint_coat.md](12_paint_coat.md) 第 4 節 | 13 種毛色和黑糖、粉圓，跟 Mac 版的圖並排看不出差別 | 2026-12-27 完成，程式在 `MeowCursor/Drawing/`；shader 是 `Cat.hlsl`，建置時就編好 |
 | 4. 桌面整合 | 把 2、3 接到原型上：按鍵、滾輪、音量鍵、忙碌、多螢幕、縮放、鎖定、省電 | `Desktop*.swift`，見 [08_desktop.md](08_desktop.md) | 15 種動作在真的電腦上都觸發得到 | 2026-12-27 完成，程式在 `MeowCursor/Desktop/`。14 種用模擬的滑鼠操作觸發過；「喵」要調音量，電腦 A 沒有音效裝置，還沒試 |
 | 5. 控制面板 | 三個分頁、用畫筆畫花紋、新增貓咪、第一次打開的引導、匯入匯出、六種語言 | `Panel*.swift`、`CoatSkin`、`CoatPaint`，見 [06_control_panel.md](06_control_panel.md)、[10_languages.md](10_languages.md)、[11_share_cats.md](11_share_cats.md)、[12_paint_coat.md](12_paint_coat.md) | `my-cats/` 的四個檔匯入後長得跟 Mac 版一樣；Windows 匯出的檔，Mac 也讀得進去 | 2026-12-27 完成，程式在 `MeowCursor/Panel/` 和 `MeowCursor.Core/Panel/`、`Coats/`、`Settings/` |
-| 6. 發佈 | 打包 zip、更新三份 README | `scripts/build.sh` | 一個沒裝過的人，照 README 能自己裝好、用、結束 | 2026-12-27 完成，併進 `main`，zip 加在 [v0.2 下載頁](https://github.com/ang09356684/meow-cursor/releases/tag/v0.2)，跟 Mac 版同一頁 |
+| 6. 發佈 | 打包 zip、更新 README | `scripts/build.sh` | 一個沒裝過的人，照 README 能自己裝好、用、結束 | 2026-12-27 完成，併進 `main`，zip 加在 [v0.2 下載頁](https://github.com/ang09356684/meow-cursor/releases/tag/v0.2)，跟 Mac 版同一頁 |
 
 **Mac 版後來追加的功能，Windows 版也要做**（`git pull` 之後看這裡；已經做完的步驟要回頭補，做完在日期後面寫「Windows 已做」）：
 

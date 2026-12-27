@@ -1,0 +1,204 @@
+[繁體中文](README.md) | [English](README.en.md) | [日本語](README.ja.md) | **ไทย** | [한국어](README.ko.md) | [Español](README.es.md)
+
+# Meow Cursor
+
+เปลี่ยนตัวชี้เมาส์บน Mac หรือพีซี Windows ให้เป็นแมวน้อยที่ขยับได้ แมวจะวิ่งไล่จุดเลเซอร์สีแดง และจุดนั้นคือตำแหน่งที่คุณคลิก
+
+**[ดาวน์โหลดสำหรับ Mac](https://github.com/ang09356684/meow-cursor/releases/latest)** · macOS 14 ขึ้นไป, Apple Silicon · [วิธีติดตั้ง](#ติดตั้ง)
+
+**[ดาวน์โหลดสำหรับ Windows](https://github.com/ang09356684/meow-cursor/releases)** · Windows 11 แบบ 64 บิต · [วิธีติดตั้ง](#ติดตั้งบน-windows)
+
+![แมวสามสีเดินบนเดสก์ท็อป กดปุ่ม เข็นไหมพรม แล้วก็มึนจนล้ม](docs/images/readme/hero.gif)
+
+- มี 14 ท่าทาง ตอบสนองเมื่อคุณขยับเมาส์ คลิก ลาก เลื่อน และปรับเสียง
+- มีสีขนพื้นฐาน 13 แบบ เปลี่ยนได้ทุกสี (ตาสองข้างใช้คนละสีก็ได้) ใช้พู่กันวาดลายบนตัวแมวได้เลย และปรับรูปร่างได้ด้วย
+- สร้างแมวของคุณเองจากรูปถ่าย หรือบันทึกแมวเป็นไฟล์แล้วส่งให้เพื่อน
+- ไม่เชื่อมต่อเครือข่าย และไม่ต้องขอสิทธิ์ใด ๆ จากระบบ
+- รองรับภาษาไทย อังกฤษ จีนตัวเต็ม ญี่ปุ่น เกาหลี และสเปน โดยใช้ตามภาษาของระบบ
+
+## ท่าทาง
+
+**คลิก**
+
+<table>
+<tr>
+<td align="center"><img src="docs/images/readme/actions/pawL.gif" width="150" alt="ตบซ้าย"><br><b>ตบซ้าย</b><br>คลิกซ้าย</td>
+<td align="center"><img src="docs/images/readme/actions/pawR.gif" width="150" alt="ตบขวา"><br><b>ตบขวา</b><br>คลิกขวา</td>
+<td align="center"><img src="docs/images/readme/actions/both.gif" width="150" alt="กางแขน"><br><b>กางแขน</b><br>คลิกปุ่มกลาง</td>
+<td align="center"><img src="docs/images/readme/actions/drag.gif" width="150" alt="เข็นไหมพรม"><br><b>เข็นไหมพรม</b><br>กดค้างแล้วลาก</td>
+</tr>
+</table>
+
+**ขยับ**
+
+<table>
+<tr>
+<td align="center"><img src="docs/images/readme/actions/roll.gif" width="150" alt="ม้วนตัวกลม"><br><b>ม้วนตัวกลม</b><br>เลื่อนล้อเมาส์</td>
+<td align="center"><img src="docs/images/readme/actions/meow.gif" width="150" alt="ร้องเหมียว"><br><b>ร้องเหมียว</b><br>ปรับเสียง</td>
+<td align="center"><img src="docs/images/readme/actions/purr.gif" width="150" alt="ครางหมุนตัว"><br><b>ครางหมุนตัว</b><br>เขย่าเบา ๆ</td>
+<td align="center"><img src="docs/images/readme/actions/dizzy.gif" width="150" alt="มึนจนล้ม"><br><b>มึนจนล้ม</b><br>เขย่าแรง ๆ</td>
+<td align="center"><img src="docs/images/readme/actions/load.gif" width="150" alt="ตาหมุนวน"><br><b>ตาหมุนวน</b><br>ระบบไม่ว่าง</td>
+</tr>
+</table>
+
+**ปล่อยไว้**
+
+<table>
+<tr>
+<td align="center"><img src="docs/images/readme/actions/sit.gif" width="150" alt="นั่ง"><br><b>นั่ง</b><br>หยุดขยับ</td>
+<td align="center"><img src="docs/images/readme/actions/groom.gif" width="150" alt="เลียขน"><br><b>เลียขน</b><br>นั่งสักพัก</td>
+<td align="center"><img src="docs/images/readme/actions/lie.gif" width="150" alt="หมอบ"><br><b>หมอบ</b><br>นานขึ้นอีกนิด</td>
+<td align="center"><img src="docs/images/readme/actions/sleep.gif" width="150" alt="หลับ"><br><b>หลับ</b><br>ปล่อยทิ้งไว้</td>
+<td align="center"><img src="docs/images/readme/actions/stretch.gif" width="150" alt="บิดขี้เกียจ"><br><b>บิดขี้เกียจ</b><br>ตอนตื่น</td>
+</tr>
+</table>
+
+แมวจะเดินหรือวิ่งตามทิศทางและความเร็วของเมาส์ เมื่ออยู่บนสิ่งที่คลิกได้ จุดเลเซอร์จะใหญ่ขึ้นและมีวงแหวนล้อมรอบ เมื่ออยู่บนข้อความ จะเห็นเคอร์เซอร์ข้อความปกติ
+
+## สีขน
+
+<table>
+<tr>
+<td align="center"><img src="docs/images/readme/coats/white.png" height="120" alt="แมวขาว"><br>แมวขาว</td>
+<td align="center"><img src="docs/images/readme/coats/black.png" height="120" alt="แมวดำ"><br>แมวดำ</td>
+<td align="center"><img src="docs/images/readme/coats/grey.png" height="120" alt="แมวเทา"><br>แมวเทา</td>
+<td align="center"><img src="docs/images/readme/coats/tuxedo.png" height="120" alt="ทักซิโด้"><br>ทักซิโด้</td>
+<td align="center"><img src="docs/images/readme/coats/greywhite.png" height="120" alt="แมวเทาขาว"><br>แมวเทาขาว</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/images/readme/coats/cow.png" height="120" alt="แมวลายวัว"><br>แมวลายวัว</td>
+<td align="center"><img src="docs/images/readme/coats/orange.png" height="120" alt="แมวส้ม"><br>แมวส้ม</td>
+<td align="center"><img src="docs/images/readme/coats/orangewhite.png" height="120" alt="แมวส้มขาว"><br>แมวส้มขาว</td>
+<td align="center"><img src="docs/images/readme/coats/tabby.png" height="120" alt="แมวลายเสือ"><br>แมวลายเสือ</td>
+<td align="center"><img src="docs/images/readme/coats/silver.png" height="120" alt="ลายเสือเงิน"><br>ลายเสือเงิน</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/images/readme/coats/calico.png" height="120" alt="แมวสามสี"><br>แมวสามสี</td>
+<td align="center"><img src="docs/images/readme/coats/tortie.png" height="120" alt="แมวกระ"><br>แมวกระ</td>
+<td align="center"><img src="docs/images/readme/coats/siamese.png" height="120" alt="วิเชียรมาศ"><br>วิเชียรมาศ</td>
+</tr>
+</table>
+
+นี่เป็นแค่จุดเริ่มต้น เลือกแล้วเปลี่ยนสีพื้น ลาย ตา และจมูกได้ และเปิดหรือปิดลายแต่ละจุดได้
+
+## แผงควบคุม
+
+เปิดจากหน้าแมว บน Mac อยู่ที่แถบเมนู บน Windows อยู่ที่มุมขวาของแถบงาน สีของแผงจะเปลี่ยนตามแมวที่คุณเลือก
+
+<table>
+<tr>
+<td align="center"><img src="docs/images/readme/panel/th-actions.jpg" width="410" alt="ลองท่าทาง"><br><b>ลองท่าทาง</b><br>คลิกเพื่อดูแต่ละท่า ขนาดและเอฟเฟกต์ก็อยู่ที่นี่</td>
+<td align="center"><img src="docs/images/readme/panel/th-shape.jpg" width="410" alt="รูปร่าง"><br><b>รูปร่าง</b><br>ลุคด่วน 4 แบบ และแถบเลื่อน 11 แถบ</td>
+</tr>
+<tr>
+<td align="center"><img src="docs/images/readme/panel/th-coat.jpg" width="410" alt="สีขน"><br><b>สีขน</b><br>เปลี่ยนสี วาดลาย ส่งออก</td>
+<td align="center"><img src="docs/images/readme/panel/th-new.jpg" width="410" alt="เพิ่มแมว"><br><b>เพิ่มแมว</b><br>เลือกสีขนและตั้งชื่อ หรือนำเข้าแมว</td>
+</tr>
+</table>
+
+## ติดตั้ง
+
+ต้องใช้ macOS 14 ขึ้นไป และ Mac ที่ใช้ Apple Silicon
+
+1. ดาวน์โหลด `Meow-Cursor-….zip` จาก [Releases](https://github.com/ang09356684/meow-cursor/releases/latest) แตกไฟล์ แล้วลากแอปไปที่โฟลเดอร์ “แอปพลิเคชัน”
+2. เปิดแอป แอปนี้ไม่ได้ผ่านการรับรองจาก Apple ครั้งแรก macOS จึงจะบล็อกไว้
+3. ไปที่ “การตั้งค่าระบบ → ความเป็นส่วนตัวและความปลอดภัย” เลื่อนลง แล้วคลิก “ยืนยันจะเปิด” ทำแค่ครั้งเดียว
+
+จากนั้นตัวชี้จะกลายเป็นแมวสามสี และแอปจะให้คุณเลือกแมวตัวแรก ถ้าจะหยุดพัก เปลี่ยนแมว หรือออก ให้คลิกหน้าแมวบนแถบเมนู เมื่อออกแล้ว ตัวชี้ปกติจะกลับมา
+
+หลังจากนั้นแมวจะมาเองทุกครั้งที่เข้าสู่ระบบ ถ้าไม่ต้องการ ให้คลิกหน้าแมวบนแถบเมนู แล้วเอาเครื่องหมายหน้า “เปิดอัตโนมัติ” ออก สวิตช์นี้อยู่ที่มุมขวาล่างของหน้า “ลองท่าทาง” ด้วย
+
+จะสร้างแอปเองก็ได้ ใช้เวลาประมาณหนึ่งนาที ต้องมี Xcode หรือ Command Line Tools (`xcode-select --install`)
+
+```bash
+# ในโฟลเดอร์ของ repo นี้
+scripts/build.sh
+open "dist/Meow Cursor.app"
+```
+
+## ติดตั้งบน Windows
+
+ต้องใช้ Windows 11 แบบ 64 บิต Windows 10 ก็น่าจะใช้ได้ แต่ยังไม่มีใครลอง ไม่ต้องติดตั้งอย่างอื่นเพิ่ม
+
+1. ดาวน์โหลด `Meow-Cursor-…-Windows-x64.zip` จาก [Releases](https://github.com/ang09356684/meow-cursor/releases) คลิกขวาที่ไฟล์ แล้วเลือก “แยกทั้งหมด”
+2. เปิดโฟลเดอร์ที่แยกไฟล์แล้ว ดับเบิลคลิก `MeowCursor.exe`
+3. แอปนี้ไม่ได้ซื้อลายเซ็นดิจิทัล ครั้งแรก Windows จึงจะแสดงคำเตือน ถ้าเป็นหน้าต่าง “Windows protected your PC” ให้คลิก “ข้อมูลเพิ่มเติม” (More info) แล้วคลิก “เรียกใช้ต่อไป” (Run anyway) ถ้าบอกว่าตรวจสอบผู้เผยแพร่ไม่ได้ ให้คลิก “เรียกใช้” (Run)
+
+จากนั้นตัวชี้จะกลายเป็นแมวสามสี และแอปจะให้คุณเลือกแมวตัวแรก
+
+| สิ่งที่อยากทำ | วิธีทำ |
+|---|---|
+| เปลี่ยนแมว สี หรือขนาด | คลิกหน้าแมวที่มุมขวาของแถบงาน ถ้าไม่เห็น ให้คลิก “^” ข้าง ๆ ก่อน |
+| หยุดพักหรือออก | คลิกขวาที่หน้าแมว |
+| ไม่ให้เปิดเองเมื่อเข้าสู่ระบบ | ค่าเริ่มต้นคือเปิดเอง ให้คลิกขวาที่หน้าแมว แล้วเอาเครื่องหมายหน้า “เปิดอัตโนมัติ” ออก สวิตช์นี้อยู่ที่มุมขวาล่างของหน้า “ลองท่าทาง” ด้วย |
+| ตัวชี้หายไป | กด Ctrl+Alt+Shift+M แมวจะปิด และตัวชี้ปกติจะกลับมา |
+| อัปเดต | ออกจากแอปก่อน แล้วเอาโฟลเดอร์ใหม่แทนที่โฟลเดอร์เดิม แมวและการตั้งค่ายังอยู่ครบ |
+| ลบออก | เอาเครื่องหมายหน้า “เปิดอัตโนมัติ” ออกแล้วปิดแอป จากนั้นลบโฟลเดอร์ แมวและการตั้งค่าอยู่ใน `%APPDATA%\MeowCursor` |
+
+ระหว่างที่ Windows ถามว่าจะอนุญาตให้เปลี่ยนแปลงหรือไม่ หรือระหว่างที่เมนูเริ่มเปิดอยู่ จะเห็นตัวชี้ปกติ พอปิดแล้วแมวจะกลับมา
+
+จะสร้างแอปเองก็ได้ ต้องมี [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
+
+```powershell
+# ในโฟลเดอร์ของ repo นี้ ไฟล์ zip จะอยู่ใน windows\dist
+powershell -ExecutionPolicy Bypass -File windows\package.ps1
+```
+
+## แชร์แมวของคุณ
+
+1. ในหน้า “สีขน” คลิก “ส่งออก…” จะได้ไฟล์ `.meowcat` ขนาดแค่ไม่กี่ KB
+2. ส่งไฟล์ให้เพื่อน เพื่อนลากไฟล์เข้าแผงควบคุมก็จะได้แมวแบบเดียวกัน บน Mac ดับเบิลคลิกไฟล์ก็ได้ ส่งข้ามกันระหว่าง Mac กับ Windows ได้
+
+ในไฟล์มีแค่ชื่อ สี รูปทรงของลาย และรูปร่าง ไม่มีรูปถ่าย
+
+## สร้างแมวของคุณจากรูปถ่าย
+
+เครื่องมือจะลอกลายจากรูปถ่ายออกมาเป็นแบบร่าง แล้วคุณค่อยแก้โดยเทียบกับรูป ทุกอย่างทำงานบน Mac ของคุณเอง
+
+ต้องมีอย่างน้อยสี่มุมนี้ มุมละ 2–3 รูป ซ้ายและขวาหมายถึงซ้ายขวาของแมว ลายสองข้างมักไม่เหมือนกัน
+
+| มุม | วิธีถ่าย |
+|---|---|
+| หน้าตรง | ย่อตัวให้เท่าความสูงของแมว ให้หน้าแมวหันเข้ากล้อง ตาลืมอยู่ |
+| ด้านซ้ายทั้งตัว | หัวแมวหันไปทางซ้ายของรูป ยืนหรือเดินอยู่ |
+| ด้านขวาทั้งตัว | หัวแมวหันไปทางขวาของรูป ยืนหรือเดินอยู่ |
+| ด้านหลังจากมุมสูง | แมวหันหลังให้ ถ่ายจากด้านบนลงมา ให้เห็นตั้งแต่หูทั้งสองข้างจนถึงหลัง มุมนี้คนลืมบ่อยที่สุด ถ้าไม่มี ลายตรงท้ายทอยจะผิด |
+
+วิธีที่ง่ายที่สุดคือเปิด [Claude Code](https://claude.com/claude-code) ในโฟลเดอร์นี้ แล้วบอกว่า “เพิ่มแมวตัวใหม่จากรูปในโฟลเดอร์นี้” สกิล `new-cat` ที่ให้มาด้วยจะตรวจรูป ทำแบบร่าง แก้ไข แล้วให้คุณยืนยัน
+
+จะรันเองก็ได้
+
+```bash
+swift build -c release
+.build/release/CatCursor --new-cat mimi --name มีมี่ --photos ~/Pictures/mimi --out preview/mimi
+# เทียบกับรูปใน preview/mimi/mimi-check/ แก้ preview/mimi/mimi.json แล้วส่งออก
+.build/release/CatCursor --cats preview/mimi --export-cats ~/Desktop
+```
+
+ดับเบิลคลิก `มีมี่.meowcat` บนเดสก์ท็อปเพื่อเพิ่มเข้าแอป คู่มือฉบับเต็มอยู่ที่ [docs/03_new_cat.md](docs/03_new_cat.md) (ภาษาจีน)
+
+## การพัฒนา
+
+เวอร์ชัน Mac เขียนด้วย Swift กับ AppKit, SwiftUI และ Metal โดยไม่ใช้แพ็กเกจภายนอก เวอร์ชัน Windows อยู่ใน `windows/` เขียนด้วย C# กับ WPF และ Direct3D แมวไม่ใช่ชุดรูปภาพ แต่วาดสดจากโครงกระดูกและเชดเดอร์ จึงหันได้ทุกทิศทาง
+
+![โครงกระดูก](docs/images/skeleton.png)
+
+เอกสารเป็นภาษาจีนตัวเต็ม
+
+| หัวข้อ | ไฟล์ |
+|---|---|
+| ภาพรวมและรายการเอกสาร | [docs/01_flow.md](docs/01_flow.md) |
+| สถาปัตยกรรมและพิกัดของลาย | [docs/02_architecture.md](docs/02_architecture.md) |
+| โครงกระดูกและท่าทาง | [docs/04_rig.md](docs/04_rig.md), [docs/07_motion.md](docs/07_motion.md) |
+| การแปลและการเพิ่มภาษา | [docs/10_languages.md](docs/10_languages.md) |
+| เวอร์ชัน Windows | [docs/09_mac_windows.md](docs/09_mac_windows.md) |
+
+```bash
+scripts/check.sh std       # ตรวจท่าทางและการวาดภาพ
+scripts/check/panel.sh     # ตรวจแผงควบคุม
+scripts/readme.sh          # สร้างรูปในหน้านี้ใหม่ (ต้องมี ffmpeg)
+```
+
+## สัญญาอนุญาต
+
+[MIT](LICENSE)

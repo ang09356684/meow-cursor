@@ -246,7 +246,26 @@ enum Anim {
         p.headRoll = sin(t * 5) * 0.13
         p.tailPitch = 1.30; p.tailCurl = 0.05; p.tailYaw = sin(t * 7) * 0.20
         p.yaw = smooth(0.35, 1.95, t) * tau
+        // 頭先轉過去，身體跟著彎，尾巴留在後面
+        let k = smooth(0.25, 0.6, t) * (1 - smooth(1.65, 2.0, t)), u = p.yaw / tau * turnSteps
+        p.headYaw = 0.38 * k; p.head.y += 0.045 * k; p.chest.y += 0.025 * k; p.tailYaw += 0.35 * k
+        let bob = cos(u * tau * 2) * 0.008 * k
+        p.hip.z += bob; p.chest.z -= bob; p.head.z -= bob * 0.8
+        let fl = turning(p.pawFL, u, 0), fr = turning(p.pawFR, u, 0.2), hr = turning(p.pawHR, u, 0.4), hl = turning(p.pawHL, u, 0.6)
+        p.pawFL = fl.paw; p.pawFR = fr.paw; p.pawHL = hl.paw; p.pawHR = hr.paw; p.pawTurn = SIMD4(fl.turn, fr.turn, hl.turn, hr.turn)
         return p
+    }
+    /// 原地轉一圈，每隻腳踏幾步
+    private static let turnSteps: Float = 6
+    /// 原地轉的時候一隻腳在哪裡、比身體少轉或多轉幾度（Pose.pawTurn）。踩著地時釘在原地不跟著身體轉，抬起來才跨到前面，
+    /// 落在下一次著地期間的正中間。轉的途中左右腳張開一點，四隻腳輪流抬的順序也是挑過的，不然腳會互相穿過去。
+    /// u 是轉到第幾步，late 是這隻腳晚多少抬（0 到 0.6）
+    private static func turning(_ base: V3, _ u: Float, _ late: Float) -> (paw: V3, turn: Float) {
+        let swing: Float = 0.4, n = turnSteps, i = floor(u - late), f = clamp01((u - late - i) / swing), k = f * f * (3 - 2 * f)
+        func planted(_ i: Float) -> Float { i <= 0 ? 0 : i >= n ? n : i - 1 + late + swing / 2 + 0.5 }
+        func wide(_ i: Float) -> Float { i <= 0 || i >= n ? 1 : 1.35 }
+        let up = i < 0 || i >= n ? 0 : sin(f * .pi) * 0.075
+        return (V3(base.x, base.y * lerp(wide(i), wide(i + 1), k), base.z + up), (lerp(planted(i), planted(i + 1), k) - u) / n * tau)
     }
 
     /// 大力晃：轉兩圈後倒下，肚子朝觀眾、腳抽動，最後爬起來。

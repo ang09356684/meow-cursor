@@ -46,6 +46,8 @@ struct Pose {
     var girth: Float { get { v[41] } set { v[41] = newValue } }
     /// 1 = 前掌要停在指定位置（拍點擊點、推毛線球），體型改變時不跟著身體移動
     var pin: Float { get { v[42] } set { v[42] = newValue } }
+    /// 每隻腳掌繞著身體中心多轉幾度（左前、右前、左後、右後）。原地轉圈時用，腳才能踩在原地不跟著身體轉
+    var pawTurn: SIMD4<Float> { get { SIMD4(v[43], v[44], v[45], v[46]) } set { for i in 0..<4 { v[43 + i] = newValue[i] } } }
 
     static func + (a: Pose, b: Pose) -> Pose { Pose(v: a.v + b.v) }
     static func - (a: Pose, b: Pose) -> Pose { Pose(v: a.v - b.v) }

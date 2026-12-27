@@ -68,6 +68,16 @@ if only == "all" || only == "cover" {
             q.go(1.3, each: { o, f in k += 1; if k % 6 == 0 { total += 1; if alpha(o, f.pointer) > 0.6 { bad += 1 } } }) }
         check(bad == 0, "\(m)：\(bad)/\(total)") }
 }
+if only == "all" || only == "slip" { // 呼嚕轉圈：踩著地的腳不能跟著身體滑，四隻腳不能互相穿過去。看骨架算完的位置，體型也算在內
+    func feet(_ i: Int) -> [V3] { let t = Float(i) / 120, p = Anim.purr(AnimContext(), t: t), yaw: Float = -0.75 * .pi, y = yaw + p.yaw
+        let u = Rig(pose: p, yaw: yaw, coat: coat, pixels: V2(145, 145), unitsPerPixel: 2.5 / 145, ink: 0.95 / Float(S), border: 1.9 / Float(S), time: 0).uniforms
+        return [16, 19, 22, 25].map { V3(u[$0].x * cos(y) - u[$0].y * sin(y), u[$0].x * sin(y) + u[$0].y * cos(y), u[$0].z) } }
+    let all = (0...252).map(feet), floor = all[0].map(\.z); var slide: Float = 0, down = all[0].map { Optional($0) }
+    for f in all { for k in 0..<4 { if f[k].z > floor[k] + 0.004 { down[k] = nil } else if let d = down[k] { slide = max(slide, simd_length(f[k] - d)) } else { down[k] = f[k] } } }
+    func gap(_ f: [V3]) -> Float { (0..<4).flatMap { a in (0..<a).map { simd_length(f[a] - f[$0]) } }.min()! }
+    let near = all.map(gap).min()! / gap(all[0])
+    check(slide < 0.03 && near > 0.85, String(format: "呼嚕轉一圈：踩下去之後最多滑開 %.3f（貓高約 1）、兩隻腳最近是站著時的 %.0f%%", slide, near * 100))
+}
 if only == "all" || only == "touch" {
     print("== 手碰點擊點（指尖到點擊點的距離 pt）")
     for hz in [30.0, 60, 120] { for left in [true, false] {

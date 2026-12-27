@@ -13,7 +13,7 @@ func n(_ x: Double, _ digits: Int = 5) -> String {
 }
 func n(_ x: Float) -> String { n(Double(x)) }
 func list(_ a: [String]) -> String { "[" + a.joined(separator: ",") + "]" }
-func numbers(_ p: Pose) -> String { list((0..<43).map { n(p.v[$0]) }) }
+func numbers(_ p: Pose) -> String { list((0..<47).map { n(p.v[$0]) }) }
 func text(_ s: String) -> String { "\"\(s)\"" }
 func save(_ s: String, _ name: String) { try! s.write(toFile: "\(out)/\(name)", atomically: true, encoding: .utf8) }
 func body(_ p: Physique) -> String { "{" + Physique.fields.map { "\(text($0.id)):\(n(p[keyPath: $0.path]))" }.joined(separator: ",") + "}" }

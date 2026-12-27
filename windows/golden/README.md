@@ -13,6 +13,7 @@ Mac 版跑出來的結果，讓 Windows 版確認動作和長相跟 Mac 版一�
 | `textures/<id>.png` | 三花、黑糖、粉圓、`sample` 的花紋貼圖，9 個部位 | 3 |
 | `coats/<id>.png`、`coats/pose.json` | 13 種毛色、黑糖（`heitang`）、粉圓（`fenyuan`）、`sample` 站著的樣子，4 個角度 | 3 |
 | `modes.png`、`modes.json` | 15 種動作各一格，畫的是三花 | 3 |
+| `collar.png`、`collar.json` | 三花戴項圈和鈴鐺：只有項圈、換鈴鐺顏色、坐、趴、睡著、滾成球一半、滾成球、最大和最小的體型，共 10 格 | 項圈 |
 
 ## brain-*.json.gz
 
@@ -46,4 +47,6 @@ Mac 版跑出來的結果，讓 Windows 版確認動作和長相跟 Mac 版一�
 - `coats`：由左到右是 `pose.json` 裡的 `yawDegrees`。姿勢、`ink`、`border` 也寫在那裡。
 - `textures`：由左到右、由上到下是 `torso, head, legFL, legFR, legHL, legHR, tail, earL, earR`。
 - 花紋是用 CoreGraphics 畫的，原點在左下、y 往上；Direct2D 的原點在左上，要上下翻過來才會跟這些圖一樣。
+- `coats` 和 `modes.png` 是 0.3 版以前畫的。0.3 版改了省電的畫法，花紋和眼睛的交界差不到半個像素，看不出來，所以沒有換掉。現在重跑 `scripts/golden.sh` 會改到這 17 張圖，長相沒有改的話，還原它們就好。`collar.png` 是用新的畫法畫的。
 - `modes`：每列 5 格，`modes.json` 寫著每一格是什麼動作、取自 `brain-std` 的第幾格。畫的時候 `time` 是 0。
+- `collar`：每列 5 格，順序跟 `collar.json` 一樣。每一筆有 `collar`、`bell`、`bellColor`（`null` 是金色）、`body`、`pose`、`yawDegrees`，和算出來的 `uniforms`。戴著項圈時是 62 組，第 55 組的 w 是 1（只有項圈）或 2（有鈴鐺）；滾成球時項圈收起來，只有 56 組。畫的時候 `time` 是 0。

@@ -93,3 +93,20 @@ let modes = Mode.allCases.filter { first[$0] != nil }, picks = modes.map { (firs
 strip(picks.map { shot(CatLibrary.firstPick, std[$0].pose, std[$0].yaw) }, 5, size, "modes.png")
 save("{\"columns\":5,\"coat\":\(text(CatLibrary.firstPick.id)),\"modes\":\(list(zip(modes, picks).map { "{\"mode\":\(text($0.rawValue)),\"frame\":\($1)}" }))}\n", "modes.json")
 print("毛色圖", CoatTemplates.all.count + own.count, "動作圖", modes.count, "／", Mode.allCases.count, "花紋部位", Coat.parts)
+
+// ---- 項圈和鈴鐺：每一格的毛色都是三花，只差項圈。沒有鈴鐺、滾成球一半這些過程都有 ----
+var held = AnimContext(); held.side = -1
+let ball = Anim.roll(held); var half = stand; half.v += (ball.v - stand.v) * 0.31
+let worn: [(String, Pose, Float, String?, String?, Physique)] = [   // 名稱、姿勢、角度、有沒有鈴鐺（空字串是金色）、項圈顏色、體型
+    ("只有項圈", stand, -45, nil, "#E2574C", shapes[0].1), ("加鈴鐺", stand, -45, "", "#E2574C", shapes[0].1), ("銀色鈴鐺，正面", stand, -80, "#CDD2DA", "#5B8DD6", shapes[0].1),
+    ("坐", Anim.sit(held), -45, "", "#E2574C", shapes[0].1), ("趴，鈴鐺往旁邊滑", Anim.lie(held), -45, "", "#E2574C", shapes[0].1), ("睡著，沒有鈴鐺", Anim.sleep(held), -45, "", "#E2574C", shapes[0].1),
+    ("滾成球一半，項圈變小", half, -45, "", "#E2574C", shapes[0].1), ("滾成球，沒有項圈", ball, -45, "", "#E2574C", shapes[0].1),
+    ("全部最大", stand, -45, "", "#E2574C", shapes[1].1), ("全部最小", stand, -45, "", "#E2574C", shapes[2].1)]
+var lines: [String] = [], cells: [CGImage] = []
+for (name, pose, yaw, bell, color, shape) in worn {
+    var c = CatLibrary.firstPick; c.physique = shape; c.collar = color; c.bell = bell == nil ? nil : true; c.bellColor = bell == "" ? nil : bell
+    let y = yaw * .pi / 180, g = Rig(pose: pose, yaw: y, coat: c, pixels: V2(Float(size), Float(size)), unitsPerPixel: Rig.canvasSpan / Float(size), ink: 0.0164, border: 0.0328, time: 0)
+    cells.append(shot(c, pose, y))
+    lines.append("{\"name\":\(text(name)),\"yawDegrees\":\(n(yaw)),\"collar\":\(text(color!)),\"bell\":\(c.bell == true),\"bellColor\":\(c.bellColor.map(text) ?? "null"),\"body\":\(body(shape)),\"pose\":\(numbers(pose)),\"uniforms\":\(list(g.uniforms.map { list([n($0.x), n($0.y), n($0.z), n($0.w)]) }))}")
+}
+strip(cells, 5, size, "collar.png"); save("[\n" + lines.joined(separator: ",\n") + "\n]\n", "collar.json"); print("項圈", cells.count, "張")

@@ -3,6 +3,7 @@ using Windows.Win32;
 using Windows.Win32.Foundation;
 using Windows.Win32.Graphics.Dwm;
 using Windows.Win32.Graphics.Gdi;
+using Windows.Win32.System.Power;
 using Windows.Win32.System.RemoteDesktop;
 using Windows.Win32.System.StationsAndDesktops;
 using Windows.Win32.UI.HiDpi;
@@ -18,6 +19,7 @@ namespace MeowCursor.Desktop;
 internal static unsafe class SystemProbe
 {
     private const uint NormalBand = 1;   // ZBID_DESKTOP: where ordinary and topmost windows live
+    private const uint DisplayRequired = 2;   // ES_DISPLAY_REQUIRED
     private static readonly delegate* unmanaged[Stdcall]<HWND, uint*, int> GetWindowBand = FindGetWindowBand();
 
     /// <summary>True for a permission prompt or the sign-in screen: Windows switched to a desktop this program cannot draw on.</summary>
@@ -55,6 +57,51 @@ internal static unsafe class SystemProbe
     public static bool IsExclusiveFullscreen() =>
         PInvoke.SHQueryUserNotificationState(out var state).Succeeded && state == QUERY_USER_NOTIFICATION_STATE.QUNS_RUNNING_D3D_FULL_SCREEN;
 
+    /// <summary>
+    /// True when a video is played in full screen where the pointer is. Working in full screen does not count, so some program
+    /// also has to ask Windows to keep the screen on. Windows does not say which one, so a full screen program also counts while
+    /// a video plays elsewhere, in a meeting, or while a tool keeps the screen on all day.
+    /// </summary>
+    public static bool IsWatchingVideo()
+    {
+        if (!IsScreenKeptOn() || !PInvoke.GetCursorPos(out var pointer)) return false;
+        var monitor = new MONITORINFO { cbSize = (uint)sizeof(MONITORINFO) };
+        if (!PInvoke.GetMonitorInfo(PInvoke.MonitorFromPoint(pointer, MONITOR_FROM_FLAGS.MONITOR_DEFAULTTONEAREST), ref monitor)) return false;
+        var screen = ToArea(monitor.rcMonitor);
+        var window = PInvoke.WindowFromPoint(pointer);
+        // A menu or the buttons of a player are small windows of their own, but they belong to the one with the video.
+        return Fills(PInvoke.GetAncestor(window, GET_ANCESTOR_FLAGS.GA_ROOT)) || Fills(PInvoke.GetAncestor(window, GET_ANCESTOR_FLAGS.GA_ROOTOWNER));
+
+        bool Fills(HWND w) => !w.IsNull && LookOf(w)?.Fills(screen) == true;
+    }
+
+    public static bool IsScreenKeptOn()
+    {
+        uint state = 0;
+        return PInvoke.CallNtPowerInformation(POWER_INFORMATION_LEVEL.SystemExecutionState, null, 0, &state, sizeof(uint)).SeverityCode == NTSTATUS.Severity.Success
+            && (state & DisplayRequired) != 0;
+    }
+
+    /// <summary>
+    /// True while a file, a picture or a text is dragged. Nothing in Windows says so. But the picture that follows the pointer
+    /// is a window of its own, and the program that drags holds the mouse with a window of a special kind.
+    /// </summary>
+    public static bool IsCarrying()
+    {
+        var info = new GUITHREADINFO { cbSize = (uint)sizeof(GUITHREADINFO) };
+        if (PInvoke.GetGUIThreadInfo(0, ref info) && !info.hwndCapture.IsNull && KindOf(info.hwndCapture) == "CLIPBRDWNDCLASS") return true;
+        var picture = PInvoke.FindWindow("SysDragImage", null);
+        return !picture.IsNull && PInvoke.IsWindowVisible(picture);
+    }
+
+    /// <summary>True on the control panel and its dialogs. Clicks go through the windows of the cat, so these do not count.</summary>
+    public static bool IsOwnWindowAt(PixelPoint pointer)
+    {
+        var window = PInvoke.WindowFromPoint(new System.Drawing.Point(pointer.X, pointer.Y));
+        uint owner = 0;
+        return !window.IsNull && PInvoke.GetWindowThreadProcessId(window, &owner) != 0 && owner == (uint)Environment.ProcessId;
+    }
+
     /// <summary>The raw flags of CURSORINFO: 0 hidden, 1 showing, 2 put away because of touch or pen.</summary>
     public static CURSORINFO_FLAGS CursorFlags()
     {
@@ -91,6 +138,23 @@ internal static unsafe class SystemProbe
         var timing = new DWM_TIMING_INFO { cbSize = (uint)sizeof(DWM_TIMING_INFO) };
         if (PInvoke.DwmGetCompositionTimingInfo(HWND.Null, &timing).Failed || timing.rateRefresh.uiNumerator == 0) return null;
         return Math.Clamp(timing.rateRefresh.uiDenominator / (double)timing.rateRefresh.uiNumerator, 0.001, 0.1);
+    }
+
+    private static WindowLook? LookOf(HWND window)
+    {
+        if (!PInvoke.GetWindowRect(window, out var area)) return null;
+        var style = (WINDOW_STYLE)PInvoke.GetWindowLong(window, WINDOW_LONG_PTR_INDEX.GWL_STYLE);
+        return new WindowLook(KindOf(window), ToArea(area), PInvoke.IsZoomed(window), style.HasFlag(WINDOW_STYLE.WS_CAPTION));
+    }
+
+    private static PixelArea ToArea(RECT r) => new(r.left, r.top, r.right, r.bottom);
+
+    private static string KindOf(HWND window)
+    {
+        const int capacity = 128;
+        var name = stackalloc char[capacity];
+        var length = PInvoke.GetClassName(window, name, capacity);
+        return new string(name, 0, Math.Max(0, length));
     }
 
     private static uint BandOf(HWND window)

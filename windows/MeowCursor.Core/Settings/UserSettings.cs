@@ -23,6 +23,9 @@ public sealed record UserSettings
     public bool Rest { get; init; } = true;
     public bool Paused { get; init; }
 
+    /// <summary>Pictures and recordings of the screen, and what others see of it in a meeting, show no cat and so no pointer.</summary>
+    public bool HidesFromCapture { get; init; }
+
     /// <summary>Null follows Windows.</summary>
     public Language? Language { get; init; }
 

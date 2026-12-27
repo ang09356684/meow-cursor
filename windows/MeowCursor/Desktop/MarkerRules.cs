@@ -18,9 +18,13 @@ internal enum MarkerStyle { Nothing, Dot, HandDot, CursorCopy }
 /// <summary>The same choice as docs/08_desktop.md: a cursor with a meaning is shown as it is, without the red dot.</summary>
 internal static class MarkerRules
 {
-    public static MarkerStyle For(CursorKind kind, bool systemCursorHidden) => kind switch
+    /// <param name="kind">What the program below the pointer shows.</param>
+    /// <param name="systemCursorHidden">Otherwise Windows draws that itself.</param>
+    /// <param name="isPushing">A slider or a time line is being moved. The ring only says that something can be clicked, and it would hide
+    /// what is moved, so only the dot stays.</param>
+    public static MarkerStyle For(CursorKind kind, bool systemCursorHidden, bool isPushing = false) => kind switch
     {
-        CursorKind.Hand => systemCursorHidden ? MarkerStyle.HandDot : MarkerStyle.Nothing,
+        CursorKind.Hand => !systemCursorHidden ? MarkerStyle.Nothing : isPushing ? MarkerStyle.Dot : MarkerStyle.HandDot,
         CursorKind.Shape => systemCursorHidden ? MarkerStyle.CursorCopy : MarkerStyle.Nothing,
         _ => MarkerStyle.Dot,
     };

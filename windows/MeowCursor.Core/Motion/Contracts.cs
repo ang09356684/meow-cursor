@@ -27,6 +27,9 @@ public readonly record struct InputFrame
 
     /// <summary>The system shows its busy cursor.</summary>
     public bool Busy { get; init; }
+
+    /// <summary>The button moves something a ball of yarn would hide, such as a file: the cat pushes that instead.</summary>
+    public bool Carrying { get; init; }
 }
 
 /// <summary>What the brain decided. The picture is drawn from this alone.</summary>

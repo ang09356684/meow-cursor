@@ -72,6 +72,28 @@ internal sealed class OverlayWindow : IDisposable
         return false;
     }
 
+    /// <summary>Windows 10 version 2004. An older one would put an empty rectangle into the picture instead.</summary>
+    public static bool CanHideFromCapture { get; } = OperatingSystem.IsWindowsVersionAtLeast(10, 0, 19041);
+
+    public unsafe bool IsHiddenFromCapture
+    {
+        get
+        {
+            uint now = 0;
+            return PInvoke.GetWindowDisplayAffinity(window, &now) && now == (uint)WINDOW_DISPLAY_AFFINITY.WDA_EXCLUDEFROMCAPTURE;
+        }
+    }
+
+    /// <summary>Leaves the window out of pictures and recordings of the screen; people at this screen still see it.</summary>
+    /// <returns>False when Windows did not do it.</returns>
+    public bool HideFromCapture(bool wanted)
+    {
+        if (IsHiddenFromCapture == wanted) return true;
+        if (wanted && !CanHideFromCapture) return false;
+        PInvoke.SetWindowDisplayAffinity(window, wanted ? WINDOW_DISPLAY_AFFINITY.WDA_EXCLUDEFROMCAPTURE : WINDOW_DISPLAY_AFFINITY.WDA_NONE);
+        return IsHiddenFromCapture == wanted;
+    }
+
     public void SetVisible(bool visible) =>
         PInvoke.ShowWindow(window, visible ? SHOW_WINDOW_CMD.SW_SHOWNOACTIVATE : SHOW_WINDOW_CMD.SW_HIDE);
 

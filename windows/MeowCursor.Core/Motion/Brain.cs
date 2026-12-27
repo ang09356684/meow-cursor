@@ -102,7 +102,7 @@ public sealed partial class Brain
             Mode = mode,
             Root = root,
             Effects = Effects(),
-            Yarn = mode == Mode.Drag,
+            Yarn = mode == Mode.Drag && !f.Carrying,
             YarnAngle = yarnAngle,
             ClickAge = age,
             Active = !(calm && modeTime > 1 && blendAge > blendTime && moving < 0.01f && MathF.Abs(yawVelocity) < 0.02f && idle > 1),

@@ -32,6 +32,7 @@ internal sealed class DesktopLoop : ICat
     // Everything below is used from the desktop thread only.
     private readonly Brain brain = new();
     private readonly FramePace pace = new();
+    private readonly CarryWatch carry;
     private Beat beat = null!;
     private CatView view = null!;
     private GuardLink guard = null!;
@@ -53,6 +54,7 @@ internal sealed class DesktopLoop : ICat
     {
         this.look = look;
         this.options = options;
+        carry = new CarryWatch(() => SystemProbe.IsOwnWindowAt(space.Pointer), SystemProbe.IsCarrying);
         thread = new Thread(Run) { Name = "Desktop", IsBackground = true, Priority = ThreadPriority.AboveNormal };
     }
 
@@ -134,6 +136,7 @@ internal sealed class DesktopLoop : ICat
         brain.Scale = look.Scale;
         brain.RestEnabled = look.Rest;
         brain.Physique = look.Physique;
+        view.HideFromCapture(look.HidesFromCapture);
         redraw = true;
     }
 
@@ -200,6 +203,7 @@ internal sealed class DesktopLoop : ICat
             {
                 SessionLocked = SystemProbe.IsSessionLocked(),
                 ExclusiveFullscreen = SystemProbe.IsExclusiveFullscreen(),
+                Video = SystemProbe.IsWatchingVideo(),
                 TouchInput = SystemProbe.IsTouchInput(),
             };
         }
@@ -252,6 +256,7 @@ internal sealed class DesktopLoop : ICat
         // While it is aside, the cat does not notice what the mouse does.
         var buttons = mouse.Read() is var read && view.IsAside ? default : read;
         var louder = volume.TakeChange();
+        var carries = carry.Read(buttons.Left, shape.Kind);
         var frame = brain.Update(new InputFrame
         {
             Time = now,
@@ -263,6 +268,7 @@ internal sealed class DesktopLoop : ICat
             Scroll = buttons.Scroll,
             VolumeChanged = louder,
             Busy = shape.Kind == CursorKind.Busy,
+            Carrying = carries,
         });
         if (options.LogModes && frame.Mode != lastMode) Log.Write($"mode {frame.Mode.Name()}");
         lastMode = frame.Mode;
@@ -270,7 +276,8 @@ internal sealed class DesktopLoop : ICat
         // Both are always asked, so that the pace stays even.
         var due = pace.ShouldDrawCat(now, refresh, hasEffects: look.Effects && frame.Effects.Count > 0);
         if ((due || redraw) && !view.IsAside) view.DrawCat(frame, look, layout, space.ToScreen(frame.Root), now, always: redraw, atRest: pace.IsIdle);
-        view.DrawMarker(frame, look, layout, space.Pointer, shape, cursor.CursorHidden, now);
+        // A click that does not move anything looks as usual.
+        view.DrawMarker(frame, look, layout, space.Pointer, shape, cursor.CursorHidden, isPushing: carries && frame.Mode == Mode.Drag, now);
         redraw = false;
         if (!view.IsReady) nextCheck = 0;
     }

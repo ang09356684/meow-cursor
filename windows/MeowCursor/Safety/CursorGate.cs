@@ -14,6 +14,9 @@ internal readonly record struct DesktopState
     public bool SessionLocked { get; init; }
     public bool ExclusiveFullscreen { get; init; }
 
+    /// <summary>A video fills the screen the pointer is on, and the cat would run through it.</summary>
+    public bool Video { get; init; }
+
     /// <summary>The last input was touch or pen, so Windows put its own cursor away.</summary>
     public bool TouchInput { get; init; }
 
@@ -28,7 +31,7 @@ internal static class CursorGate
     /// <summary>The cursor is only ever hidden while the cat is really visible in its place.</summary>
     public static CursorDecision Decide(DesktopState s)
     {
-        var showCat = s.GraphicsReady && !s.Paused && !s.SecureDesktop && !s.SessionLocked && !s.ExclusiveFullscreen && !s.TouchInput;
+        var showCat = s.GraphicsReady && !s.Paused && !s.SecureDesktop && !s.SessionLocked && !s.ExclusiveFullscreen && !s.Video && !s.TouchInput;
         return new CursorDecision(showCat, showCat && s.WantHidden && s.GuardReady && !s.Covered);
     }
 }

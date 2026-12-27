@@ -187,10 +187,10 @@ internal sealed class CatView : IDisposable
         drawn = isKept ? last : new Drawn(rig, look.Coat, layout, HasEffects: true);
     }
 
-    public void DrawMarker(in CatFrame frame, CatLook look, Layout layout, PixelPoint pointer, CurrentCursor cursor, bool systemCursorHidden, double now)
+    public void DrawMarker(in CatFrame frame, CatLook look, Layout layout, PixelPoint pointer, CurrentCursor cursor, bool systemCursorHidden, bool isPushing, double now)
     {
         if (screen is not { } s) return;
-        var style = MarkerRules.For(cursor.Kind, systemCursorHidden);
+        var style = MarkerRules.For(cursor.Kind, systemCursorHidden, isPushing);
         var rippling = frame.ClickAge is >= 0 and < MarkerArt.RippleSeconds;
         var key = new MarkerKey(style, look.Marker, style == MarkerStyle.CursorCopy ? cursor.Handle : 0, frame.Yarn ? ColourOf(look.Coat.Yarn) : 0,
             frame.Yarn ? (int)(frame.YarnAngle * 60) : 0, frame.Yarn ? (int)(frame.Yaw * 40) : 0, rippling ? (int)(frame.ClickAge * 240) : -1, layout);
@@ -233,6 +233,15 @@ internal sealed class CatView : IDisposable
         ShowCat(!IsAside);
         Raise();
         marker.SetVisible(true);
+    }
+
+    /// <summary>Both windows together: a marker without a cat would look like a mistake.</summary>
+    public void HideFromCapture(bool wanted)
+    {
+        if (cat.HideFromCapture(wanted) & marker.HideFromCapture(wanted)) return;
+        Log.Write($"could not {(wanted ? "leave the cat out of" : "bring the cat back into")} pictures of the screen");
+        cat.HideFromCapture(false);
+        marker.HideFromCapture(false);
     }
 
     public void SetAside(bool wanted)

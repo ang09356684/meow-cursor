@@ -14,6 +14,9 @@ internal sealed record CatLook
     public MarkerChoice Marker { get; init; } = MarkerChoice.Laser;
     public bool Effects { get; init; } = true;
     public bool Rest { get; init; } = true;
+
+    /// <summary>Not in pictures and recordings of the screen.</summary>
+    public bool HidesFromCapture { get; init; }
     public Language Language { get; init; } = Language.English;
 
     public Physique Physique => Coat.Home();

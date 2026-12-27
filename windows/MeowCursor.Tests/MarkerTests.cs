@@ -19,6 +19,17 @@ public class MarkerRulesTests
     [InlineData(nameof(CursorKind.Shape), nameof(MarkerStyle.Nothing))]
     public void With_the_system_cursor_visible_the_dot_never_sits_on_top_of_a_shape(string kind, string marker) =>
         Assert.Equal(marker, MarkerRules.For(Enum.Parse<CursorKind>(kind), systemCursorHidden: false).ToString());
+
+    [Theory]
+    [InlineData(nameof(CursorKind.Hand), nameof(MarkerStyle.Dot))]          // a slider, the time line of a video: no ring around the dot
+    [InlineData(nameof(CursorKind.Arrow), nameof(MarkerStyle.Dot))]         // a file
+    [InlineData(nameof(CursorKind.Shape), nameof(MarkerStyle.CursorCopy))]  // the beam still shows where the text is selected
+    public void The_ring_goes_while_something_is_pushed(string kind, string marker) =>
+        Assert.Equal(marker, MarkerRules.For(Enum.Parse<CursorKind>(kind), systemCursorHidden: true, isPushing: true).ToString());
+
+    [Fact]
+    public void A_visible_system_cursor_gets_no_dot_on_top_while_pushing() =>
+        Assert.Equal(MarkerStyle.Nothing, MarkerRules.For(CursorKind.Hand, systemCursorHidden: false, isPushing: true));
 }
 
 public class CursorPictureTests

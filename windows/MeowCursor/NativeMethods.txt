@@ -66,3 +66,14 @@ IsWindowVisible
 CreateWaitableTimerEx
 SetWaitableTimer
 CloseHandle
+CallNtPowerInformation
+FindWindow
+GetGUIThreadInfo
+GetClassName
+GetMonitorInfo
+IsZoomed
+GetWindowLong
+SetWindowDisplayAffinity
+GetWindowDisplayAffinity
+WINDOW_STYLE
+GetWindowThreadProcessId

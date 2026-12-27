@@ -98,6 +98,7 @@ internal sealed class TrayApp : IDisposable
         Marker = store.Current.Marker,
         Effects = store.Current.Effects,
         Rest = store.Current.Rest,
+        HidesFromCapture = store.Current.HidesFromCapture,
         Language = Texts.Language,
     };
 

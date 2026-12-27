@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using MeowCursor.Core.Motion;
 using MeowCursor.Core.Panel;
 using MeowCursor.Core.Settings;
+using MeowCursor.Desktop;
 using MeowCursor.Panel.Craft;
 
 namespace MeowCursor.Panel.Pages;
@@ -10,6 +11,8 @@ namespace MeowCursor.Panel.Pages;
 /// <summary>Try the motions, and set the size of the cat, the marker, effects and rest.</summary>
 internal static class ActionsPage
 {
+    private const double LeftColumn = 240;   // three markers beside each other
+
     public static UIElement Build(Ui ui)
     {
         var letters = ui.Context.Letters;
@@ -59,13 +62,16 @@ internal static class ActionsPage
     private static UIElement Tuning(Ui ui)
     {
         var markers = Ui.Column(ui.Label(ui["marker"]), Ui.At(Ui.Row([.. Enum.GetValues<MarkerChoice>().Select(m => Marker(ui, m))]), new Thickness(0, 4, 0, 0)));
-        var switches = Ui.Column(
-            Switch(ui, "effects", () => ui.Context.Settings.Effects, on => ui.Context.Change(s => s with { Effects = on })),
-            Switch(ui, "rest", () => ui.Context.Settings.Rest, on => ui.Context.Change(s => s with { Rest = on })),
-            Switch(ui, "startup", () => ui.Context.StartsWithWindows, on => ui.Context.StartsWithWindows = on));
-        switches.Margin = new Thickness(24, 0, 0, 0);
-        DockPanel.SetDock(markers, Dock.Left);
-        return new DockPanel { Children = { markers, switches } };
+        var left = Ui.Column(markers, Switch(ui, "effects", () => ui.Context.Settings.Effects, on => ui.Context.Change(s => s with { Effects = on })));
+        left.Width = LeftColumn;
+        var right = Ui.Column(Switch(ui, "rest", () => ui.Context.Settings.Rest, on => ui.Context.Change(s => s with { Rest = on })));
+        // An older Windows cannot do it, and a switch that does nothing would be worse than none.
+        if (OverlayWindow.CanHideFromCapture)
+            right.Children.Add(Switch(ui, "capture", () => ui.Context.Settings.HidesFromCapture, on => ui.Context.Change(s => s with { HidesFromCapture = on })));
+        right.Children.Add(Switch(ui, "startup", () => ui.Context.StartsWithWindows, on => ui.Context.StartsWithWindows = on));
+        right.Margin = new Thickness(16, 0, 0, 0);
+        DockPanel.SetDock(left, Dock.Left);
+        return new DockPanel { Children = { left, right } };
     }
 
     private static UIElement Marker(Ui ui, MarkerChoice choice)

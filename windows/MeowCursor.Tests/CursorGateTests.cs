@@ -22,7 +22,7 @@ public class CursorGateTests
     public void Gives_the_cursor_back_while_another_window_covers_the_cat() =>
         Assert.Equal(new CursorDecision(true, false), CursorGate.Decide(AllGood with { Covered = true }));
 
-    public static TheoryData<string> Blockers => ["paused", "secure", "locked", "game", "touch", "graphics"];
+    public static TheoryData<string> Blockers => ["paused", "secure", "locked", "game", "video", "touch", "graphics"];
 
     [Theory]
     [MemberData(nameof(Blockers))]
@@ -34,6 +34,7 @@ public class CursorGateTests
             "secure" => AllGood with { SecureDesktop = true },
             "locked" => AllGood with { SessionLocked = true },
             "game" => AllGood with { ExclusiveFullscreen = true },
+            "video" => AllGood with { Video = true },
             "touch" => AllGood with { TouchInput = true },
             "graphics" => AllGood with { GraphicsReady = false },
             _ => throw new ArgumentOutOfRangeException(nameof(blocker)),

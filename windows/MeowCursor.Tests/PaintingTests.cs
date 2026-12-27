@@ -343,20 +343,21 @@ public sealed class BeatTests(ITestOutputHelper output)
     [Fact]
     public void Input_does_not_put_off_the_next_one()
     {
-        using var beat = new Beat(0.2);
+        // Long enough that a busy computer does not get past the first beat while it is still sending input.
+        using var beat = new Beat(1);
         var clock = Stopwatch.StartNew();
         var wakes = 0;
         PeekMessageW(out _, 0, 0, 0, remove: false);   // now this thread can get messages
         do
         {
             while (PeekMessageW(out _, 0, 0, 0, remove: true)) { }
-            if (++wakes < 6) PostMessageW(0, 0, 0, 0);
-            Thread.Sleep(20);
+            if (++wakes < 12) PostMessageW(0, 0, 0, 0);
+            Thread.Sleep(25);
         }
         while (!beat.Wait(clock.Elapsed.TotalSeconds) && clock.Elapsed.TotalSeconds < 3);
         output.WriteLine($"{wakes} times awake, beat after {clock.ElapsedMilliseconds} ms");
-        Assert.True(wakes >= 5);
-        Assert.InRange(clock.ElapsedMilliseconds, 190, 270);
+        Assert.True(wakes >= 11);
+        Assert.InRange(clock.ElapsedMilliseconds, 990, 1200);   // put off by every input, it would come after 1300 at the earliest
     }
 }
 

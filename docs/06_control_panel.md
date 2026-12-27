@@ -24,7 +24,7 @@
 
 ![左右眼不同色](images/panel-eyes.png)
 
-最後一塊是項圈，選不戴、項圈、加鈴鐺，再挑顏色。沒戴時色塊是虛線框；這時直接挑顏色就會戴上。拿掉再戴回來還是同一個顏色。畫花紋時項圈會先拿掉，才不會擋住要畫的地方：
+最後一塊是項圈，選不戴、項圈、加鈴鐺，再挑顏色。沒戴時色塊是虛線框；這時直接挑顏色就會戴上。拿掉再戴回來還是同一個顏色。掛了鈴鐺，右邊才會多一塊「鈴鐺」可以挑顏色。畫花紋時項圈會先拿掉，才不會擋住要畫的地方：
 
 ![項圈和鈴鐺](images/panel-collar.png)
 
@@ -88,7 +88,7 @@ app 不附任何貓。`CatLibrary` 發現一隻都沒有時：
 
 - 貓的清單在 `CatLibrary`，新增、改名、刪除後走同樣的路。
 - 畫貓一律用 `settings.dressed(cat)`，它會套上改過的毛色和體型。
-- 改體型用 `settings.reshape`，改顏色用 `settings.paint`，開關花色用 `settings.flip`，畫花紋用 `settings.draw`。眼睛有三個名稱：`eye` 兩眼一起、`eyeL` 只改左眼、`eyeR` 只改右眼（`EyeSide`），左右是貓自己的左右。項圈戴不戴用 `settings.wear`（`CollarWear`），顏色是 `settings.paint` 的 `collar`。跟原本一樣的值會自動拿掉，不留紀錄。這幾個都要傳**還沒套設定**的 `cat`。
+- 改體型用 `settings.reshape`，改顏色用 `settings.paint`，開關花色用 `settings.flip`，畫花紋用 `settings.draw`。眼睛有三個名稱：`eye` 兩眼一起、`eyeL` 只改左眼、`eyeR` 只改右眼（`EyeSide`），左右是貓自己的左右。項圈戴不戴用 `settings.wear`（`CollarWear`），顏色是 `settings.paint` 的 `collar` 和 `bell`。跟原本一樣的值會自動拿掉，不留紀錄。這幾個都要傳**還沒套設定**的 `cat`。
 - 試播動作是例外：直接呼叫 `play` → `brain.play()`，暫停時只有大貓會動。
 
 ## 什麼時候重畫

@@ -7,7 +7,7 @@ import SwiftUI
 extension Coat {
     /// 畫出來長什麼樣子的全部因素，縮圖快取用
     struct Style: Equatable { var shape: Physique, look: Look, details: [String] }
-    var style: Style { Style(shape: homePhysique, look: look, details: [eye, eyeR ?? eye, nose, earInner, yarn, collar ?? "", bell == true ? "bell" : ""]) }
+    var style: Style { Style(shape: homePhysique, look: look, details: [eye, eyeR ?? eye, nose, earInner, yarn, collar ?? "", bell == true ? color("bell") : ""]) }
 
     /// Renderer 每個 id 會留一套貼圖（約 50 MB），縮圖用共用的 id 畫，才不會每隻都留一套
     func borrowed(_ slot: String = "panel-scratch") -> Coat { var c = self; c.id = slot; return c }
@@ -103,8 +103,10 @@ enum CatPalette {
                                ("mauve", "#8C7078"), ("coffee", "#6B5049"), ("darkbrown", "#4B3A36"), ("charcoal", "#4A464C"), ("black", "#2E2A2D")]
     static let yarn: [Tone] = [("hotpink", "#F08DB3"), ("red", "#E2574C"), ("orange", "#F2A65A"), ("yellow", "#F3C64B"), ("grass", "#7CC47F"), ("mint", "#7FC8A9"),
                                ("sky", "#8CC8EE"), ("blue", "#5B8DD6"), ("purple", "#B79BE0"), ("beige", "#E9D9C0"), ("gray", "#9BA0A8")]
+    /// 鈴鐺：三種金屬色，加上毛線球那幾種
+    static let bell: [Tone] = [("gold", Coat.bellGold), ("silver", "#CDD2DA"), ("copper", "#D08A5B")] + yarn.filter { !["yellow", "beige", "gray"].contains($0.name) }
     static func tones(_ id: String) -> [Tone] {
-        switch id { case "eye": return eye; case "nose", "earInner": return skin; case "yarn", "collar": return yarn; default: return fur }
+        switch id { case "eye": return eye; case "nose", "earInner": return skin; case "yarn", "collar": return yarn; case "bell": return bell; default: return fur }
     }
 }
 
@@ -158,7 +160,7 @@ struct CoatPage: View {
         let now = settings.dressed(cat), swatches = brush == nil ? now.swatches : cat.inks
         let part = swatches.first { $0.id == brush?.color ?? picked } ?? swatches.first { $0.id == "main" } ?? swatches[0]
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 0) { ForEach(swatches) { patch($0, now: now, on: $0.id == part.id, tight: swatches.count > 8).frame(maxWidth: .infinity) } }
+            HStack(spacing: 0) { ForEach(swatches) { patch($0, now: now, on: $0.id == part.id, count: swatches.count).frame(maxWidth: .infinity) } }
             let eyes = part.id == "eye", key = eyes ? side.rawValue : part.id
             ToneEditor(part: part, hex: now.color(key).uppercased(), same: !changed(key, now), side: eyes ? Binding { side } set: { pen.flush(); side = $0 } : nil,
                        wear: part.id == "collar" ? Binding { now.wear } set: { pen.flush(); settings.wear(cat, $0) } : nil,
@@ -191,13 +193,13 @@ struct CoatPage: View {
 
     // MARK: 選要改的顏色
 
-    private func patch(_ s: Coat.Swatch, now: Coat, on: Bool, tight: Bool) -> some View {
-        let hex = now.color(s.id), bare = s.id == "collar" && now.collar == nil, changed = s.id == "collar" && now.wear != cat.wear || changed(s.id, now)
+    private func patch(_ s: Coat.Swatch, now: Coat, on: Bool, count: Int) -> some View {
+        let tight = count > 8, hex = now.color(s.id), bare = s.id == "collar" && now.collar == nil, changed = s.id == "collar" && now.wear != cat.wear || changed(s.id, now)
         let go = { pen.flush(); if brush != nil { brush?.color = s.id; return }; if s.id == "eye", picked != "eye" { side = .start(now) }; picked = s.id; if ["eye", "nose", "earInner", "smudge"].contains(s.id) { turn(.front) } }
         return Button(action: go) {
             VStack(spacing: PanelGap.xs) {
                 // 面對面看，貓的右眼在左邊
-                FabricPatch(color: Coat.rgb(s.id == "eye" ? now.color("eyeR") : hex), right: s.id == "eye" && now.eyeR != nil ? Coat.rgb(hex) : nil, bare: bare).frame(width: tight ? 38 : 42, height: 36)
+                FabricPatch(color: Coat.rgb(s.id == "eye" ? now.color("eyeR") : hex), right: s.id == "eye" && now.eyeR != nil ? Coat.rgb(hex) : nil, bare: bare).frame(width: min(42, PanelView.pageRoom / CGFloat(count) - 8), height: 36)
                     .overlay(alignment: .topTrailing) { if changed { Circle().fill(Color(theme.ink)).stroke(Color(theme.page), lineWidth: 1.5).frame(width: 8, height: 8).padding(3) } }
                 Text(s.title).font(PanelType.note.weight(on ? .semibold : .regular)).lineLimit(1).minimumScaleFactor(0.75)
             }

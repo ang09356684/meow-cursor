@@ -156,7 +156,7 @@ struct Rig {
         let far = (Array(26..<34) + [6, 16, 19, 22, 25, 48, 51]).map { simd_length(V3(u[$0].x, u[$0].y, u[$0].z) - V3(0.03, 0, 0.38)) }.max()!
         u[52] = V4(H, b.eye, max(0.95, far + 0.08), TH)
         u[53] = V4(max(0.46 * H, tipReach + 0.09), H * E, 1 + (W - 1) * 0.6, 0)
-        if let c = coat.collar { Collar.put(on: &u, color: Coat.rgb(c), bell: coat.bell == true, big: H, curl: ball, upright: level, viewer: inv * V3(0, -1, 0)) }
+        if let c = coat.collar { Collar.put(on: &u, color: Coat.rgb(c), bell: coat.bell == true ? Coat.rgb(coat.color("bell")) : nil, big: H, curl: ball, upright: level, viewer: inv * V3(0, -1, 0)) }
         uniforms = u
 
         let hw = rz * (rpr * (head - c) + c) + lift
@@ -173,9 +173,9 @@ enum Collar {
     static let far: Float = 0.24, slide: Float = 1.2
 
     /// curl：身體縮起來多少。趴著 0.12，睡著 0.18 以上，滾成球 1
-    static func put(on u: inout [V4], color: V3, bell has: Bool, big: Float, curl: Float, upright: Float, viewer: V3) {
+    static func put(on u: inout [V4], color: V3, bell gold: V3?, big: Float, curl: Float, upright: Float, viewer: V3) {
         // 睡著時鈴鐺壓在下巴底下、滾成球時沒有脖子，都收起來。邊收邊變小，才不會忽然不見
-        let shown = 1 - smooth(0.3, 0.5, curl), hung = 1 - smooth(0.13, 0.17, curl), has = has && hung > 0
+        let shown = 1 - smooth(0.3, 0.5, curl), hung = 1 - smooth(0.13, 0.17, curl), has = gold != nil && hung > 0
         guard shown > 0 else { return }
         func at(_ i: Int) -> V3 { V3(u[i].x, u[i].y, u[i].z) }
         func smin(_ a: Float, _ b: Float, _ k: Float) -> Float { let h = max(k - abs(a - b), 0) / k; return min(a, b) - h * h * k * 0.25 }
@@ -215,6 +215,6 @@ enum Collar {
         }
         u[55] = V4(color, has ? 2 : 1)
         // 開口轉向看的人一點，從哪一邊都看得到
-        u += [V4(head, far), V4(neck, w), V4(b, r), V4(simd_normalize(d + viewer * 0.9), t), V4(mid, reach + t + w)]
+        u += [V4(head, far), V4(neck, w), V4(b, r), V4(simd_normalize(d + viewer * 0.9), t), V4(mid, reach + t + w), V4(gold ?? color, 0)]
     }
 }

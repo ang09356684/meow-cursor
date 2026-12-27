@@ -8,6 +8,8 @@ struct PanelView: View {
     static let size = CGSize(width: 1008, height: 720), largest = CGSize(width: 1600, height: 960)
     /// 右邊的紙固定這麼寬，視窗拉寬時多出來的都給左邊
     private static let pageWidth: CGFloat = 568, pagePad: CGFloat = PanelGap.xl
+    /// 右頁裡面可以放東西的寬度
+    static let pageRoom = pageWidth - pagePad - PanelGap.l
 
     @ObservedObject var library: CatLibrary
     let art: PanelArt

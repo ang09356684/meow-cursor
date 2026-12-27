@@ -35,6 +35,7 @@ using namespace metal;
 #define U_BELL 58
 #define U_BELLF 59
 #define U_BANDC 60
+#define U_BELLC 61
 #define TAILN 8
 
 typedef constant float4* U;
@@ -280,7 +281,7 @@ float3 collar(float3 c, float3 p, U u, float px, float torso, uint mask) {
         float3 q = (p - u[U_BELL].xyz) / u[U_BELL].w, f = u[U_BELLF].xyz, s = normalize(cross(u[U_BANDN].xyz, f)), n = cross(f, s);
         float up = dot(q, n);
         float2 e = float2(max(abs(dot(q, s)) - 0.40, 0.0), up + 0.24);
-        float3 gold = mix(float3(0.90, 0.60, 0.13), float3(1.0, 0.80, 0.27), smoothstep(-0.7, 0.2, up));
+        float3 gold = u[U_BELLC].rgb; gold = mix(pow(gold, 1.6) * 0.9, gold, smoothstep(-0.7, 0.2, up));   // 下半部深一點
         gold = mix(gold, float3(0.25, 0.15, 0.10), (1.0 - smoothstep(-aa, aa, (length(e) - 0.16) * u[U_BELL].w)) * step(0.0, dot(q, f)));
         c = mix(c, gold, 1.0 - smoothstep(0.0, aa, bell));
     }

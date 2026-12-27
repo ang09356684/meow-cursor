@@ -26,7 +26,7 @@
 - `L10n.swift`＋`locales/`：七種語言的介面文字，見 `10_languages.md`。
 - `CatFile.swift`：匯出、匯入貓咪檔，見 `11_share_cats.md`。
 - 毛色檔的 `eye` 是兩眼的顏色；左右眼不同色時多寫 `eyeR`，是貓自己的右眼，這時 `eye` 就是左眼。沒寫就是同色，舊檔不用改。
-- 戴項圈的貓多寫 `collar`（顏色）；再寫 `"bell": true` 就掛鈴鐺。沒寫就是沒戴，畫出來跟以前一樣。做法見 `docs/04_rig.md`，面板的選項見 `docs/06_control_panel.md`。
+- 戴項圈的貓多寫 `collar`（顏色）；再寫 `"bell": true` 就掛鈴鐺，`bellColor` 是鈴鐺的顏色，沒寫就是金色。沒寫就是沒戴，畫出來跟以前一樣。做法見 `docs/04_rig.md`，面板的選項見 `docs/06_control_panel.md`。
 - `CoatSkin.swift`、`CoatPaint.swift`、`PanelPaint.swift`：用畫筆改花紋，見 `12_paint_coat.md`。`CoatSkin` 用跟 `Shader.swift` 一樣的公式算滑鼠點在哪，**改身體形狀時兩邊要一起改**。
 - `ReadmeArt.swift`＋`scripts/readme.sh`：README 的動畫和截圖。改了貓、動作或面板之後跑一次。
 - `cats/`：墨墨和橘子，開發和測試用的範例貓，**不會打包進 app**。

@@ -16,7 +16,7 @@
 | 5. 拖檔案時不顯示毛線球 | 做好了（`Desktop.gather`、`Brain`），還沒有人實際試過 | 程式寫好了，使用者試過，沒問題 |
 | 6. 點擊記號選「箭頭」 | 做好了（`Desktop.showOrHideCursor`），還沒有人實際試過 | 做好了，在真的程式裡切換過，使用者還沒試 |
 | 7. 簡體中文 | 做好了（`locales/zh-Hans.lproj`），沒有請當地的人看過 | 做好了，只有 Windows 才有的 14 句也沒有請當地的人看過 |
-| 8. 面板的大貓可以放大 | 做好了（`PanelZoom.swift`），真的觸控板還沒試 | 未開始 |
+| 8. 面板的大貓可以放大 | 做好了（`PanelZoom.swift`），使用者試過，沒問題 | 未開始 |
 | 貓被蓋住時換回系統指標 | 做好了（`DesktopCover.swift`），真的系統畫面還沒試 | 本來就有（`SystemProbe.IsCovered`） |
 | 遠端桌面控制這台電腦 | 做好了（`DesktopRemote.swift`），還沒有用真的遠端軟體試過 | 沒有查 |
 

@@ -303,13 +303,15 @@ final class Desktop: NSObject {
 
     // MARK: 點擊點標記
 
-    private struct MarkerKey: Equatable { var style: MarkerStyle, yarn: String?, angle: Int, yaw: Int, age: Int, cursor: Int, scale: CGFloat, backing: CGFloat }
+    private struct MarkerKey: Equatable { var style: MarkerStyle, yarn: String?, angle: Int, yaw: Int, age: Int, cursor: Int, ringed: Bool, scale: CGFloat, backing: CGFloat }
     private var markerKey: MarkerKey?, markerSide: CGFloat = Marker.size
 
+    /// 游標是手指時標記外面加一圈。推著東西時不加，例如滑桿和影片的進度條，才不會擋住拉鈕
+    static func ringed(_ k: DesktopCursor.Kind, _ m: Mode) -> Bool { k == .hand && m != .drag }
     private func drawMarker(_ f: CatFrame, at p: CGPoint) {
-        let rippling = f.clickAge >= 0 && f.clickAge < Marker.rippleTime
+        let rippling = f.clickAge >= 0 && f.clickAge < Marker.rippleTime, ringed = Self.ringed(cursor.kind, f.mode)
         let key = MarkerKey(style: markerStyle, yarn: f.yarn ? (coat?.yarn ?? "#F08DB3") : nil, angle: f.yarn ? Int(f.yarnAngle * 60) : 0, yaw: f.yarn ? Int(f.yaw * 40) : 0,
-                            age: rippling ? Int(f.clickAge * 240) : -1, cursor: cursor.version, scale: scale, backing: markerWindow.backingScaleFactor)
+                            age: rippling ? Int(f.clickAge * 240) : -1, cursor: cursor.version, ringed: ringed, scale: scale, backing: markerWindow.backingScaleFactor)
         let shape = cursor.kind == .image && markerStyle != .arrow ? cursor.image : nil, hot = cursor.hotSpot
         if key != markerKey {
             markerKey = key
@@ -321,7 +323,7 @@ final class Desktop: NSObject {
                 if f.yarn {
                     let y = Coat.rgb(key.yarn!)
                     Marker.draw(in: c, frame: f, style: markerStyle, yarn: CGColor(srgbRed: CGFloat(y.x), green: CGFloat(y.y), blue: CGFloat(y.z), alpha: 1), scale: scale)
-                } else if shape == nil { Self.pointer(c, f, markerStyle, hand: cursor.kind == .hand, scale) }
+                } else if shape == nil { Self.pointer(c, f, markerStyle, ringed: ringed, scale) }
                 if let im = shape {   // 文字、縮放、十字等：直接畫原本的游標，才知道現在能做什麼
                     if !f.yarn, markerStyle != .none { Marker.ripple(in: c, age: f.clickAge) }
                     NSGraphicsContext.saveGraphicsState(); NSGraphicsContext.current = NSGraphicsContext(cgContext: c, flipped: false)
@@ -332,9 +334,9 @@ final class Desktop: NSObject {
         }
         markerWindow.place(center: p, side: markerSide)
     }
-    /// 一般標記；游標是手指（可以點）時放大並加一圈
-    static func pointer(_ c: CGContext, _ f: CatFrame, _ style: MarkerStyle, hand: Bool, _ scale: CGFloat) {
-        guard hand, style != .arrow else { return Marker.draw(in: c, frame: f, style: style, yarn: Sticker.red, scale: scale) }
+    /// 一般標記；ringed 是放大並加一圈
+    static func pointer(_ c: CGContext, _ f: CatFrame, _ style: MarkerStyle, ringed: Bool, _ scale: CGFloat) {
+        guard ringed, style != .arrow else { return Marker.draw(in: c, frame: f, style: style, yarn: Sticker.red, scale: scale) }
         let r: CGFloat = 11, ring = CGPath(ellipseIn: CGRect(x: -r, y: -r, width: r * 2, height: r * 2), transform: nil)
         Sticker.stroke(c, ring, Sticker.color(0x33292A, 0.8), 4.4); Sticker.stroke(c, ring, Sticker.white, 3.2); Sticker.stroke(c, ring, Sticker.red, 1.6)
         var still = f; still.clickAge = -1

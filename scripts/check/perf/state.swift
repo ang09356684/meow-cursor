@@ -38,6 +38,7 @@ extension Same {
 
         s.ok(!Desktop.delicate(.arrow, own: false) && !Desktop.delicate(.busy, own: false), "一般箭頭：有毛線球")
         s.ok(Desktop.delicate(.hand, own: false) && Desktop.delicate(.image, own: false) && Desktop.delicate(.arrow, own: true), "手指、文字、自己的面板：沒有毛線球")
+        s.ok(Desktop.ringed(.hand, .move) && Desktop.ringed(.hand, .pawL) && !Desktop.ringed(.hand, .drag) && !Desktop.ringed(.arrow, .move), "手指：移動和點一下時外面有一圈，推滑桿時沒有")
         // 角落放一個幾乎透明的小視窗，約半秒：在自己的視窗裡拖不畫毛線球
         let b = NSScreen.main!.visibleFrame, corner = CGPoint(x: b.minX + 20, y: b.minY + 20), box = NSRect(x: b.minX, y: b.minY, width: 40, height: 40)
         s.ok(!Desktop.ownWindow(at: corner), "別人的視窗、桌面：不算自己的")

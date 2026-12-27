@@ -203,6 +203,8 @@ final class PanelStage: ObservableObject {
 
     /// 現在看的是哪裡；nil 是自己放大或移動過
     @Published private(set) var look: PanelLook? = .whole
+    /// 比整隻大，要加框線。縮回整隻的路上也算，不然貓會超出框線
+    @Published private(set) var framed = false
     /// 已經放到最大
     @Published private(set) var closest = false
     private var lens = PanelLens(), seen = V2()
@@ -231,8 +233,8 @@ final class PanelStage: ObservableObject {
     }
     /// 手指放開時幾乎是整隻，就回到整隻
     func letGo() { if lens.goal < 1.06 { see(.whole) } }
-    /// 轉動時以畫面中間為準，不是上次放大的那一點
-    private func recenter() { if lens.goal > 1 { lens.aim(center, at: V2(), bones, yaw: yaw); lens.slip = V2() } }
+    /// 自己放大或移動過，轉動時以畫面中間為準，不是上次放大的那一點。看頭、看身體本來就對準了；鏡頭還在路上時重新對準，會停在半路
+    private func recenter() { if look == nil { lens.aim(center, at: V2(), bones, yaw: yaw); lens.slip = V2() } }
     private func track(_ l: PanelLook?) {
         let now = lens.goal == 1 ? .whole : l, top = lens.goal == PanelLens.most
         if look != now { look = now }
@@ -241,6 +243,7 @@ final class PanelStage: ObservableObject {
     }
     /// 算出畫布中心。不能移到貓的外面去，縮到最小時剛好是整隻的位置
     private func gaze() {
+        let on = lens.scale > 1 || lens.goal > 1; if framed != on { framed = on }
         guard lens.scale > 1 else { return }
         let c = lens.center(bones, yaw: yaw, span: span) + lens.slip, base = frame.center, room = (frame.span - span) / 2, edge = span / Framing.side * min(1, lens.scale - 1)
         seen = V2(min(base.x + room, max(base.x - room, c.x)), min(base.y + room + PanelLens.lid * edge, max(base.y - room - PanelLens.trim * edge, c.y)))

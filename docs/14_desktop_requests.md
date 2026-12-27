@@ -16,7 +16,7 @@
 | 5. 拖檔案時不顯示毛線球 | 做好了（`Desktop.gather`、`Brain`），還沒有人實際試過 | 程式寫好了，使用者試過，沒問題 |
 | 6. 點擊記號選「箭頭」 | 做好了（`Desktop.showOrHideCursor`），還沒有人實際試過 | 做好了，在真的程式裡切換過，使用者還沒試 |
 | 7. 簡體中文 | 做好了（`locales/zh-Hans.lproj`），沒有請當地的人看過 | 做好了，只有 Windows 才有的 14 句也沒有請當地的人看過 |
-| 8. 面板的大貓可以放大 | 做好了（`PanelZoom.swift`），使用者試過，沒問題 | 未開始 |
+| 8. 面板的大貓可以放大 | 做好了（`PanelZoom.swift`），使用者試過，沒問題 | 做好了，使用者還沒試。右鍵拖和觸控板兩指張開也還沒有人試 |
 | 貓被蓋住時換回系統指標 | 做好了（`DesktopCover.swift`），真的系統畫面還沒試 | 本來就有（`SystemProbe.IsCovered`） |
 | 遠端桌面控制這台電腦 | 做好了（`DesktopRemote.swift`），還沒有用真的遠端軟體試過 | 沒有查 |
 
@@ -249,6 +249,7 @@ Windows 要另外排除 Alt+Tab 選視窗的畫面：它也蓋滿螢幕，影片
 - 原本的「看哪裡」留著，按「頭」「身體」就放大到那裡；自己放大或移動過，三顆都不選。
 - 翻譯新增 `zoom.in`、`zoom.out`、`stage.zoom`，回到整隻用原本的 `paint.view.whole`。
 - 檢查照 `scripts/check/panel/testZoom.swift`。
+- Windows 分不出兩指滑和滑鼠滾輪，所以一律是放大，也沒有「兩指點兩下」；畫花紋時滾輪從轉動改成放大。
 
 **同時修掉的問題，Windows 也要查**：拿貓原本沒有的顏色畫花紋（例如白貓畫橘色），畫布上會變成洋紅色。13 種毛色有 31 種組合會發生。存檔、桌面和匯出都是對的。修法是畫布那隻貓先補上 `CoatPaint.spare` 的顏色（`Coat.forPainting`）。
 

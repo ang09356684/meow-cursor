@@ -131,7 +131,7 @@ struct PanelView: View {
     }
 
     /// 放大時貓會超出畫布，加一個縫線的框
-    private var closeUp: Bool { stage.look != .whole }
+    private var closeUp: Bool { stage.framed }
     private var hoop: some View {
         RoundedRectangle(cornerRadius: 28).inset(by: 1.5).stroke(Color(theme.onKnit, 0.75), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, dash: [8, 6])).allowsHitTesting(false)
     }

@@ -4,7 +4,7 @@
 
 Turns your mouse pointer into your own cat, on Mac and Windows.
 
-Paint markings right on the cat with a brush to make one that looks like yours. If you'd rather not paint, there are 13 coats ready to use.
+Make your own cat with the colors, markings and body shape you want, or pick one of the 13 built-in cats.
 
 Move the mouse and the cat runs after it. Click, and it reaches out and taps with a paw. A red laser dot replaces the arrow, and wherever the dot is, that is where you click.
 

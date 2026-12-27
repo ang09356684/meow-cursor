@@ -4,7 +4,7 @@
 
 Convierte el puntero del ratón en tu propio gato, en Mac y Windows.
 
-Pinta las manchas directamente sobre el gato con un pincel y haz uno como el tuyo. Si prefieres no pintar, hay 13 pelajes listos para usar.
+Crea tu propio gato con los colores, las manchas y la forma que quieras, o elige uno de los 13 gatos incluidos.
 
 Mueve el ratón y el gato corre detrás. Haz clic y da un toque con la pata. En lugar de la flecha verás un punto láser rojo: donde está el punto, ahí haces clic.
 

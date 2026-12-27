@@ -2,7 +2,7 @@
 
 # Meow Cursor
 
-Turns your mouse pointer into a cat you paint yourself, on Mac and Windows.
+Turns your mouse pointer into your own cat, on Mac and Windows.
 
 Paint markings right on the cat with a brush to make one that looks like yours. If you'd rather not paint, there are 13 coats ready to use.
 

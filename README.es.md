@@ -2,7 +2,7 @@
 
 # Meow Cursor
 
-Convierte el puntero del ratón en un gato pintado por ti, en Mac y Windows.
+Convierte el puntero del ratón en tu propio gato, en Mac y Windows.
 
 Pinta las manchas directamente sobre el gato con un pincel y haz uno como el tuyo. Si prefieres no pintar, hay 13 pelajes listos para usar.
 

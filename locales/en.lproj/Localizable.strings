@@ -23,6 +23,9 @@
 "stage.resting" = "Resting. Your normal pointer is back";
 "stage.draft" = "Not added yet, just a preview";
 "stage.drag" = "Drag to turn";
+"stage.zoom" = "Pinch or use the scroll wheel to zoom";
+"zoom.in" = "Zoom in";
+"zoom.out" = "Zoom out";
 "pause" = "Pause";
 "pause.hint" = "Switches back to the normal pointer";
 "resume" = "Resume";

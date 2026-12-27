@@ -152,8 +152,10 @@ struct CoatPage: View {
     @Binding var dragging: Bool
     /// 正在畫花紋時拿的筆
     @Binding var brush: PaintBrush?
+    let look: PanelLook?, see: (PanelLook) -> Void
     let undoable: Bool, paint: (PaintStep) -> Void
-    let turn: (PanelFacing) -> Void, rename: (String) -> Void, remove: () -> Void, export: () -> Void
+    /// 大貓轉到哪一面；true 是放大時要先回到整隻，不然不一定看得到
+    let turn: (PanelFacing, Bool) -> Void, rename: (String) -> Void, remove: () -> Void, export: () -> Void
     var still = false
     /// 正在改哪個顏色
     @State var picked = "main"
@@ -173,7 +175,7 @@ struct CoatPage: View {
                 .id(cat.id + key).padding(.top, PanelGap.s)
             seam
             if brush != nil {
-                PaintTools(brush: Binding { brush ?? PaintBrush() } set: { brush = $0 }, ink: Coat.rgb(now.color(part.id)), undoable: undoable, clearable: !settings.painted(cat).isEmpty,
+                PaintTools(brush: Binding { brush ?? PaintBrush() } set: { brush = $0 }, look: look, see: see, ink: Coat.rgb(now.color(part.id)), undoable: undoable, clearable: !settings.painted(cat).isEmpty,
                            undo: { paint(.undo) }, clear: { paint(.clear) }, done: { paint(.done) })
             } else {
                 PaintIntro { pen.flush(); paint(.start) }
@@ -200,7 +202,7 @@ struct CoatPage: View {
 
     private func patch(_ s: Coat.Swatch, now: Coat, on: Bool, count: Int) -> some View {
         let tight = count > 8, hex = now.color(s.id), bare = s.id == "collar" && now.collar == nil, changed = s.id == "collar" && now.wear != cat.wear || changed(s.id, now)
-        let go = { pen.flush(); if brush != nil { brush?.color = s.id; return }; if s.id == "eye", picked != "eye" { side = .start(now) }; picked = s.id; if ["eye", "nose", "earInner", "smudge"].contains(s.id) { turn(.front) } }
+        let go = { pen.flush(); if brush != nil { brush?.color = s.id; return }; if s.id == "eye", picked != "eye" { side = .start(now) }; picked = s.id; if ["eye", "nose", "earInner", "smudge"].contains(s.id) { turn(.front, false) } }
         return Button(action: go) {
             VStack(spacing: PanelGap.xs) {
                 // 面對面看，貓的右眼在左邊
@@ -225,7 +227,7 @@ struct CoatPage: View {
         FlowRow(gap: 6) { ForEach(cat.groups, id: \.self) { chip($0, now: now) } }.padding(.top, 6)
     }
     private func chip(_ g: String, now: Coat) -> some View {
-        let on = now.shows(g), go = { pen.flush(); settings.flip(cat, g); turn(cat.facing(g)) }
+        let on = now.shows(g), go = { pen.flush(); settings.flip(cat, g); turn(cat.facing(g), true) }
         return Button(action: go) {
             HStack(spacing: 5) {
                 Circle().fill(Color(Coat.rgb(now.hex(of: g)), on ? 1 : 0)).overlay(Circle().stroke(Color(theme.ink, on ? 0.7 : 0.5), lineWidth: 1)).frame(width: 12, height: 12)

@@ -67,9 +67,10 @@ struct PanelView: View {
         .ignoresSafeArea()
         .onChange(of: page) { stage.brush = nil }
         .onChange(of: stage.brush == nil) { stage.coat = shown; if stage.brush == nil { art.renderer.forgetCoats() } }
-        .onChange(of: settings.catID) { stage.brush = nil; draft = nil; drag.wrappedValue = false; stage.coat = shown; stage.play(.meow) }
+        .onChange(of: settings.catID) { stage.brush = nil; stage.see(.whole); draft = nil; drag.wrappedValue = false; stage.coat = shown; stage.play(.meow) }
         .onChange(of: settings.physiques) { stage.coat = shown }
         .onChange(of: settings.coatEdits) { stage.coat = shown }
+        .onChange(of: draft == nil) { stage.see(.whole) }
         .onChange(of: draft?.template) { stage.brush = nil; stage.coat = shown; if draft == nil { library.endWelcome(); art.renderer.forgetCoats() } }
         .onChange(of: cats.map(\.id)) { art.keep(Set(cats.map(\.id))) }
         .onReceive(input.$files) { f in if !f.isEmpty { bring(f); DispatchQueue.main.async { input.files = [] } } }
@@ -90,12 +91,14 @@ struct PanelView: View {
                     Spacer(minLength: PanelGap.m)
                     pauseButton
                 }
-                Text(tr(draft != nil ? "stage.draft" : settings.paused ? "stage.resting" : "stage.working")).font(PanelType.label).opacity(stage.brush == nil ? 1 : 0).accessibilityHidden(stage.brush != nil)
+                Text(tr(draft != nil ? "stage.draft" : settings.paused ? "stage.resting" : "stage.working")).font(PanelType.label).opacity(stage.brush == nil && !closeUp ? 1 : 0).accessibilityHidden(stage.brush != nil || closeUp)
                 Spacer()
             }
             .foregroundStyle(Color(theme.onKnit))
             .padding(.horizontal, PanelGap.l).padding(.top, 44)
             angles.frame(width: room.width).offset(y: bandTop - 68)
+            // 放在畫布右緣，貓很少走到那裡
+            ZoomButtons(stage: stage).offset(x: min(room.width - 6, (room.width + side) / 2 + 18) - ZoomButtons.width, y: 98 + (bandTop - 140) / 2 - 49)
             picker(room.width).offset(y: bandTop + 86)
         }
         .frame(height: room.height).clipped()
@@ -111,7 +114,7 @@ struct PanelView: View {
     }
 
     private func preview(_ side: CGFloat) -> some View {
-        let lid = CGFloat(PanelStage.lid), trim = CGFloat(PanelStage.trim)
+        let lid = CGFloat(PanelLens.lid), trim = CGFloat(PanelLens.trim)
         return picture(side)
             .mask { RoundedRectangle(cornerRadius: closeUp ? 28 : 0).padding(.top, closeUp ? lid : -200).padding(.bottom, closeUp ? trim : -200) }
             .overlay { if closeUp { hoop.padding(.top, lid).padding(.bottom, trim) } }
@@ -123,12 +126,12 @@ struct PanelView: View {
             if let im { Image(decorative: im, scale: 2) }
         } else {
             CatStage(renderer: art.renderer, stage: stage, theme: theme, effects: settings.effects)
-                .help(stage.brush == nil ? tr("stage.drag") : "")
+                .help(stage.brush == nil ? tr("stage.drag") + "\n" + tr("stage.zoom") : "")
         }
     }
 
-    /// 拉近看時貓會超出畫布，加一個縫線的框
-    private var closeUp: Bool { stage.brush.map { $0.look != .whole } ?? false }
+    /// 放大時貓會超出畫布，加一個縫線的框
+    private var closeUp: Bool { stage.look != .whole }
     private var hoop: some View {
         RoundedRectangle(cornerRadius: 28).inset(by: 1.5).stroke(Color(theme.onKnit, 0.75), style: StrokeStyle(lineWidth: 2.5, lineCap: .round, dash: [8, 6])).allowsHitTesting(false)
     }
@@ -218,7 +221,7 @@ struct PanelView: View {
                 case .actions: actions
                 case .shape: ShapePage(cat: cat, art: art, settings: settings, dragging: drag).padding(.top, PanelGap.s)
                 case .coat:
-                    CoatPage(cat: cat, mine: library.isMine(cat.id), removable: library.canRemove(cat.id), settings: settings, dragging: drag, brush: $stage.brush, undoable: !stage.past.isEmpty, paint: paint, turn: stage.turn(to:), rename: rename, remove: remove, export: export, still: still, picked: swatch, side: .start(settings.dressed(cat)))
+                    CoatPage(cat: cat, mine: library.isMine(cat.id), removable: library.canRemove(cat.id), settings: settings, dragging: drag, brush: $stage.brush, look: stage.look, see: stage.see, undoable: !stage.past.isEmpty, paint: paint, turn: { if $1 { stage.see(.whole) }; stage.turn(to: $0) }, rename: rename, remove: remove, export: export, still: still, picked: swatch, side: .start(settings.dressed(cat)))
                         .padding(.top, PanelGap.xs)
                 }
             }

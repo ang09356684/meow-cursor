@@ -23,6 +23,9 @@
 "stage.resting" = "休憩中。元のポインタに戻しました";
 "stage.draft" = "まだ追加していません。プレビュー中";
 "stage.drag" = "ドラッグで向きを変える";
+"stage.zoom" = "ピンチかホイールで拡大できます";
+"zoom.in" = "拡大";
+"zoom.out" = "縮小";
 "pause" = "一時停止";
 "pause.hint" = "元のポインタに戻します";
 "resume" = "再開";

@@ -160,7 +160,7 @@ final class ControlPanel: NSObject, NSWindowDelegate, NSMenuDelegate {
     /// 把面板畫成 PNG，不開視窗。path 是 a/b.png 時輸出：
     /// a/b-<貓>.png 與 -dark（動作頁）、第一隻的 -shape 與第二隻的 -shape-dark（體型頁）、第一隻的 -coat 與 -coat-dark（毛色頁）、
     /// a/b-new.png 與 -dark（選毛色）、a/b-welcome.png 與 -dark（第一次打開的引導）、a/b-calico-coat.png 與 -dark（新增的三花，改過顏色並關掉一塊）、
-    /// a/b-paint.png 與 -dark（畫花紋）、a/b-paint-head.png 與 -dark（拉近看頭）。
+    /// a/b-paint.png 與 -dark（畫花紋）、a/b-paint-head.png 與 -dark（拉近看頭）、a/b-zoom.png（放大）。
     /// path 以 .iconset 結尾時改成輸出 app 圖示（scripts/build.sh 用）。
     static func snapshot(cats: [Coat], renderer: Renderer, to path: String) {
         _ = NSApplication.shared
@@ -197,9 +197,12 @@ final class ControlPanel: NSObject, NSWindowDelegate, NSMenuDelegate {
                 let stage = PanelStage(coat: s.dressed(plain)), out = "\(stem)-\(name).png"; if swatch == "eye" { stage.drag(-.pi / 2 - stage.yaw, dt: 0) }; for _ in 0..<240 { stage.step(1 / 60) }
                 if let im = image(library: library, art: art, settings: s, stage: stage, dark: false, page: .coat, swatch: swatch) { Preview.write(im, out); print(out) }
             }
-            for look in [PaintBrush.Look.whole, .head] { for dark in [false, true] {
+            let near = Settings(store: nil), lens = PanelStage(coat: calico); near.catID = calico.id
+            lens.drag(-1.2 - lens.yaw, dt: 0); lens.see(.head); for _ in 0..<90 { lens.step(1 / 60) }; lens.zoom(by: 2.2, at: V2(0.02, -0.02)); for _ in 0..<90 { lens.step(1 / 60) }
+            if let im = image(library: library, art: art, settings: near, stage: lens, dark: false, page: .coat) { Preview.write(im, "\(stem)-zoom.png"); print("\(stem)-zoom.png") }
+            for look in [PanelLook.whole, .head] { for dark in [false, true] {
                 let s = Settings(store: nil), stage = PanelStage(coat: plain), head = look == .head; s.catID = plain.id
-                stage.drag((head ? -0.35 : -1.05) - stage.yaw, dt: 0); stage.brush = PaintBrush(color: head ? "orange" : "dark", look: look); for _ in 0..<240 { stage.step(1 / 60) }
+                stage.drag((head ? -0.35 : -1.05) - stage.yaw, dt: 0); stage.brush = PaintBrush(color: head ? "orange" : "dark"); stage.see(look); for _ in 0..<240 { stage.step(1 / 60) }
                 scribble(s, plain, stage); stage.past = [[]]; stage.coat = s.dressed(plain).forPainting
                 let out = "\(stem)-paint\(head ? "-head" : "")\(dark ? "-dark" : "").png"
                 if let im = image(library: library, art: art, settings: s, stage: stage, dark: dark, page: .coat) { Preview.write(im, out); print(out) }

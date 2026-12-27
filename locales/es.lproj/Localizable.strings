@@ -23,6 +23,9 @@
 "stage.resting" = "Descansando. Usas el puntero normal";
 "stage.draft" = "Vista previa, aún sin añadir";
 "stage.drag" = "Arrastra para girar";
+"stage.zoom" = "Separa dos dedos o usa la rueda para acercar";
+"zoom.in" = "Acercar";
+"zoom.out" = "Alejar";
 "pause" = "Pausar";
 "pause.hint" = "Vuelve al puntero normal";
 "resume" = "Reanudar";

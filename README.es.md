@@ -57,6 +57,10 @@ Mueve el ratón y el gato corre detrás. Haz clic y da un toque con la pata. En 
 
 El gato camina hacia donde mueves el ratón, y corre si lo mueves rápido. Sobre un botón o un enlace, el punto láser crece y aparece un anillo a su alrededor. Sobre un texto, vuelve el cursor de texto normal.
 
+La marca del clic puede ser un punto láser, una huella o una flecha, o puedes no mostrar ninguna.
+
+El gato se esconde mientras ves un vídeo a pantalla completa y vuelve al pausarlo o al salir de la pantalla completa. Si no quieres que salga en las capturas de pantalla, activa «Ocultar en capturas» en la página «Gestos». Mientras está activado, el puntero tampoco se ve en las grabaciones ni al compartir pantalla.
+
 ## Pelajes
 
 <table>
@@ -81,7 +85,7 @@ El gato camina hacia donde mueves el ratón, y corre si lo mueves rápido. Sobre
 </tr>
 </table>
 
-Elige el más parecido de los 13 pelajes y ajústalo a tu gusto. Puedes cambiar el color de la base, las manchas, los ojos y la nariz, y mostrar u ocultar cada mancha.
+Elige el más parecido de los 13 pelajes y ajústalo a tu gusto. Puedes cambiar el color de la base, las manchas, los ojos y la nariz, y mostrar u ocultar cada mancha. También puedes ponerle un collar y un cascabel.
 
 **También puedes pintar tú todas las manchas.** Empieza con cualquier gato, haz clic en «Empezar» en la página «Pelaje» y elige un color y el grosor del pincel. Pinta directamente sobre el gato para añadir manchas o tapar las que tiene. Puedes girarlo para llegar al lomo y a los lados, acercarte para los detalles y deshacer los errores.
 

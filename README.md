@@ -57,6 +57,10 @@ Move the mouse and the cat runs after it. Click, and it reaches out and taps wit
 
 The cat walks wherever you move the mouse, and runs when you move fast. Over a button or link, the laser dot grows and gets a ring around it. Over text, you get the normal text cursor back.
 
+The mark at the click point can be a laser dot, a paw print or an arrow, or you can turn it off.
+
+The cat hides while you watch a video in full screen, and comes back when you pause or leave full screen. To keep the cat out of screenshots, turn on Hide cat in screenshots on the Try moves page. While it is on, screen recordings and screen sharing show no pointer either.
+
 ## Coats
 
 <table>
@@ -81,7 +85,7 @@ The cat walks wherever you move the mouse, and runs when you move fast. Over a b
 </tr>
 </table>
 
-Pick the closest of the 13 coats, then adjust it until you like it. You can change the color of the base, markings, eyes and nose, and turn each patch on or off.
+Pick the closest of the 13 coats, then adjust it until you like it. You can change the color of the base, markings, eyes and nose, and turn each patch on or off. You can also give the cat a collar and a bell.
 
 **You can also paint the markings entirely yourself.** Start from any cat, click Start painting on the Coat page, and choose a color and a brush size. Then paint right on the cat to add markings or cover the ones it has. You can turn the cat to reach its back and sides, zoom in on details, and undo mistakes.
 

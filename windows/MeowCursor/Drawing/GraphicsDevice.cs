@@ -15,6 +15,7 @@ namespace MeowCursor.Drawing;
 internal sealed class GraphicsDevice : IDisposable
 {
     // D3D 11.0 is what the shader needs. Every card that Windows 11 supports has it.
+    private const int Microsoft = 0x1414, BasicRender = 0x8C;
     private static readonly FeatureLevel[] Levels = [FeatureLevel.Level_11_1, FeatureLevel.Level_11_0];
 
     public ID3D11Device Device { get; }
@@ -28,6 +29,9 @@ internal sealed class GraphicsDevice : IDisposable
         Context = context;
         Flat = D2D1.D2D1CreateFactory<ID2D1Factory1>();
         using var dxgi = device.QueryInterface<IDXGIDevice>();
+        using var adapter = dxgi.GetAdapter();
+        // Without a card, Windows offers its own "card", which is software as well.
+        IsSoftware = adapter.Description is { VendorId: Microsoft, DeviceId: BasicRender };
         using var flat = Flat.CreateDevice(dxgi);
         Canvas = flat.CreateDeviceContext(DeviceContextOptions.None);
         // Everything here is measured in pixels.
@@ -47,6 +51,9 @@ internal sealed class GraphicsDevice : IDisposable
         if (!software) Log.Write("no usable graphics card, drawing in software");
         return TryCreate(DriverType.Warp) ?? throw new InvalidOperationException("Direct3D 11 is not available on this computer.");
     }
+
+    /// <summary>True when the processor does all the drawing, so every picture is expensive.</summary>
+    public bool IsSoftware { get; }
 
     /// <summary>False when the device was lost, for example after a driver update.</summary>
     public bool IsHealthy => Device.DeviceRemovedReason.Success;

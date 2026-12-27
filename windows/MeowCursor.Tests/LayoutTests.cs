@@ -104,6 +104,19 @@ public class FramePaceTests
         pace.Note(20, active: true);
         Assert.False(pace.IsIdle);
     }
+
+    [Fact]
+    public void The_Zzz_get_a_picture_at_every_check()
+    {
+        var pace = new FramePace();
+        pace.Restart(0);
+        var drawn = Enumerable.Range(0, 300).Count(i =>
+        {
+            pace.Note(1 + i / 30.0, active: false);
+            return pace.ShouldDrawCat(1 + i / 30.0, 1 / 144.0, hasEffects: true);
+        });
+        Assert.InRange(drawn, 295, 300);
+    }
 }
 
 public class TestOptionsTests

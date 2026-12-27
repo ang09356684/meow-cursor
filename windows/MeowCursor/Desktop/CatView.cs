@@ -25,6 +25,12 @@ internal sealed class CatView : IDisposable
     /// <summary>In pixels. When no part of the cat moved more than this, nobody can see a difference, and the last picture stays.</summary>
     private const float SamePicture = 0.25f;
 
+    /// <summary>
+    /// The same for a cat that lies down or sleeps. It moves so slowly that the eye could follow single steps. Without a
+    /// graphics card that would double the work of a sleeping cat, so there it stays at the usual one.
+    /// </summary>
+    private const float SamePictureAtRest = 0.12f;
+
     private static readonly PixelPoint Nowhere = new(int.MinValue, int.MinValue);
 
     private readonly OverlayWindow cat, marker;
@@ -128,7 +134,8 @@ internal sealed class CatView : IDisposable
     /// <param name="feet">Where it is.</param>
     /// <param name="now">The time.</param>
     /// <param name="always">Also when it still looks the same.</param>
-    public void DrawCat(in CatFrame frame, CatLook look, Layout layout, D2 feet, double now, bool always)
+    /// <param name="atRest">It hardly moves.</param>
+    public void DrawCat(in CatFrame frame, CatLook look, Layout layout, D2 feet, double now, bool always, bool atRest)
     {
         if (screen is not { } s) return;
         var corner = layout.CatCorner(feet);
@@ -139,7 +146,7 @@ internal sealed class CatView : IDisposable
             var effects = look.Effects ? frame.Effects : [];
             try
             {
-                var moved = always || !LooksLikeLast(rig, look, layout);
+                var moved = always || !LooksLikeLast(rig, look, layout, atRest && !s.Graphics.Drawing.IsSoftware ? SamePictureAtRest : SamePicture);
                 if (moved || effects.Count > 0 || drawn!.HasEffects) DrawCat(s, rig, look, layout, effects, moved);
             }
             catch (SharpGenException e)
@@ -153,8 +160,8 @@ internal sealed class CatView : IDisposable
         if (shown && !IsAside) ShowCat(true);
     }
 
-    private bool LooksLikeLast(Rig rig, CatLook look, Layout layout) =>
-        drawn is { } last && ReferenceEquals(last.Coat, look.Coat) && last.Layout == layout && RigChange.Between(last.Rig, rig) * layout.UnitPixels < SamePicture;
+    private bool LooksLikeLast(Rig rig, CatLook look, Layout layout, float limit) =>
+        drawn is { } last && ReferenceEquals(last.Coat, look.Coat) && last.Layout == layout && RigChange.Between(last.Rig, rig) * layout.UnitPixels < limit;
 
     /// <summary>
     /// The cat itself is most of the work. While effects move, for example when it sleeps, it is drawn beside the screen first,

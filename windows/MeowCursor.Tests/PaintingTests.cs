@@ -1,10 +1,12 @@
 using System.Diagnostics;
 using System.Numerics;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using MeowCursor.Core.Coats;
 using MeowCursor.Core.Motion;
 using MeowCursor.Core.Panel;
 using MeowCursor.Core.Settings;
+using MeowCursor.Desktop;
 using MeowCursor.Drawing;
 using MeowCursor.Tests.Golden;
 
@@ -307,6 +309,56 @@ public sealed class PaintingTests(ITestOutputHelper output) : IDisposable
 /// </summary>
 [CollectionDefinition(nameof(AloneOnTheComputer), DisableParallelization = true)]
 public sealed class AloneOnTheComputer;
+
+[Collection(nameof(AloneOnTheComputer))]
+public sealed class BeatTests(ITestOutputHelper output)
+{
+    [StructLayout(LayoutKind.Sequential)]
+    private readonly record struct Message(nint Window, uint Kind, nint W, nint L, uint Time, int X, int Y);
+
+    [DllImport("user32.dll")]
+    private static extern bool PeekMessageW(out Message message, nint window, uint from, uint to, bool remove);
+
+    [DllImport("user32.dll")]
+    private static extern bool PostMessageW(nint window, uint kind, nint w, nint l);
+
+    [Fact]
+    public void Comes_every_thirtieth_of_a_second()
+    {
+        using var beat = new Beat(1 / 30.0);
+        var clock = Stopwatch.StartNew();
+        for (var i = 0; i < 10; i++) beat.Wait(clock.Elapsed.TotalSeconds);
+        var start = clock.Elapsed.TotalMilliseconds;
+        // What the work between two beats takes must not add up.
+        for (var i = 0; i < 40; i++)
+        {
+            Thread.Sleep(3);
+            beat.Wait(clock.Elapsed.TotalSeconds);
+        }
+        var average = (clock.Elapsed.TotalMilliseconds - start) / 40;
+        output.WriteLine($"average {average:0.0} ms");
+        Assert.InRange(average, 32, 38);   // an ordinary wait takes 47
+    }
+
+    [Fact]
+    public void Input_does_not_put_off_the_next_one()
+    {
+        using var beat = new Beat(0.2);
+        var clock = Stopwatch.StartNew();
+        var wakes = 0;
+        PeekMessageW(out _, 0, 0, 0, remove: false);   // now this thread can get messages
+        do
+        {
+            while (PeekMessageW(out _, 0, 0, 0, remove: true)) { }
+            if (++wakes < 6) PostMessageW(0, 0, 0, 0);
+            Thread.Sleep(20);
+        }
+        while (!beat.Wait(clock.Elapsed.TotalSeconds) && clock.Elapsed.TotalSeconds < 3);
+        output.WriteLine($"{wakes} times awake, beat after {clock.ElapsedMilliseconds} ms");
+        Assert.True(wakes >= 5);
+        Assert.InRange(clock.ElapsedMilliseconds, 190, 270);
+    }
+}
 
 [Collection(nameof(AloneOnTheComputer))]
 public sealed class BrushSpeedTests(ITestOutputHelper output)

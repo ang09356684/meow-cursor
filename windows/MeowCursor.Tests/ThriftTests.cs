@@ -48,6 +48,9 @@ public sealed class ThriftTests : IDisposable
         return new PixelPicture(side, side, picture.Read());
     }
 
+    [Fact]
+    public void Knows_when_there_is_no_graphics_card() => Assert.True(graphics.IsSoftware);
+
     // ---- What a ray can reach ----
 
     public static TheoryData<int> Bodies => [0, 1, 2, 3, 4, 5];

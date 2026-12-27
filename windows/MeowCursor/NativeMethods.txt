@@ -63,3 +63,6 @@ GetWindowRect
 AllowSetForegroundWindow
 GetWindow
 IsWindowVisible
+CreateWaitableTimerEx
+SetWaitableTimer
+CloseHandle

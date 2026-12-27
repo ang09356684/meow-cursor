@@ -18,7 +18,7 @@ namespace MeowCursor.Desktop;
 internal sealed class DesktopLoop : ICat
 {
     private const double CheckEvery = 0.05, SlowCheckEvery = 0.5, UsualRefresh = 1 / 60.0;
-    private const uint IdleWaitMs = 33, AwayWaitMs = 100, FastFrameLimit = 3;
+    private const uint AwayWaitMs = 100, FastFrameLimit = 3;
     private const double FastFrame = 0.0005;
     private static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(3);
 
@@ -32,6 +32,7 @@ internal sealed class DesktopLoop : ICat
     // Everything below is used from the desktop thread only.
     private readonly Brain brain = new();
     private readonly FramePace pace = new();
+    private Beat beat = null!;
     private CatView view = null!;
     private GuardLink guard = null!;
     private CursorSwitch cursor = null!;
@@ -143,6 +144,7 @@ internal sealed class DesktopLoop : ICat
             using var ownView = view = new CatView(OnMessage);
             using var ownGuard = guard = new GuardLink(new GuardLauncher(view.Handle));
             using var ownVolume = volume = new VolumeWatch();
+            using var ownBeat = beat = new Beat(FramePace.IdlePeriod);
             mouse = new MouseInput(view.Handle);
             cursor = new CursorSwitch(new RealCursor(), this);
             ApplyLook();
@@ -266,8 +268,8 @@ internal sealed class DesktopLoop : ICat
         lastMode = frame.Mode;
         pace.Note(now, moved || buttons.IsTouched || louder || frame.Active || redraw);
         // Both are always asked, so that the pace stays even.
-        var due = pace.ShouldDrawCat(now, refresh);
-        if ((due || redraw) && !view.IsAside) view.DrawCat(frame, look, layout, space.ToScreen(frame.Root), now, always: redraw);
+        var due = pace.ShouldDrawCat(now, refresh, hasEffects: look.Effects && frame.Effects.Count > 0);
+        if ((due || redraw) && !view.IsAside) view.DrawCat(frame, look, layout, space.ToScreen(frame.Root), now, always: redraw, atRest: pace.IsIdle);
         view.DrawMarker(frame, look, layout, space.Pointer, shape, cursor.CursorHidden, now);
         redraw = false;
         if (!view.IsReady) nextCheck = 0;
@@ -289,9 +291,15 @@ internal sealed class DesktopLoop : ICat
     private void WaitForNextFrame()
     {
         if (stopping) return;
-        if (!cursor.CatVisible || pace.IsIdle)
+        if (!cursor.CatVisible)
         {
-            Wait(cursor.CatVisible ? IdleWaitMs : AwayWaitMs);
+            Wait(AwayWaitMs);
+            return;
+        }
+        if (pace.IsIdle)
+        {
+            // Not DwmFlush: with nothing new on the screen it comes back late, and at another time every time.
+            beat.Wait(Now);
             return;
         }
         var start = Now;

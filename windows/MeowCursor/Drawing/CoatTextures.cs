@@ -257,9 +257,10 @@ internal sealed class CoatPainter : IDisposable
 
     private static Vector2 ToVector(D2 p) => new((float)p.X, (float)p.Y);
 
+    /// <summary>A stroke that is still being painted can have a colour the cat only gets when it is done.</summary>
     private static Color4 Colour(Coat coat, string name, float alpha)
     {
-        var c = Coat.Rgb(coat.Colors.GetValueOrDefault(name, Coat.UnknownColor));
+        var c = Coat.Rgb(coat.Colors.GetValueOrDefault(name) ?? CoatBrush.Spare.GetValueOrDefault(name, Coat.UnknownColor));
         return new Color4(c.X, c.Y, c.Z, alpha);
     }
 }

@@ -204,6 +204,23 @@ public sealed class PaintingTests(ITestOutputHelper output) : IDisposable
         Assert.Single(SettingsFile.FromJson(SettingsFile.ToJson(broken)).PaintedOn(white));
     }
 
+    /// <summary>The brush can use colours a cat does not have. They are only added once the mouse button is up.</summary>
+    [Fact]
+    public void A_stroke_in_a_new_colour_has_that_colour_from_the_start()
+    {
+        var white = CoatTemplates.All[0];
+        foreach (var color in CoatBrush.Spare.Keys)
+        {
+            Assert.False(white.Colors.ContainsKey(color));
+            var stage = new PanelStage(white) { Brush = new PaintBrush(color) };
+            stage.Wet = Stroke(color, 0.05f, [(180, 220), (200, 220)]);
+            var picture = Draw(stage.Shown, MathF.PI);
+            var wrong = Enumerable.Range(0, Pixels * Pixels).Count(i => At(picture, i % Pixels, i / Pixels) is { R: > 150, B: > 150, G: < 90 });
+            Assert.True(wrong == 0, $"{color}: {wrong} pixels have the colour for mistakes");
+            Assert.NotEqual(0, picture.Compare(Draw(white, MathF.PI)).Average);
+        }
+    }
+
     [Fact]
     public void Only_the_parts_that_changed_are_drawn_again()
     {

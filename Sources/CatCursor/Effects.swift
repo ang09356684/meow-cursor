@@ -21,6 +21,21 @@ enum Effects {
         }
     }
 
+    /// 會畫到的範圍，座標跟 draw 一樣，往外取到整數 pt。圖越小越省；算不準的就回傳 nil，畫整張
+    static func box(_ effects: [Effect], head: CGPoint, scale s: CGFloat) -> CGRect? {
+        var all = CGRect.null
+        for e in effects where e.t >= 0 {
+            let r: CGRect
+            switch e.kind {
+            case .zzz: r = CGRect(x: head.x - s * 0.10, y: head.y + s * 0.10, width: s * 0.98, height: s * 1.03)
+            case .loadDots: r = CGRect(x: head.x - max(15, s * 0.32), y: head.y + s * 0.38, width: 2 * max(15, s * 0.32), height: s * 0.32)
+            default: return nil
+            }
+            all = all.union(r.insetBy(dx: -5, dy: -5))
+        }
+        return all.isNull ? nil : all.integral
+    }
+
     private static func ease(_ a: CGFloat, _ b: CGFloat, _ x: CGFloat) -> CGFloat { CGFloat(smooth(Float(a), Float(b), Float(x))) }
     /// 彈出來：先衝過頭一點再回到 1
     private static func pop(_ t: CGFloat, _ dur: CGFloat) -> CGFloat {

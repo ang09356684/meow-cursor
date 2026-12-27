@@ -22,7 +22,7 @@
 - `Animations.swift`：`Mode` 列出 15 種動作；`Anim.*` 是「時間 → 姿勢」的函式。
 - `Rig.swift`：姿勢 → 骨架點（脊椎 3、頭 1、腿 4×3、尾 8、耳 2×3），腿用兩節 IK；打包成 shader 的 uniform。
 - `Physique.swift`：體型參數（頭大小、腿長、胖瘦等 11 項倍率）與滑桿的名稱、範圍，做法見 `docs/04_rig.md`。
-- `Shader.swift`：SDF 光線行進；膠囊與球平滑融合成身體，畫花紋、臉、外框、陰影。
+- `Shader.swift`：SDF 光線行進；膠囊與球平滑融合成身體，畫花紋、臉、外框、陰影。畫布切成小格，每格只算碰得到的部位，**改身體粗細時 `gather` 也要改**，見 `13_performance.md`。
 - `L10n.swift`＋`locales/`：六種語言的介面文字，見 `10_languages.md`。
 - `CatFile.swift`：匯出、匯入貓咪檔，見 `11_share_cats.md`。
 - 毛色檔的 `eye` 是兩眼的顏色；左右眼不同色時多寫 `eyeR`，是貓自己的右眼，這時 `eye` 就是左眼。沒寫就是同色，舊檔不用改。
@@ -35,7 +35,7 @@
 - `CoatTemplates.swift`：快速新增用的 13 種基本毛色。`CatLibrary.swift`：貓的清單（使用者自己的）、第一次打開時先放的那隻、改毛色的資料，做法見 `05_base_coats.md`。
 - `PhotoCoat.swift`：照片 → `cats/<id>.json` 的工具（macOS Vision 去背與抓關節點，本機執行）。
 - `Renderer.swift`：Metal 上螢幕與離屏輸出。
-- `Desktop.swift`：桌面層主體（更新節奏、滑鼠輸入、畫貓與標記）。`DesktopCursor.swift` 藏游標與判斷形狀、`DesktopWindow.swift` 透明視窗、`DesktopVolume.swift` 音量監聽、`DesktopGuard.swift` 卡死保護。
+- `Desktop.swift`：桌面層主體（更新節奏、滑鼠輸入、畫貓與標記）。`DesktopCursor.swift` 藏游標與判斷形狀、`DesktopWindow.swift` 透明視窗、`DesktopVolume.swift` 音量監聽、`DesktopGuard.swift` 卡死保護、`DesktopNap.swift` 睡熟後的循環播放。
 - `Settings.swift`：設定與存檔。`ControlPanel.swift`：控制面板視窗與選單列。
 - `PanelView.swift` 面板版面、`PanelShape.swift` 調整體型分頁與一鍵體型、`PanelStage.swift` 預覽與貓臉、`PanelMotion.swift` 動作按鈕清單、`PanelControls.swift` 滑桿與開關、`PanelCraft.swift` 毛線與針織、`PanelTheme.swift` 顏色（由貓的設定檔算出）、`PanelIcon.swift` 圖示。
 - `scripts/check.sh`：自動檢查行為與極端體型。

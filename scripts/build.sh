@@ -3,7 +3,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-VERSION="0.2"
+VERSION="0.3"
 APP="$ROOT/dist/Meow Cursor.app"
 ZIP="$ROOT/dist/Meow-Cursor-$VERSION.zip"
 WORK="$(mktemp -d "${TMPDIR:-/tmp}/catcursor.XXXXXX")"

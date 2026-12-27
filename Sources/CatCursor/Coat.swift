@@ -67,7 +67,7 @@ struct Coat: Codable {
     }
 
     static func rgb(_ hex: String) -> V3 {
-        let v = UInt32(hex.replacingOccurrences(of: "#", with: ""), radix: 16) ?? 0xFF00FF
+        let v = UInt32(hex.hasPrefix("#") ? hex.dropFirst() : hex[...], radix: 16) ?? 0xFF00FF
         return V3(Float((v >> 16) & 255), Float((v >> 8) & 255), Float(v & 255)) / 255
     }
     func cg(_ name: String, _ alpha: Float = 1) -> CGColor {
@@ -110,9 +110,9 @@ struct Coat: Codable {
     }
 
     /// 畫某個部位的花紋貼圖
-    func paint(_ part: Int) -> CGContext {
+    func paint(_ part: Int, into memory: UnsafeMutableRawPointer? = nil) -> CGContext {
         let n = Coat.texSize, s = CGFloat(n), r = Coat.range(part), wide = Coat.canvas(part)
-        let ctx = CGContext(data: nil, width: n, height: n, bitsPerComponent: 8, bytesPerRow: n * 4,
+        let ctx = CGContext(data: memory, width: n, height: n, bitsPerComponent: 8, bytesPerRow: n * 4,
                             space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
         ctx.setFillColor(cg("base")); ctx.fill(CGRect(x: 0, y: 0, width: s, height: s))
         var mains = CGMutablePath(), spread = false
@@ -157,25 +157,38 @@ struct Coat: Codable {
         }
     }
 
-    func texture(_ device: MTLDevice, _ queue: MTLCommandQueue) -> MTLTexture? {
-        let n = Coat.texSize, d = MTLTextureDescriptor()
+    /// small：少了最大的那一層，其他層一模一樣。給畫得小的貓用，約 13 MB，完整的約 50 MB
+    func texture(_ device: MTLDevice, _ queue: MTLCommandQueue, small: Bool = false) -> MTLTexture? {
+        let n = small ? Coat.texSize / 2 : Coat.texSize, d = MTLTextureDescriptor()
         d.textureType = .type2DArray; d.pixelFormat = .rgba8Unorm; d.width = n; d.height = n
-        d.arrayLength = Coat.parts.count; d.mipmapLevelCount = 7; d.usage = .shaderRead; d.storageMode = .shared
+        d.arrayLength = Coat.parts.count; d.mipmapLevelCount = small ? 6 : 7; d.usage = .shaderRead; d.storageMode = .shared
         guard let t = device.makeTexture(descriptor: d) else { return nil }
         return repaint(t, Array(Coat.parts.indices), device, queue) ? t : nil
     }
     /// 重畫貼圖的幾個部位。排在同一個佇列，前面還沒畫完的畫面不會用到一半新一半舊的貼圖
     func repaint(_ t: MTLTexture, _ parts: [Int], _ device: MTLDevice, _ queue: MTLCommandQueue) -> Bool {
         let n = Coat.texSize, size = MTLSize(width: n, height: n, depth: 1)
-        guard let cb = queue.makeCommandBuffer(), let b = cb.makeBlitCommandEncoder() else { return false }
-        for i in parts {
-            let ctx = paint(i)
-            // ctx 釋放後 data 就失效，要包住整個複製過程
-            let copy = withExtendedLifetime(ctx) { ctx.data.flatMap { device.makeBuffer(bytes: $0, length: n * n * 4) } }
-            guard let copy else { continue }
-            b.copy(from: copy, sourceOffset: 0, sourceBytesPerRow: n * 4, sourceBytesPerImage: n * n * 4, sourceSize: size, to: t, destinationSlice: i, destinationLevel: 0, destinationOrigin: MTLOrigin(x: 0, y: 0, z: 0))
+        // 小的那種先放進中繼貼圖縮一次，再把縮好的那一層搬過去
+        var mid: MTLTexture?
+        if t.width < n {
+            let d = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: t.pixelFormat, width: n, height: n, mipmapped: true)
+            d.mipmapLevelCount = 2; d.storageMode = .private; d.usage = .shaderRead; mid = device.makeTexture(descriptor: d)
+            if mid == nil { return false }
         }
-        b.generateMipmaps(for: t); b.endEncoding(); cb.commit(); return true
+        return autoreleasepool {   // 搬運用的記憶體一用完就還
+            // 直接畫在要給顯示卡的記憶體上，不用畫完再複製一次
+            guard let pages = device.makeBuffer(length: n * n * 4 * max(1, parts.count), options: .storageModeShared), let cb = queue.makeCommandBuffer(), let b = cb.makeBlitCommandEncoder() else { return false }
+            let zero = MTLOrigin(x: 0, y: 0, z: 0)
+            for (k, i) in parts.enumerated() {
+                let at = k * n * n * 4; _ = paint(i, into: pages.contents() + at)
+                b.copy(from: pages, sourceOffset: at, sourceBytesPerRow: n * 4, sourceBytesPerImage: n * n * 4, sourceSize: size, to: mid ?? t, destinationSlice: mid == nil ? i : 0, destinationLevel: 0, destinationOrigin: zero)
+                if let mid {
+                    b.generateMipmaps(for: mid)
+                    b.copy(from: mid, sourceSlice: 0, sourceLevel: 1, sourceOrigin: zero, sourceSize: MTLSize(width: n / 2, height: n / 2, depth: 1), to: t, destinationSlice: i, destinationLevel: 0, destinationOrigin: zero)
+                }
+            }
+            b.generateMipmaps(for: t); b.endEncoding(); cb.commit(); return true
+        }
     }
 
     static func loadAll() -> [Coat] {

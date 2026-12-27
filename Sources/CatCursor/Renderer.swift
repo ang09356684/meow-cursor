@@ -6,6 +6,7 @@ final class Renderer {
     let device: MTLDevice
     private let queue: MTLCommandQueue
     private let pipeline: MTLRenderPipelineState
+    /// 上一次離屏渲染花的 GPU 時間（測試用）
     private(set) var lastGPUms: Double = 0
     private var coats: [String: (look: Coat.Look, texture: MTLTexture)] = [:]
 
@@ -23,19 +24,20 @@ final class Renderer {
     }
 
     /// 花紋貼圖只畫一次，顏色或開關的部位變了才重畫；重新載入設定後呼叫 forgetCoats()
-    private func coatTexture(_ c: Coat) -> MTLTexture? {
-        let look = c.look
+    private func coatTexture(_ c: Coat, _ unitsPerPixel: Float) -> MTLTexture? {
+        // 最大的一層占四分之三的記憶體，貓不夠大時根本取不到（算法跟 Shader 的 material 一樣），就不留
+        let look = c.look, small = log2(unitsPerPixel * 800) - 0.6 >= 1, had = coats[c.id].flatMap { small || $0.texture.width == Coat.texSize ? $0 : nil }
         if recent.last != c.id { keep(c.id) }
-        if let k = coats[c.id], k.look == look { return k.texture }
+        if let k = had, k.look == look { return k.texture }
         // 顏色全變就重做一張，只有幾塊花紋變了就改那幾個部位（畫筆一秒要改很多次）
-        if let k = coats[c.id] {
+        if let k = had {
             let parts = look.parts(since: k.look)
             if parts.count < Coat.parts.count, c.repaint(k.texture, parts, device, queue) { coats[c.id] = (look, k.texture); return k.texture }
         }
-        guard let t = c.texture(device, queue) else { return coats[c.id]?.texture }
+        guard let t = c.texture(device, queue, small: small) else { return coats[c.id]?.texture }
         coats[c.id] = (look, t); return t
     }
-    /// 一隻貓的貼圖約 50 MB，只留最近畫過的幾隻
+    /// 一隻貓的貼圖約 13 到 50 MB，只留最近畫過的幾隻
     private static let coatLimit = 4
     private var recent: [String] = []
     private func keep(_ id: String) {
@@ -43,9 +45,12 @@ final class Renderer {
         while recent.count > Renderer.coatLimit { coats[recent.removeFirst()] = nil }
     }
     var cachedCoats: Int { coats.count }
+    func textureSize(_ id: String) -> Int { coats[id]?.texture.width ?? 0 }
     func forgetCoats() { coats.removeAll(); recent.removeAll() }
 
-    private func encode(_ rig: Rig, _ coat: Coat, to tex: MTLTexture, _ cb: MTLCommandBuffer) {
+    /// 畫布切成幾像素一格，要跟 Shader 的 TILE 一致
+    private static let tile: Float = 20
+    private func encode(_ rig: Rig, _ coat: Coat, to tex: MTLTexture, _ cb: MTLCommandBuffer, headroom: Float = 1) {
         let rp = MTLRenderPassDescriptor()
         rp.colorAttachments[0].texture = tex
         rp.colorAttachments[0].loadAction = .clear
@@ -54,21 +59,19 @@ final class Renderer {
         guard let e = cb.makeRenderCommandEncoder(descriptor: rp) else { return }
         e.setRenderPipelineState(pipeline)
         let stride = MemoryLayout<V4>.stride
+        e.setVertexBytes(rig.uniforms, length: rig.uniforms.count * stride, index: 0)
         e.setFragmentBytes(rig.uniforms, length: rig.uniforms.count * stride, index: 0)
-        e.setFragmentTexture(coatTexture(coat), index: 0)
-        e.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+        e.setFragmentTexture(coatTexture(coat, rig.uniforms[0].z / headroom), index: 0)
+        func tiles(_ v: Float) -> Int { Int((v / Renderer.tile).rounded(.up)) }
+        e.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4, instanceCount: tiles(rig.uniforms[0].x) * tiles(rig.uniforms[0].y))
         e.endEncoding()
     }
 
-    func draw(_ rig: Rig, coat: Coat, layer: CAMetalLayer) {
+    /// headroom：之後可能會放大幾倍（例如走到倍率較高的螢幕）。先備好夠大的花紋貼圖，到時才不用重做而頓一下
+    func draw(_ rig: Rig, coat: Coat, layer: CAMetalLayer, headroom: Float = 1) {
         guard let dr = layer.nextDrawable(), let cb = queue.makeCommandBuffer() else { return }
-        encode(rig, coat, to: dr.texture, cb)
-        cb.present(dr)
-        cb.addCompletedHandler { [weak self] b in
-            let ms = (b.gpuEndTime - b.gpuStartTime) * 1000
-            DispatchQueue.main.async { self?.lastGPUms = ms }
-        }
-        cb.commit()
+        encode(rig, coat, to: dr.texture, cb, headroom: headroom)
+        cb.present(dr); cb.commit()
     }
 
     /// 離屏渲染，給預覽圖與模擬影片用。

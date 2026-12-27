@@ -11,6 +11,8 @@ final class Desktop: NSObject {
 
     /// 滑鼠位置的來源；測試時可換成模擬路徑，不必真的移動滑鼠
     var readPointer: () -> CGPoint = { NSEvent.mouseLocation }
+    /// 測試用：只看 readPointer，不理真的滑鼠的按鍵和滾輪，使用者剛好在用電腦也不會影響結果
+    var pointerOnly = false
     /// 現在是否不該顯示（鎖定、睡眠、切到別的使用者）；測試時可換掉
     var isBlocked: () -> Bool = Desktop.sessionBlocked
     /// 滑鼠在這裡時貓先讓開，只留游標（控制面板畫花紋時，貓會擋住要畫的地方）
@@ -23,6 +25,7 @@ final class Desktop: NSObject {
 
     private var catWindow: DesktopWindow!, markerWindow: DesktopWindow!
     private let metal = CAMetalLayer(), effectLayer = CALayer(), markerLayer = CALayer()
+    let nap = DesktopNap()
     private lazy var volume = DesktopVolume { [weak self] in self?.volumeChanged = true }
 
     private var link: CADisplayLink?, idleTimer: Timer?, housekeeping: Timer?
@@ -56,7 +59,7 @@ final class Desktop: NSObject {
         catWindow = DesktopWindow(above: 0); markerWindow = DesktopWindow(above: 1)
         metal.device = renderer.device; metal.pixelFormat = .bgra8Unorm; metal.isOpaque = false
         metal.colorspace = CGColorSpace(name: CGColorSpace.sRGB)   // 廣色域螢幕上毛色才不會過飽和
-        for (w, l) in [(catWindow!, metal as CALayer), (catWindow!, effectLayer), (markerWindow!, markerLayer)] { w.contentView!.layer!.addSublayer(l) }
+        for (w, l) in [(catWindow!, metal as CALayer), (catWindow!, effectLayer), (catWindow!, nap.layer), (markerWindow!, markerLayer)] { w.contentView!.layer!.addSublayer(l) }
     }
 
     // MARK: 系統狀態：鎖定、睡眠、切換使用者、螢幕保護時收起來並還原游標
@@ -97,7 +100,8 @@ final class Desktop: NSObject {
         suspended = false; redraw = true
         let now = CACurrentMediaTime()
         if epoch == 0 { epoch = now }
-        lastTime = now; lastActive = now; markerKey = nil
+        lastTime = now; lastActive = now; markerKey = nil; catWindow.forget(); markerWindow.forget()
+        sharpest = NSScreen.screens.map(\.backingScaleFactor).max() ?? 1
         resetCounters(); step(now, period: 1 / 60)   // 先把貓放到定位再藏游標，中間不會兩個都看不到
         front(); cursor.hide(); watchdog.start(); wake()
     }
@@ -105,6 +109,7 @@ final class Desktop: NSObject {
         guard !suspended else { return }
         suspended = true
         link?.invalidate(); link = nil; idleTimer?.invalidate(); idleTimer = nil; idle = false
+        nap.drop(); metal.isHidden = false
         cursor.show(); watchdog.stop(); lastPointer = readPointer()
         catWindow.orderOut(nil); markerWindow.orderOut(nil)
     }
@@ -121,6 +126,7 @@ final class Desktop: NSObject {
     }
     private func rest() {
         idle = true; link?.isPaused = true
+        catWindow.settle(); markerWindow.settle()
         let t = Timer(timeInterval: 1 / 30, repeats: true) { [weak self] _ in self?.step(CACurrentMediaTime(), period: 1 / 30) }
         t.tolerance = 0.006; RunLoop.main.add(t, forMode: .common); idleTimer = t
     }
@@ -147,11 +153,13 @@ final class Desktop: NSObject {
         if layoutChanged() { redraw = true }
         // 貓最多約 60fps（120Hz 每兩格一次），位置跟畫面同一格更新；閒置時每兩次輪詢畫一次
         let every = idle ? 2 : max(1, (1 / 60 / max(period, 0.001)).rounded())
-        if redraw || now - lastDraw >= (every - 0.5) * period {
-            lastDraw = now; redraw = false
+        // 睡熟時畫面是系統在播，只要還在睡、設定也沒改，就不用算
+        let asleep = nap.playing && f.nap != nil && !redraw && !away
+        if !asleep, redraw || now - lastDraw >= (every - 0.5) * period {
+            lastDraw = now; if redraw { shown = nil; redraw = false }
             let c = Rig.canvasCenter
             catWindow.place(center: CGPoint(x: f.root.x + CGFloat(c.x) * scale, y: f.root.y + CGFloat(c.y) * scale), side: catSide)
-            if !away { drawCat(f, now) }
+            if !away, !loop(f, now) { metal.isHidden = false; drawCat(f, now) }
         }
         drawMarker(f, at: i.pointer)
         CATransaction.commit()
@@ -195,12 +203,17 @@ final class Desktop: NSObject {
         }
         i.volumeChanged = volumeChanged; volumeChanged = false
         let moved = i.pointer != lastPointer; lastPointer = i.pointer
+        if pointerOnly { i.left = false; i.right = false; i.middle = false; i.scroll = 0; i.volumeChanged = false; return moved }
         return moved || down.contains(true) || i.scroll != 0 || i.volumeChanged
     }
 
     // MARK: 貓
 
     private var scale: CGFloat = 0, backing: CGFloat = 0, catSide: CGFloat = 0
+    /// 所有螢幕裡最高的倍率
+    private var sharpest: CGFloat = 1
+    /// 畫面上現在那一張的骨架，nil 表示一定要重畫
+    private var shown: Rig?
 
     /// 貓的大小或螢幕倍率變了就重新排圖層
     private func layoutChanged() -> Bool {
@@ -212,24 +225,45 @@ final class Desktop: NSObject {
         catSide = canvas + pad * 2
         metal.contentsScale = b; metal.frame = CGRect(x: pad, y: pad, width: canvas, height: canvas)
         metal.drawableSize = CGSize(width: canvas * b, height: canvas * b)
-        effectLayer.contentsScale = b; effectLayer.frame = CGRect(x: 0, y: 0, width: catSide, height: catSide)
+        effectLayer.contentsScale = b
+        return true
+    }
+    private func rig(_ pose: Pose, _ yaw: Float, _ coat: Coat, _ time: Float) -> Rig {
+        let px = Float(metal.drawableSize.width), s = Float(scale)
+        return Rig(pose: pose, yaw: yaw, coat: coat, pixels: V2(px, px), unitsPerPixel: 1 / (s * Float(backing)), ink: 0.95 / s, border: 1.9 / s, time: time)
+    }
+    /// 特效的圖和它在圖層裡的位置
+    private func effectImage(_ fx: [Effect], _ rig: Rig) -> (CGImage, CGRect)? {
+        let c = CGPoint(x: CGFloat(Rig.canvasCenter.x) * scale, y: CGFloat(Rig.canvasCenter.y) * scale), half = catSide / 2
+        let head = CGPoint(x: CGFloat(rig.headScreen.x) * scale, y: CGFloat(rig.headScreen.y) * scale), all = CGRect(x: 0, y: 0, width: catSide, height: catSide)
+        let r = Effects.box(fx, head: head, scale: scale).map { $0.offsetBy(dx: half - c.x, dy: half - c.y).integral.intersection(all) } ?? all
+        guard !r.isEmpty, let im = catWindow.bitmap(r.offsetBy(dx: -half, dy: -half), { g in
+            g.translateBy(x: -c.x, y: -c.y)   // 原點移到腳底
+            Effects.draw(fx, in: g, head: head, scale: scale)
+        }) else { return nil }
+        return (im, r)
+    }
+    /// 睡熟了就換成先畫好的循環。回傳 true 表示這一幀不用畫
+    private func loop(_ f: CatFrame, _ now: Double) -> Bool {
+        guard let n = f.nap, let coat, NSScreen.screens.contains(where: { $0.frame.intersects(catWindow.rect) }) else { nap.drop(); return false }
+        let key = DesktopNap.Key(look: coat.look, physique: coat.physique, eyes: [coat.eye, coat.eyeR ?? "", coat.nose, coat.earInner], scale: scale, backing: backing, yaw: f.yaw, side: n.side, effects: effectsEnabled, space: catWindow.space)
+        func asleep(_ t: Float) -> Rig { var c = AnimContext(); c.time = t; c.side = n.side; return rig(Anim.sleep(c), f.yaw, coat, 0) }
+        guard nap.prepare(key, cat: { renderer.image(asleep($0), coat: coat, size: Int(metal.drawableSize.width)) },
+                          zzz: { effectImage([Effect(kind: .zzz, t: $0)], asleep(0)) }) else { return false }
+        if !nap.playing { effectLayer.contents = nil; shown = nil; metal.isHidden = true; nap.play(time: n.time, puffTime: n.puff, canvas: metal.frame, side: catSide) }
         return true
     }
     private func drawCat(_ f: CatFrame, _ now: Double) {
         // 整個在螢幕外就不畫，免得等不到畫布卡住
-        guard let coat = coat, NSScreen.screens.contains(where: { $0.frame.intersects(catWindow.frame) }) else { return }
-        draws += 1
-        let px = Float(metal.drawableSize.width), s = Float(scale)
-        let rig = Rig(pose: f.pose, yaw: f.yaw, coat: coat, pixels: V2(px, px), unitsPerPixel: 1 / (s * Float(backing)),
-                      ink: 0.95 / s, border: 1.9 / s, time: Float((now - epoch).truncatingRemainder(dividingBy: 600)))
-        renderer.draw(rig, coat: coat, layer: metal)
+        guard let coat = coat, NSScreen.screens.contains(where: { $0.frame.intersects(catWindow.rect) }) else { return }
+        let rig = rig(f.pose, f.yaw, coat, Float((now - epoch).truncatingRemainder(dividingBy: 600)))
+        // 跟畫面上那一張差不到四分之一像素就不用重畫，看不出來。會動的特效在另一層，照樣更新
+        if f.pose.dizzy > 0 || shown.map({ rig.shift(from: $0) * Float(scale * backing) >= 0.25 }) ?? true {
+            draws += 1; shown = rig; renderer.draw(rig, coat: coat, layer: metal, headroom: Float(max(1, sharpest / backing)))
+        }
 
         let fx = effectsEnabled ? f.effects : []
-        if fx.isEmpty { if effectLayer.contents != nil { effectLayer.contents = nil }; return }
-        effectLayer.contents = catWindow.bitmap(side: catSide) { c in
-            c.translateBy(x: -CGFloat(Rig.canvasCenter.x) * scale, y: -CGFloat(Rig.canvasCenter.y) * scale)   // 原點移到腳底
-            Effects.draw(fx, in: c, head: CGPoint(x: CGFloat(rig.headScreen.x) * scale, y: CGFloat(rig.headScreen.y) * scale), scale: scale)
-        }
+        if let (im, r) = fx.isEmpty ? nil : effectImage(fx, rig) { effectLayer.frame = r; effectLayer.contents = im } else if effectLayer.contents != nil { effectLayer.contents = nil }
     }
 
     // MARK: 點擊點標記

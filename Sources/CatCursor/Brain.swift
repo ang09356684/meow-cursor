@@ -132,6 +132,8 @@ final class Brain {
         if clickAge >= 0 { o.clickAge = clickAge; clickAge += raw; if clickAge > 10 { clickAge = -1 } }
         let calm = mode == .sleep || mode == .lie || (mode == .move && idle > sitAt + 2)
         o.active = !(calm && modeT > 1 && blendAge > blendTime && moving < 0.01 && abs(yawVel) < 0.02 && idle > 1)
+        // 睡熟了：Zzz 剛開始那 2.7 秒還沒有循環，所以晚一點
+        if !o.active, playing == nil, press == nil, mode == .sleep, modeT > 3.5 { o.nap = (side, Double(c.time), Double(modeT) - 0.6) }
         return o
     }
 

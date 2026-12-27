@@ -31,6 +31,16 @@ struct Rig {
         return s + dir * a + n * h
     }
 
+    /// 跟另一個骨架比，畫面上最多差幾個單位（寧可多算）。同一隻貓、同樣大小才能比；時間不算，只有暈眩的眼睛用到
+    func shift(from o: Rig) -> Float {
+        var m: Float = 0
+        for i in uniforms.indices where i > 0 {
+            // 頭的方向乘上頭的半徑才是距離
+            m = max(m, simd_reduce_max(abs(uniforms[i] - o.uniforms[i]) * (10...12 ~= i ? V4(0.36, 0.36, 0.36, 1) : V4(repeating: 1))))
+        }
+        return m
+    }
+
     init(pose p: Pose, yaw: Float, coat: Coat, pixels: V2, unitsPerPixel upp: Float,
          ink: Float, border: Float, time: Float) {
         // ---- 整體旋轉：world = Rz(yaw) * (Rpr * (p - c) + c) + lift ----

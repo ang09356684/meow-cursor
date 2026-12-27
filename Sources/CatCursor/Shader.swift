@@ -1,13 +1,9 @@
 /// Metal shader（執行時編譯，不需要另外裝 Metal toolchain）。
 /// 整隻貓是一組平滑融合的膠囊與球（SDF），逐像素走光線；花紋畫在「身體部位座標」上，所以姿勢怎麼變花紋都跟著走。
+/// 省電：畫布切成小格，頂點函式先算每一格碰得到哪些部位。空白的格子不畫，其他格子只算碰得到的部位（vmain）。
 let shaderSource = """
 #include <metal_stdlib>
 using namespace metal;
-
-struct VOut { float4 pos [[position]]; };
-vertex VOut vmain(uint id [[vertex_id]]) {
-    VOut o; o.pos = float4(float2((id << 1) & 2, id & 2) * 2.0 - 1.0, 0, 1); return o;
-}
 
 // ---- uniform 索引（對應 Rig.swift）----
 #define U_VIEW 0
@@ -103,17 +99,77 @@ float dEar(float3 p, U u, int i) {
     return min(tri(p, A, M, T), tri(p, M, B, T)) - 0.028;
 }
 
-float mapD(float3 p, U u) {
-    float bd = length(p - float3(0.03, 0, 0.38)) - u[U_BODY].z;
-    if (bd > 0.25) return bd;
-    float t, torso = dSpine(p, u, t), body = torso;
-    for (int i = 0; i < 4; i++) body = min(body, smin(torso, dLeg(p, u, i, t), 0.05));
-    body = min(body, smin(torso, dTail(p, u, t), 0.035));
+// ---- 每一格碰得到的部位 ----
+#define M_TORSO 1u
+#define M_LEG 2u
+#define M_TAIL 32u
+#define M_SKULL 64u
+#define M_EAR 128u
+#define M_HEAD (M_SKULL | M_EAR | M_EAR << 1)
+constant float FAR = 1e3;
+
+/// 只算 mask 裡的部位，其他當作很遠
+float mapD(float3 p, U u, uint mask) {
+    float t, torso = mask & M_TORSO ? dSpine(p, u, t) : FAR, body = torso;
+    for (uint i = 0; i < 4; i++) if (mask & (M_LEG << i)) body = min(body, smin(torso, dLeg(p, u, i, t), 0.05));
+    if (mask & M_TAIL) body = min(body, smin(torso, dTail(p, u, t), 0.035));
+    if (!(mask & M_HEAD)) return body;
     float hb = length(p - u[U_HEAD].xyz) - u[U_BODY2].x;
     if (hb > body) return body;
-    float head = dSkull(toHead(p, u)) * u[U_BODY].x;
-    head = smin(head, min(dEar(p, u, 0), dEar(p, u, 1)), 0.03);
-    return smin(body, head, 0.012);
+    float head = mask & M_SKULL ? dSkull(toHead(p, u)) * u[U_BODY].x : FAR, ear = FAR;
+    for (uint i = 0; i < 2; i++) if (mask & (M_EAR << i)) ear = min(ear, dEar(p, u, i));
+    return smin(body, smin(head, ear, 0.03), 0.012);
+}
+
+/// 視線是平行的，所以到部位的距離不會小於畫面上的距離。c 是這一格的中心，near、far 是碰得到的部位在視線上的範圍
+struct Tile {
+    float2 c; float3 X, V, F, T; float nearT, farT; uint mask;
+    float3 flat(float3 p) thread const { float3 d = p - T; return float3(dot(X, d), dot(V, d), dot(F, d) + 2.2); }
+    /// 部位的一節：離這一格不到 reach 就要算
+    void bone(uint bit, float3 a, float3 b, float r, float reach) thread {
+        float3 A = flat(a), B = flat(b); float2 pa = c - A.xy, ba = B.xy - A.xy;
+        float d = length(pa - ba * clamp(dot(pa, ba) / max(dot(ba, ba), 1e-6), 0.0, 1.0)) - r;
+        if (d < reach) mask |= bit;
+        nearT = min(nearT, min(A.z, B.z) - r); farT = max(farT, max(A.z, B.z) + r);
+    }
+};
+/// 離這一格的中心不到 reach 的部位。每個部位多留的那一點，是平滑融合會多長出來的厚度
+void gather(thread Tile& t, U u, float reach) {
+    float H = u[U_BODY].x, th = u[U_BODY].w;
+    float3 h = u[U_HEAD].xyz;
+    for (int i = 0; i < 2; i++) t.bone(M_TORSO, u[U_SPINE + i].xyz, u[U_SPINE + i + 1].xyz, max(u[U_SPINE + i].w, u[U_SPINE + i + 1].w) + 0.034, reach);
+    t.bone(M_TORSO, u[U_SPINE + 2].xyz, h - (u[U_HF].xyz + u[U_HU].xyz) * (0.07 * H), 0.098 * u[U_BODY2].z + 0.034, reach);
+    for (int i = 0; i < 4; i++) {
+        int o = U_LEG + i * 3; float3 paw = u[o + 2].xyz;
+        for (int k = 0; k < 2; k++) t.bone(M_LEG << i, u[o + k].xyz, u[o + k + 1].xyz, max(u[o + k].w, u[o + k + 1].w) + 0.014, reach);
+        t.bone(M_LEG << i, paw, paw + float3(0.022, 0, -0.002) * th, 0.057 * th + 0.014, reach * 1.14);
+    }
+    for (int i = 0; i < TAILN - 1; i++) t.bone(M_TAIL, u[U_TAIL + i].xyz, u[U_TAIL + i + 1].xyz, max(u[U_TAIL + i].w, u[U_TAIL + i + 1].w), reach);
+    t.bone(M_SKULL, h, h, 0.29 * H, reach);
+    for (int i = 0; i < 2; i++) {
+        int o = U_EAR + i * 3; float3 A = u[o].xyz, B = u[o + 1].xyz, P = u[o + 2].xyz, m = (A + B + P) / 3.0;
+        t.bone(M_EAR << i, m, m, max(length(A - m), max(length(B - m), length(P - m))) + EARCUP * u[U_BODY2].y + 0.036, reach);
+    }
+}
+
+struct VOut { float4 pos [[position]]; uint mask [[flat]]; uint ground [[flat]]; float2 range [[flat]]; };
+constant float TILE = 20;   // 一格幾像素，要跟 Renderer.tile 一致
+vertex VOut vmain(uint id [[vertex_id]], uint n [[instance_id]], U u [[buffer(0)]]) {
+    float2 size = u[U_VIEW].xy; float upp = u[U_VIEW].z; uint cols = uint(ceil(size.x / TILE));
+    float2 a = float2(n % cols, n / cols) * TILE, b = min(a + TILE, size), px = float2(id & 1 ? b.x : a.x, id & 2 ? b.y : a.y);
+    VOut o; o.pos = float4(px.x / size.x * 2.0 - 1.0, 1.0 - px.y / size.y * 2.0, 0, 1);
+    float sb = u[U_CAM].x, cb = u[U_CAM].y, half_ = length(b - a) * 0.5 * upp;
+    float2 c = (a + b - size) * 0.5 * upp;
+    Tile t; t.X = u[U_EX].xyz; t.V = u[U_EY].xyz * sb + u[U_EZ].xyz * cb; t.F = u[U_EY].xyz * cb - u[U_EZ].xyz * sb; t.T = u[U_T].xyz;
+    t.c = float2(c.x, -c.y) + u[U_CAM].zw; t.nearT = 1e9; t.farT = -1e9; t.mask = 0;
+    // 外框的寬度，加上兩個部位會互相融合的距離（最多 0.05 + 0.0125）
+    gather(t, u, half_ + u[U_EX].w + u[U_EY].w + upp * 2.0 + 0.075);
+    o.mask = t.mask; o.range = float2(t.nearT - 0.05, t.farT + 0.1);
+    // 影子看的是地面上那一點，在畫面上比較高
+    t.c.y += 0.07 * cb; t.mask = 0; gather(t, u, half_ + 0.17 + 0.075);
+    o.ground = t.mask;
+    if (!(o.mask | o.ground)) o.pos = float4(0, 0, 0, 1);   // 什麼都碰不到，整格縮成一點
+    return o;
 }
 
 // ---- 花紋：每個部位一張貼圖（Coat.swift 畫的）----
@@ -187,9 +243,12 @@ float3 face(float3 c, float3 q, U u, float px) {
 /// 在圓頭上離骨頭起點多遠：0 是圓頭的邊，1 是最尾端
 float capAt(float3 p, float4 a, float3 b) { return clamp(dot(normalize(a.xyz - p), normalize(b - a.xyz)), 0.0, 1.0); }
 
-float3 material(float3 p, U u, Tex tx, float px) {
-    float lod = max(0.0, log2(px * 800.0) - 0.6);
-    float us; float dT = dSpine(p, u, us);
+float3 material(float3 p, U u, Tex tx, float px, uint mask) {
+    // 貼圖可能少了最大的那一層（Coat.texture），扣掉才會取到同一層
+    float lod = max(0.0, log2(px * 800.0) - 0.6 - log2(1024.0 / float(tx.get_width())));
+    float us = 0, dT = FAR; float3 c = float3(0);
+    if (mask & M_TORSO) {
+    dT = dSpine(p, u, us);
     // 屁股和胸口的圓頭整塊的 us 都一樣，改用貼圖外側留給畫筆的那一段（Coat.margins），才分得出上下左右
     if (us <= 0.0) us = -0.015 - 0.07 * capAt(p, u[U_SPINE], u[U_SPINE + 1].xyz);
     else if (us == 1.0) us = 1.605 - 0.09 * (0.5 + 0.5 * dot(normalize(p - u[U_SPINE + 2].xyz), normalize(u[U_HEAD].xyz - u[U_SPINE + 2].xyz)));
@@ -199,10 +258,11 @@ float3 material(float3 p, U u, Tex tx, float px) {
     float3 ax = normalize(b - a + float3(1e-4, 0, 0));
     float3 up = normalize(cross(ax, float3(0, 1, 0))), lf = cross(up, ax);
     float3 r = p - a; r -= ax * dot(r, ax);
-    float3 c = coat(tx, 0, float2(us, atan2(dot(r, lf), dot(r, up)) * 180.0 / M_PI_F), lod);
+    c = coat(tx, 0, float2(us, atan2(dot(r, lf), dot(r, up)) * 180.0 / M_PI_F), lod);
+    }
 
     float bl = 1e9, bu = 0; int bi = 0;
-    for (int i = 0; i < 4; i++) { float t, d = dLeg(p, u, i, t); if (d < bl) { bl = d; bu = t; bi = i; } }
+    for (int i = 0; i < 4; i++) if (mask & (M_LEG << i)) { float t, d = dLeg(p, u, i, t); if (d < bl) { bl = d; bu = t; bi = i; } }
     if (bl < dT + 0.02) {
         int o = U_LEG + bi * 3; bool lower = bu > 0.5;
         float3 s = u[o + (lower ? 1 : 0)].xyz, k = u[o + (lower ? 2 : 1)].xyz, d = normalize(k - s), q = p - s;
@@ -215,11 +275,12 @@ float3 material(float3 p, U u, Tex tx, float px) {
         float3 lc = coat(tx, 2 + bi, float2(bu, atan2(q.x, q.y * side) * 180.0 / M_PI_F), lod);
         c = mix(c, lc, smoothstep(-0.006, 0.006, dT - bl));
     }
-    float tu, tl = dTail(p, u, tu);
+    float tu = 0, tl = mask & M_TAIL ? dTail(p, u, tu) : 1e9;
     if (tl < min(dT, bl) + 0.02) c = mix(c, coat(tx, 6, float2(tu, 0), lod), smoothstep(-0.006, 0.006, min(dT, bl) - tl));
 
+    if (!(mask & M_HEAD)) return c;
     float3 q = toHead(p, u);
-    float dh = dSkull(q) * u[U_BODY].x, de0 = dEar(p, u, 0), de1 = dEar(p, u, 1), de = min(de0, de1);
+    float dh = dSkull(q) * u[U_BODY].x, de0 = mask & M_EAR ? dEar(p, u, 0) : FAR, de1 = mask & (M_EAR << 1) ? dEar(p, u, 1) : FAR, de = min(de0, de1);
     float body = min(min(dT, bl), tl);
     if (min(dh, de) < body + 0.01) {
         float3 dir = normalize(q);
@@ -251,10 +312,11 @@ fragment float4 fmain(VOut in [[stage_in]], U u [[buffer(0)]], Tex tx [[texture(
     float3 vup = Y * sb + Z * cb, fwd = Y * cb - Z * sb;
     float3 ro = X * s.x + vup * s.y + T - fwd * 2.2;
 
-    float t = 0, prev = 1e9, m = 1e9, tm = 0, edge = 1e9; bool falling = false, hit = false;
-    for (int i = 0; i < 72 && t < 4.6; i++) {
-        float d = mapD(ro + fwd * t, u);
-        if (d < 0.0012) { hit = true; break; }
+    uint mask = in.mask;
+    float t = in.range.x, prev = 1e9, m = 1e9, tm = 0, edge = 1e9; bool falling = false, hit = false;
+    for (int i = 0; mask && i < 72 && t < in.range.y; i++) {
+        float d = mapD(ro + fwd * t, u, mask);
+        if (d < 0.0012) { hit = true; t += d - 0.0006; break; }   // 停在固定的深度，格子之間才不會有接縫
         if (d < m) { m = d; tm = t; }
         if (d < prev) falling = true; else if (falling) { edge = min(edge, prev); falling = false; }
         prev = d; t += max(d * 0.85, 0.003);
@@ -264,9 +326,9 @@ fragment float4 fmain(VOut in [[stage_in]], U u [[buffer(0)]], Tex tx [[texture(
 
     if (hit) {
         float3 p = ro + fwd * t; float2 e = float2(1, -1) * 0.0025;
-        float3 N = normalize(e.xyy * mapD(p + e.xyy, u) + e.yyx * mapD(p + e.yyx, u) + e.yxy * mapD(p + e.yxy, u) + e.xxx * mapD(p + e.xxx, u));
+        float3 N = normalize(e.xyy * mapD(p + e.xyy, u, mask) + e.yyx * mapD(p + e.yyx, u, mask) + e.yxy * mapD(p + e.yxy, u, mask) + e.xxx * mapD(p + e.xxx, u, mask));
         float3 L = normalize(X * -0.45 + Y * -0.55 + Z * 0.80);
-        float3 c = material(p, u, tx, upp);
+        float3 c = material(p, u, tx, upp, mask);
         float lum = dot(c, float3(0.3, 0.6, 0.1)), nl = dot(N, L);
         c *= mix(float3(0.80, 0.79, 0.86), float3(1), smoothstep(-0.20, 0.10, nl));
         c += (1.0 - lum) * 0.085 * smoothstep(0.35, 0.95, nl);
@@ -279,20 +341,20 @@ fragment float4 fmain(VOut in [[stage_in]], U u [[buffer(0)]], Tex tx [[texture(
     if (m < total + upp * 2.0) {
         float w = max(m, upp);
         for (int i = 0; i < 5; i++) {
-            float d1 = mapD(ro + fwd * (tm - w), u), d2 = mapD(ro + fwd * (tm + w), u);
+            float d1 = mapD(ro + fwd * (tm - w), u, mask), d2 = mapD(ro + fwd * (tm + w), u, mask);
             if (d1 < m) { m = d1; tm -= w; } else if (d2 < m) { m = d2; tm += w; }
             w *= 0.5;
         }
         a = 1.0 - smoothstep(total - upp * 0.5, total + upp * 0.5, m);
         c = mix(inkC, float3(1), smoothstep(ink - upp * 0.5, ink + upp * 0.5, m));
-        if (m < upp) c = mix(material(ro + fwd * tm, u, tx, upp), c, clamp(m / upp, 0.0, 1.0));
+        if (m < upp) c = mix(material(ro + fwd * tm, u, tx, upp, mask), c, clamp(m / upp, 0.0, 1.0));
     }
     float sh = 0;
-    if (a < 0.999) {
+    if (a < 0.999 && in.ground) {
         // 光線與地面 z=0 的交點
         float gy = s.y / sb;
         float3 g = X * s.x + Y * gy + Z * 0.07 + T;
-        sh = u[U_EZ].w * (1.0 - smoothstep(-0.03, 0.17, mapD(g, u)));
+        sh = u[U_EZ].w * (1.0 - smoothstep(-0.03, 0.17, mapD(g, u, in.ground)));
     }
     float outA = a + sh * (1.0 - a);
     return float4(c * a, outA);

@@ -38,6 +38,8 @@ struct CatFrame {
     var clickAge: Float = -1
     /// 畫面有在動，要用高更新率
     var active = true
+    /// 睡熟了，之後每一輪呼吸和 Zzz 都一樣。side 是頭偏哪邊，time 是動作的時鐘，puff 是 Zzz 出現了幾秒
+    var nap: (side: Float, time: Double, puff: Double)?
 }
 
 enum MarkerStyle: String, CaseIterable, Codable { case laser, paw, none }

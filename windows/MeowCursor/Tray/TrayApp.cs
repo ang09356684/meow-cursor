@@ -197,7 +197,10 @@ internal sealed class TrayApp : IDisposable
         else store.Update(s => s with { CatId = id });
     }
 
-    /// <summary>The icon is the face of the current cat. It is drawn on another thread and never delays anything.</summary>
+    /// <summary>
+    /// The icon is the face of the current cat. The desktop thread has this cat on the graphics card already, so drawing the
+    /// small picture there takes almost no time. Without its help the face is drawn on another thread.
+    /// </summary>
     private void DrawIcon()
     {
         iconTimer.Stop();
@@ -206,7 +209,7 @@ internal sealed class TrayApp : IDisposable
         if (look == drawnIcon) return;
         drawnIcon = look;
         var side = IconSide;
-        Task.Run(() => TrayIcons.Face(coat, side)).ContinueWith(drawn => app.Dispatcher.BeginInvoke(() =>
+        loop.DrawFace(coat, side).ContinueWith(face => TrayIcons.FromPixels(face.Result ?? TrayIcons.Face(coat, side), side), TaskScheduler.Default).ContinueWith(drawn => app.Dispatcher.BeginInvoke(() =>
         {
             if (drawn.Exception is { } error)
             {

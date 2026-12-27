@@ -1,5 +1,6 @@
 using System.Windows;
 using MeowCursor.Core.Text;
+using MeowCursor.Drawing;
 using MeowCursor.Guard;
 using MeowCursor.Panel;
 using MeowCursor.Tray;
@@ -29,6 +30,7 @@ internal static class Program
             SystemCursor.Restore();
             if (e.ExceptionObject is Exception error) Log.Write("unhandled", error);
         };
+        GraphicsDevice.WithoutCard = options.WithoutCard;
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         using var tray = new TrayApp(app, options, options.DataFolder ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "MeowCursor"));
         instance.Opened += opened => app.Dispatcher.BeginInvoke(() => tray.Open(opened));

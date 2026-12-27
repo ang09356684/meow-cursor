@@ -45,7 +45,7 @@ internal sealed class PanelArt : IDisposable
 
         public Tools()
         {
-            Renderer = new CatRenderer(Graphics);
+            Renderer = new CatRenderer(Graphics, keepsAllSizes: true);
             Sketch = new Sketch(Graphics);
             Effects = new EffectArt(Sketch);
             Markers = new MarkerArt(Sketch);

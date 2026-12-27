@@ -75,6 +75,9 @@ internal static unsafe class SystemProbe
         return !window.IsNull && BandOf(window) > NormalBand && !IsCloaked(window);
     }
 
+    /// <summary>False when it is not known.</summary>
+    public static bool IsInHigherLayer(HWND window) => GetWindowBand is not null && BandOf(window) > NormalBand;
+
     /// <summary>The scale of the monitor a point is on; 96 is 100%.</summary>
     public static uint DpiAt(PixelPoint p)
     {

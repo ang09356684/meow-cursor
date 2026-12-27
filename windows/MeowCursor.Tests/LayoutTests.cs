@@ -114,5 +114,6 @@ public class TestOptionsTests
         var (options, rest) = TestOptions.Parse(["a.meowcat", "--test-hang-after", "1.5", "--test-keep-cursor", "b.json", "--test-hang-after"]);
         Assert.Equal(new TestOptions(TimeSpan.FromSeconds(1.5), true), options);
         Assert.Equal(["a.meowcat", "b.json", "--test-hang-after"], rest);
+        Assert.True(TestOptions.Parse(["--test-without-card"]).Options.WithoutCard);
     }
 }

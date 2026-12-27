@@ -4,6 +4,7 @@ using MeowCursor.Core.Motion;
 using MeowCursor.Core.Settings;
 using MeowCursor.Drawing;
 using MeowCursor.Guard;
+using MeowCursor.Tray;
 using SharpGen.Runtime;
 using Vortice.Direct2D1;
 using Windows.Win32;
@@ -20,6 +21,10 @@ internal sealed class CatView : IDisposable
 {
     private const double RetrySeconds = 1;
     private const float TimeWraps = 600;
+
+    /// <summary>In pixels. When no part of the cat moved more than this, nobody can see a difference, and the last picture stays.</summary>
+    private const float SamePicture = 0.25f;
+
     private static readonly PixelPoint Nowhere = new(int.MinValue, int.MinValue);
 
     private readonly OverlayWindow cat, marker;
@@ -29,6 +34,10 @@ internal sealed class CatView : IDisposable
     private int markerSide = 1;
     private double failedAt = double.NegativeInfinity;
     private bool shown, catVisible;
+    private Drawn? drawn;
+
+    /// <summary>What the last picture of the cat shows. With effects, the cat alone is also in <see cref="Screen.Still"/>.</summary>
+    private sealed record Drawn(Rig Rig, Coat Coat, Layout Layout, bool HasEffects);
 
     /// <summary>Everything that has to be built again when the graphics device is lost.</summary>
     private sealed class Screen : IDisposable
@@ -43,6 +52,7 @@ internal sealed class CatView : IDisposable
                 Cat = Keep(new OverlaySurface(Graphics, catWindow));
                 Marker = Keep(new OverlaySurface(Graphics, markerWindow));
                 Renderer = Keep(new CatRenderer(Graphics.Drawing));
+                Still = Keep(new StillPicture(Graphics.Drawing));
                 Sketch = Keep(new Sketch(Graphics.Drawing));
                 Markers = Keep(new MarkerArt(Sketch));
                 Effects = Keep(new EffectArt(Sketch));
@@ -58,6 +68,7 @@ internal sealed class CatView : IDisposable
         public OverlaySurface Cat { get; }
         public OverlaySurface Marker { get; }
         public CatRenderer Renderer { get; }
+        public StillPicture Still { get; }
         public Sketch Sketch { get; }
         public MarkerArt Markers { get; }
         public EffectArt Effects { get; }
@@ -100,6 +111,7 @@ internal sealed class CatView : IDisposable
         {
             screen = new Screen(cat.Handle, marker.Handle);
             drawnMarker = null;
+            drawn = null;
         }
         catch (Exception e) when (e is SharpGenException or InvalidOperationException)
         {
@@ -107,8 +119,16 @@ internal sealed class CatView : IDisposable
         }
     }
 
-    /// <summary>Moves the cat and draws it. The window and the picture change together.</summary>
-    public void DrawCat(in CatFrame frame, CatLook look, Layout layout, D2 feet, double now)
+    /// <summary>
+    /// Moves the cat and draws it, when it looks different from the last time. The window and the picture change together.
+    /// </summary>
+    /// <param name="frame">What the cat does.</param>
+    /// <param name="look">How it looks.</param>
+    /// <param name="layout">How large it is.</param>
+    /// <param name="feet">Where it is.</param>
+    /// <param name="now">The time.</param>
+    /// <param name="always">Also when it still looks the same.</param>
+    public void DrawCat(in CatFrame frame, CatLook look, Layout layout, D2 feet, double now, bool always)
     {
         if (screen is not { } s) return;
         var corner = layout.CatCorner(feet);
@@ -119,12 +139,8 @@ internal sealed class CatView : IDisposable
             var effects = look.Effects ? frame.Effects : [];
             try
             {
-                s.Cat.Draw(layout.CatSide, (_, target, flat) =>
-                {
-                    s.Renderer.Draw(target, layout.CatSide, layout.Canvas, rig, look.Coat);
-                    if (effects.Count == 0) return;
-                    s.Sketch.Draw(flat, layout.Feet, layout.PixelsPerPoint, clear: false, () => s.Effects.Draw(effects, rig.HeadScreen * layout.Scale, layout.Scale, look.Language));
-                });
+                var moved = always || !LooksLikeLast(rig, look, layout);
+                if (moved || effects.Count > 0 || drawn!.HasEffects) DrawCat(s, rig, look, layout, effects, moved);
             }
             catch (SharpGenException e)
             {
@@ -135,6 +151,33 @@ internal sealed class CatView : IDisposable
         if (corner != catCorner) cat.Place(catCorner = corner, layout.CatSide);
         // Back from the side: only now, or it would be seen at its old place for a moment.
         if (shown && !IsAside) ShowCat(true);
+    }
+
+    private bool LooksLikeLast(Rig rig, CatLook look, Layout layout) =>
+        drawn is { } last && ReferenceEquals(last.Coat, look.Coat) && last.Layout == layout && RigChange.Between(last.Rig, rig) * layout.UnitPixels < SamePicture;
+
+    /// <summary>
+    /// The cat itself is most of the work. While effects move, for example when it sleeps, it is drawn beside the screen first,
+    /// so its last picture can be used again. Without effects it goes straight to the window.
+    /// </summary>
+    private void DrawCat(Screen s, Rig rig, CatLook look, Layout layout, IReadOnlyList<Effect> effects, bool moved)
+    {
+        var last = drawn;
+        drawn = null;   // if this fails, the next one starts from the beginning
+        if (effects.Count == 0)
+        {
+            s.Cat.Draw(layout.CatSide, (_, target, _) => s.Renderer.Draw(target, layout.CatSide, layout.Canvas, rig, look.Coat));
+            drawn = new Drawn(rig, look.Coat, layout, HasEffects: false);
+            return;
+        }
+        var isKept = !moved && last is { HasEffects: true };
+        if (!isKept) s.Renderer.Draw(s.Still.For(layout.CatSide), layout.CatSide, layout.Canvas, rig, look.Coat);
+        s.Cat.Draw(layout.CatSide, (texture, _, flat) =>
+        {
+            s.Still.CopyTo(texture);
+            s.Sketch.Draw(flat, layout.Feet, layout.PixelsPerPoint, clear: false, () => s.Effects.Draw(effects, rig.HeadScreen * layout.Scale, layout.Scale, look.Language));
+        });
+        drawn = isKept ? last : new Drawn(rig, look.Coat, layout, HasEffects: true);
     }
 
     public void DrawMarker(in CatFrame frame, CatLook look, Layout layout, PixelPoint pointer, CurrentCursor cursor, bool systemCursorHidden, double now)
@@ -160,6 +203,21 @@ internal sealed class CatView : IDisposable
         }
         var corner = Layout.Centred(pointer, markerSide);
         if (corner != markerCorner) marker.Place(markerCorner = corner, markerSide);
+    }
+
+    /// <summary>The face for the notification area. Null when there are no graphics at the moment.</summary>
+    public byte[]? DrawFace(Coat coat, int side)
+    {
+        if (screen is not { } s) return null;
+        try
+        {
+            return TrayIcons.Face(s.Renderer, s.Graphics.Drawing, coat, side);
+        }
+        catch (SharpGenException e)
+        {
+            Log.Write("could not draw the icon on the desktop thread", e);
+            return null;
+        }
     }
 
     public void Show()
@@ -190,9 +248,10 @@ internal sealed class CatView : IDisposable
         cat.SetVisible(visible);
     }
 
-    /// <summary>The marker is always above the cat.</summary>
+    /// <summary>The marker is always above the cat, and both above all others. Asking first costs far less than moving them every time.</summary>
     public void Raise()
     {
+        if (marker.IsOnTop(catVisible ? cat : null)) return;
         if (catVisible) cat.Raise();   // raising also shows it
         marker.Raise();
     }
@@ -257,6 +316,7 @@ internal sealed class CatView : IDisposable
         else Log.Write(reason, error);
         screen?.Dispose();
         screen = null;
+        drawn = null;
         failedAt = now;
     }
 }

@@ -2,7 +2,7 @@
   <PropertyGroup>
     <TargetFramework>net10.0-windows</TargetFramework>
     <!-- The number people see. Same features, same number as VERSION in scripts/build.sh of the Mac version. -->
-    <Version>0.2</Version>
+    <Version>0.3</Version>
     <Product>Meow Cursor</Product>
     <Company>Meow Cursor</Company>
     <Platforms>x64;ARM64</Platforms>

@@ -23,24 +23,29 @@ internal static class TrayIcons
         return new Icon(stream, side, side);
     }
 
-    /// <summary>Takes a moment, so call it from another thread.</summary>
-    public static Icon Face(Coat coat, int side)
+    /// <summary>Draws the face on a graphics device of its own. Takes a moment, so call it from another thread.</summary>
+    public static byte[] Face(Coat coat, int side)
+    {
+        using var graphics = GraphicsDevice.Create();
+        using var renderer = new CatRenderer(graphics);
+        return Face(renderer, graphics, coat, side);
+    }
+
+    /// <summary>Draws the face with what is there already.</summary>
+    public static byte[] Face(CatRenderer renderer, GraphicsDevice graphics, Coat coat, int side)
     {
         var pose = Anim.Stand(new AnimContext());
         // Looking at the viewer, with a little more ink so the small picture stays readable
-        using var graphics = GraphicsDevice.Create();
-        using var renderer = new CatRenderer(graphics);
-        var unitsPerPixel = FaceUnits / side;
-        var probe = Build(pose, coat, side, unitsPerPixel);
+        var probe = Build(pose, coat, side, FaceUnits / side);
         using var picture = new Picture(graphics, side, side);
-        renderer.Draw(picture.Target, side, side, probe, coat);
-        return FromPixels(picture.Read(), side);
+        renderer.Draw(picture.Target, side, side, probe, coat, inBetween: true);
+        return picture.Read();
     }
 
     private static Rig Build(in Pose pose, Coat coat, int side, float unitsPerPixel) =>
         Rig.Build(pose, -MathF.PI / 2, coat, new RigView(new Vector2(side), unitsPerPixel, 0.022f, 0.02f, 0));
 
-    private static Icon FromPixels(byte[] pixels, int side)
+    public static Icon FromPixels(byte[] pixels, int side)
     {
         using var bitmap = new Bitmap(side, side, PixelFormat.Format32bppPArgb);
         var data = bitmap.LockBits(new Rectangle(0, 0, side, side), ImageLockMode.WriteOnly, PixelFormat.Format32bppPArgb);

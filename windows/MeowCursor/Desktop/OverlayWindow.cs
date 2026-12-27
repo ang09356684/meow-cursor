@@ -19,6 +19,7 @@ internal sealed class OverlayWindow : IDisposable
     private static readonly Lazy<bool> Class = new(RegisterClass);
 
     private static readonly HWND Topmost = new(-1);   // HWND_TOPMOST
+    private const int MostWindows = 500;               // the order can change while it is read, so there has to be an end
 
     private readonly HWND window;
 
@@ -50,6 +51,26 @@ internal sealed class OverlayWindow : IDisposable
     public void Raise() => PInvoke.SetWindowPos(window, Topmost, 0, 0, 0, 0,
         SET_WINDOW_POS_FLAGS.SWP_NOACTIVATE | SET_WINDOW_POS_FLAGS.SWP_NOMOVE | SET_WINDOW_POS_FLAGS.SWP_NOSIZE
         | SET_WINDOW_POS_FLAGS.SWP_NOOWNERZORDER | SET_WINDOW_POS_FLAGS.SWP_SHOWWINDOW);
+
+    /// <summary>
+    /// True when no other window can cover this one, and only this one can cover the other. A window in doubt counts as one
+    /// that does. Windows in a higher layer, such as the Start menu, do not count: nothing gets above them.
+    /// </summary>
+    /// <param name="other">The other window of the cat, when it is visible.</param>
+    public bool IsOnTop(OverlayWindow? other)
+    {
+        if (!PInvoke.IsWindowVisible(window) || other is not null && !PInvoke.IsWindowVisible(other.window)) return false;
+        var passed = other is null;
+        var above = (other ?? this).window;
+        for (var i = 0; i < MostWindows; i++)
+        {
+            above = PInvoke.GetWindow(above, GET_WINDOW_CMD.GW_HWNDPREV);
+            if (above.IsNull) return passed;
+            if (above == window) passed = true;
+            else if (PInvoke.IsWindowVisible(above) && !SystemProbe.IsInHigherLayer(above)) return false;
+        }
+        return false;
+    }
 
     public void SetVisible(bool visible) =>
         PInvoke.ShowWindow(window, visible ? SHOW_WINDOW_CMD.SW_SHOWNOACTIVATE : SHOW_WINDOW_CMD.SW_HIDE);

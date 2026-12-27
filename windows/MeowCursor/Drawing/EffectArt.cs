@@ -2,6 +2,7 @@ using System.Numerics;
 using MeowCursor.Core.Motion;
 using MeowCursor.Core.Text;
 using Vortice.Direct2D1;
+using RawRectF = Vortice.RawRectF;
 
 namespace MeowCursor.Drawing;
 
@@ -168,6 +169,13 @@ internal sealed class EffectArt : IDisposable
     }
 
     /// <summary>A shape of size 1, made larger without making its lines thicker.</summary>
+    /// <summary>Room for one of the small pictures in any direction, with its white edge.</summary>
+    private static RawRectF Around(Vector2 at, float size)
+    {
+        var far = size * 0.8f + 4;
+        return new RawRectF(at.X - far, at.Y - far, at.X + far, at.Y + far);
+    }
+
     private void Sticker(ID2D1Geometry shape, Vector2 at, float size, float turn, uint colour, float alpha, bool shine = false)
     {
         if (size <= 0.5f) return;
@@ -180,7 +188,7 @@ internal sealed class EffectArt : IDisposable
             using var glint = s.Path(p => p.Ellipse(-0.33f, 0.10f, 0.2f, 0.16f));
             using var glintPlaced = s.Moved(glint, place);
             s.Fill(glintPlaced, Sketch.White, 0.8f);
-        });
+        }, Around(at, size));
     }
 
     private static void BuildStar(PathBuilder p)

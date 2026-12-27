@@ -3,6 +3,9 @@
 // order. The numbers come from Rig.cs; both have to change together.
 
 cbuffer Uniforms : register(b0) { float4 u[56]; };
+// The parts as seen from the camera, from RigReach.cs. A line: start and direction; 1 / length^2, lean, thickness and how it
+// grows; depth, how it grows, 1 / length. A dot: middle, depth, thickness.
+cbuffer Reach : register(b1) { float4 Lines[20 * 3], Dots[9]; };
 Texture2DArray<float4> Coats : register(t0);
 SamplerState Smooth : register(s0);
 
@@ -106,20 +109,91 @@ float dEar(float3 p, int i) {
     return min(tri(p, A, M, T), tri(p, M, B, T)) - 0.028;
 }
 
-float mapD(float3 p) {
-    float bd = length(p - float3(0.03, 0, 0.38)) - u[U_BODY].z;
-    float nearest = bd;
-    [branch] if (bd <= 0.25) {
-        float t, torso = dSpine(p, t), body = torso;
-        [loop] for (int i = 0; i < 4; i++) body = min(body, smin(torso, dLeg(p, i, t), 0.05));
-        body = min(body, smin(torso, dTail(p, t), 0.035));
-        float hb = length(p - u[U_HEAD].xyz) - u[U_BODY2].x;
-        nearest = body;
-        [branch] if (hb <= body) {
-            float head = dSkull(toHead(p)) * u[U_BODY].x;
-            head = smin(head, min(dEar(p, 0), dEar(p, 1)), 0.03);
-            nearest = smin(body, head, 0.012);
-        }
+// ---- Which parts a ray can come near to ----
+// Not in the Mac version. A part that is too far away cannot change a pixel, so its distance does not have to be calculated.
+#define ON_SPINE 1
+#define ON_LEG 2      // times 1, 2, 4, 8
+#define ON_TAIL 32
+#define ON_SKULL 64
+#define ON_EAR 128    // times 1, 2
+#define ON_HEAD (ON_SKULL | ON_EAR * 3)
+
+// What a ray finds out before it starts. All distances are never more than the real ones.
+struct Ahead {
+    float nearest;    // to the cat, anywhere on the ray
+    float2 range;     // where on the ray the cat can be closer than "band"
+    uint on, onGround;
+};
+void widen(inout float2 range, float2 depth, float open) {
+    range = float2(min(range.x, min(depth.x, depth.y) - open), max(range.y, max(depth.x, depth.y) + open));
+}
+float lineAt(int i, float2 s, float band, inout float2 range) {
+    float4 place = Lines[i * 3], size = Lines[i * 3 + 1], depth = Lines[i * 3 + 2];
+    float2 q = s - place.xy;
+    float h = saturate((dot(q, place.zw) + abs(q.x * place.w - q.y * place.z) * size.y) * size.x);
+    float far = length(q - place.zw * h), thick = max(size.z, size.z + size.w) + band, d = far - size.z - size.w * h;
+    if (far < thick) {
+        float2 to = q - place.zw * saturate(dot(q, place.zw) * size.x);
+        // Which piece of the line is this close, and how deep into its thickness the ray can go. The piece belongs to the whole
+        // line, also when the ray passes beyond its end.
+        float open = sqrt(max(thick * thick - dot(to, to), 0)), m = dot(q, place.zw) * size.x;
+        float beside = (q.x * place.w - q.y * place.z) * depth.z, w = sqrt(max(thick * thick - beside * beside, 0)) * depth.z;
+        widen(range, depth.x + depth.y * saturate(float2(m - w, m + w)), open);
+    }
+    return d;
+}
+float dotAt(int i, float2 s, float shrink, float band, inout float2 range) {
+    float4 place = Dots[i];
+    float far = length(s - place.xy), thick = (place.w + band) / shrink;
+    if (far < thick) widen(range, place.zz, sqrt(max(thick * thick - far * far, 0)));
+    return far * shrink - place.w;
+}
+Ahead lookAhead(float2 s, float band, float ground) {
+    Ahead r;
+    r.range = float2(1e9, 0);
+    r.on = 0;
+    r.onGround = 0;
+    // Parts melt together, so each of them counts a little earlier than the whole.
+    float reach = band + 0.04, count = band + 0.065, countGround = ground + 0.065;
+    float torso = smin(smin(lineAt(0, s, reach, r.range), lineAt(1, s, reach, r.range), 0.05), lineAt(2, s, reach, r.range), 0.08);
+    if (torso < count) r.on = ON_SPINE;
+    if (torso < countGround) r.onGround = ON_SPINE;
+    float body = torso;
+    [loop] for (int i = 0; i < 4; i++) {
+        float leg = smin(smin(lineAt(3 + i * 2, s, reach, r.range), lineAt(4 + i * 2, s, reach, r.range), 0.03), dotAt(i, s, 0.88, reach, r.range), 0.02);
+        if (leg < count) r.on |= ON_LEG << (uint)i;
+        if (leg < countGround) r.onGround |= ON_LEG << (uint)i;
+        body = min(body, smin(torso, leg, 0.05));
+    }
+    float tail = 1e9;
+    [unroll] for (int j = 11; j < 18; j++) tail = min(tail, lineAt(j, s, reach, r.range));
+    if (tail < count) r.on |= ON_TAIL;
+    if (tail < countGround) r.onGround |= ON_TAIL;
+    body = min(body, smin(torso, tail, 0.035));
+    float skull = smin(dotAt(4, s, 0.95, reach, r.range), min(dotAt(5, s, 1, reach, r.range), dotAt(6, s, 1, reach, r.range)), 0.07 * u[U_BODY].x);
+    skull = smin(skull, min(dotAt(7, s, 1, reach, r.range), dotAt(8, s, 1, reach, r.range)), 0.055 * u[U_BODY].x);
+    float2 ears = float2(lineAt(18, s, reach, r.range), lineAt(19, s, reach, r.range));
+    r.on |= (skull < count ? ON_SKULL : 0) | (ears.x < count ? ON_EAR : 0) | (ears.y < count ? ON_EAR * 2 : 0);
+    r.onGround |= (skull < countGround ? ON_SKULL : 0) | (ears.x < countGround ? ON_EAR : 0) | (ears.y < countGround ? ON_EAR * 2 : 0);
+    r.nearest = smin(body, smin(skull, min(ears.x, ears.y), 0.03), 0.012);
+    return r;
+}
+// The distance to the cat. Only right close to it, and when "on" has all parts near the ray.
+float mapNear(float3 p, uint on) {
+    float t, torso = 1e3;
+    [branch] if (on & ON_SPINE) torso = dSpine(p, t);
+    float body = torso;
+    [loop] for (int i = 0; i < 4; i++) {
+        [branch] if (on & (ON_LEG << (uint)i)) body = min(body, smin(torso, dLeg(p, i, t), 0.05));
+    }
+    [branch] if (on & ON_TAIL) body = min(body, smin(torso, dTail(p, t), 0.035));
+    float nearest = body;
+    [branch] if ((on & ON_HEAD) && length(p - u[U_HEAD].xyz) - u[U_BODY2].x <= body) {
+        float head = 1e3, ears = 1e3;
+        [branch] if (on & ON_SKULL) head = dSkull(toHead(p)) * u[U_BODY].x;
+        [branch] if (on & ON_EAR) ears = dEar(p, 0);
+        [branch] if (on & (ON_EAR * 2)) ears = min(ears, dEar(p, 1));
+        nearest = smin(body, smin(head, ears, 0.03), 0.012);
     }
     return nearest;
 }
@@ -209,7 +283,10 @@ float3 earColour(float3 p, int s, float lod) {
 float capAt(float3 p, float3 a, float3 b) { return saturate(dot(normalize(a - p), normalize(b - a))); }
 
 float3 material(float3 p, float px) {
-    float lod = max(0.0, log2(px * 800.0) - 0.6);
+    // Textures that are larger than anything this picture looks at are not there (CoatTextures.cs), so the numbers start later.
+    uint width, height, parts;
+    Coats.GetDimensions(width, height, parts);
+    float lod = max(0.0, log2(px * 800.0) - 0.6) - log2(1024.0 / float(width));
     float us, dT = dSpine(p, us);
     // On the round ends of rump and chest us would be the same everywhere. The margins of the texture (Coat.Margins) tell
     // their top, bottom and sides apart, so the brush can paint there.
@@ -266,53 +343,72 @@ float4 PMain(float4 position : SV_Position) : SV_Target {
     float3 vup = Y * sb + Z * cb, fwd = Y * cb - Z * sb;
     float3 ro = X * s.x + vup * s.y + T - fwd * 2.2;
 
-    float t = 0, prev = 1e9, m = 1e9, tm = 0, edge = 1e9;
+    float ink = u[U_EX].w, border = u[U_EY].w, total = ink + border;
+    // The shadow is calculated 0.07 above the ground and reaches 0.17 far.
+    float band = total + upp * 2.0, ground = 0.17 + 0.07 * cb;
+    Ahead ahead = lookAhead(s, band, ground);
+    uint on = ahead.on;
+
+    float t = max(ahead.range.x, 0), prev = 1e9, m = 1e9, tm = 0, edge = 1e9;
     bool falling = false, hit = false;
-    [loop] for (int i = 0; i < 72; i++) {
-        if (t >= 4.6) break;
-        float d = mapD(ro + fwd * t);
-        if (d < 0.0012) { hit = true; break; }
-        if (d < m) { m = d; tm = t; }
-        if (d < prev) falling = true;
-        else if (falling) { edge = min(edge, prev); falling = false; }
-        prev = d;
-        t += max(d * 0.85, 0.003);
+    [branch] if (ahead.nearest < band) {
+        [loop] for (int i = 0; i < 72; i++) {
+            if (t >= ahead.range.y) break;
+            float d = mapNear(ro + fwd * t, on);
+            if (d < 0.0012) { hit = true; t += d - 0.0006; break; }
+            if (d < m) { m = d; tm = t; }
+            if (d < prev) falling = true;
+            else if (falling) { edge = min(edge, prev); falling = false; }
+            prev = d;
+            t += max(d * 0.85, 0.003);
+        }
     }
-    float ink = u[U_EX].w, border = u[U_EY].w;
     float3 inkC = u[U_INK].rgb;
 
+    // Missed, but close: look for the closest point.
+    [branch] if (!hit && m < band) {
+        float w = max(m, upp);
+        [loop] for (int j = 0; j < 5; j++) {
+            float2 d = 0;
+            [loop] for (int k = 0; k < 2; k++) {
+                float there = mapNear(ro + fwd * (k == 0 ? tm - w : tm + w), on);
+                d = k == 0 ? float2(there, d.y) : float2(d.x, there);
+            }
+            if (d.x < m) { m = d.x; tm -= w; }
+            else if (d.y < m) { m = d.y; tm += w; }
+            w *= 0.5;
+        }
+    }
+    // The graphics driver compiles this shader at the first start. Every place that calls mapNear or material makes that longer,
+    // so the cat and the soft edge around it share theirs.
+    float3 p = ro + fwd * (hit ? t : tm), c = float3(1, 1, 1);
+    [branch] if (hit || m < upp) c = material(p, upp);
     [branch] if (hit) {
-        float3 p = ro + fwd * t;
-        float2 e = float2(1, -1) * 0.0025;
-        float3 N = normalize(e.xyy * mapD(p + e.xyy) + e.yyx * mapD(p + e.yyx) + e.yxy * mapD(p + e.yxy) + e.xxx * mapD(p + e.xxx));
+        float3 N = 0;
+        [loop] for (int k = 0; k < 4; k++) {
+            float3 e = float3(k == 0 || k == 3 ? 1 : -1, k == 2 || k == 3 ? 1 : -1, k == 1 || k == 3 ? 1 : -1);
+            N += e * mapNear(p + e * 0.0025, on);
+        }
+        N = normalize(N);
         float3 L = normalize(X * -0.45 + Y * -0.55 + Z * 0.80);
-        float3 c = material(p, upp);
         float lum = dot(c, float3(0.3, 0.6, 0.1)), nl = dot(N, L);
         c *= lerp(float3(0.80, 0.79, 0.86), float3(1, 1, 1), smoothstep(-0.20, 0.10, nl));
         c += (1.0 - lum) * 0.085 * smoothstep(0.35, 0.95, nl);
         c = lerp(c, lerp(inkC, c, 0.10), 1.0 - smoothstep(ink * 0.75 - upp * 0.5, ink * 0.75 + upp * 0.5, edge));
         return float4(c, 1);
     }
-    // Missed: the outline (a dark line and a white edge, like a sticker) and the shadow on the ground.
-    float total = ink + border, a = 0;
-    float3 c = float3(1, 1, 1);
-    [branch] if (m < total + upp * 2.0) {
-        float w = max(m, upp);
-        [loop] for (int j = 0; j < 5; j++) {
-            float d1 = mapD(ro + fwd * (tm - w)), d2 = mapD(ro + fwd * (tm + w));
-            if (d1 < m) { m = d1; tm -= w; }
-            else if (d2 < m) { m = d2; tm += w; }
-            w *= 0.5;
-        }
+    // The outline (a dark line and a white edge, like a sticker) and the shadow on the ground.
+    float a = 0;
+    if (m < band) {
         a = 1.0 - smoothstep(total - upp * 0.5, total + upp * 0.5, m);
-        c = lerp(inkC, float3(1, 1, 1), smoothstep(ink - upp * 0.5, ink + upp * 0.5, m));
-        [branch] if (m < upp) c = lerp(material(ro + fwd * tm, upp), c, saturate(m / upp));
+        float3 outline = lerp(inkC, float3(1, 1, 1), smoothstep(ink - upp * 0.5, ink + upp * 0.5, m));
+        c = m < upp ? lerp(c, outline, saturate(m / upp)) : outline;
     }
     float sh = 0;
-    [branch] if (a < 0.999) {
+    [branch] if (a < 0.999 && ahead.nearest < ground) {
         // Where the ray meets the ground
         float3 g = X * s.x + Y * (s.y / sb) + Z * 0.07 + T;
-        sh = u[U_EZ].w * (1.0 - smoothstep(-0.03, 0.17, mapD(g)));
+        sh = u[U_EZ].w * (1.0 - smoothstep(-0.03, 0.17, mapNear(g, ahead.onGround)));
     }
     return float4(c * a, a + sh * (1.0 - a));
 }

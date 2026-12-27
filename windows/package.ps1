@@ -16,9 +16,10 @@ $folder = Join-Path $work 'Meow Cursor'
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 
 function Invoke-Publish([string]$Project) {
-    # One file for each program, and .NET is looked for in the folder "runtime" and nowhere else.
+    # One file for each program, and .NET is looked for in the folder "runtime" and nowhere else. ReadyToRun: compiled now, so the
+    # program does not have to do it at every start.
     dotnet publish "$root\$Project" -c Release -r win-x64 -o $folder --nologo -v quiet -p:Platform=x64 -p:SelfContained=false -p:PublishSingleFile=true `
-        -p:DebugType=none -p:AppHostDotNetSearch=AppRelative -p:AppHostRelativeDotNet=runtime -p:ValidateExecutableReferencesMatchSelfContained=false
+        -p:DebugType=none -p:PublishReadyToRun=true -p:AppHostDotNetSearch=AppRelative -p:AppHostRelativeDotNet=runtime -p:ValidateExecutableReferencesMatchSelfContained=false
     if ($LASTEXITCODE) { throw "$Project was not built." }
     # What is left here looks like the program, but cannot start without the folder "runtime" next to it.
     Remove-Item "$root\$Project\bin\x64\Release\net10.0-windows\win-x64" -Recurse -Force -ErrorAction SilentlyContinue

@@ -17,30 +17,46 @@ namespace MeowCursor.Drawing;
 /// </summary>
 internal sealed class CoatTextures(GraphicsDevice graphics) : IDisposable
 {
-    /// <summary>One coat takes about 50 MB on the graphics card.</summary>
-    private const int Kept = 4, MipLevels = 7;
+    /// <summary>One coat takes about 50 MB on the graphics card in full size, and a quarter of that for every step down.</summary>
+    private const int Kept = 4, MipLevels = 7, Spare = 1;
     private const Format Pixels = Format.R8G8B8A8_UNorm;
 
-    private readonly List<(string Id, CoatLook Look, ID3D11Texture2D Texture, ID3D11ShaderResourceView View)> known = [];
+    private readonly List<(string Id, CoatLook Look, int Step, ID3D11Texture2D Texture, ID3D11ShaderResourceView View)> known = [];
+    private Coat? last;
+    private int lastStep;
+
+    /// <summary>The largest texture a picture looks at: 0 is the full size, every step is half as wide. The same rule as "lod" in the shader.</summary>
+    /// <param name="unitsPerPixel">How much of the cat one pixel covers.</param>
+    public static int StepFor(float unitsPerPixel) => (int)Math.Clamp(MathF.Floor(MathF.Log2(unitsPerPixel * 800) - 0.6f), 0, MipLevels - 1);
 
     /// <summary>Only the parts whose look changed are drawn again. Eyes, nose and inner ears go straight to the shader.</summary>
-    public ID3D11ShaderResourceView For(Coat coat)
+    /// <param name="coat">The coat.</param>
+    /// <param name="step">See <see cref="StepFor"/>. A new one is a step larger than that, so the cat can grow to twice its size, or go to
+    /// a monitor with twice the scale, without a pause for drawing the coat again. Far too large ones are thrown away.</param>
+    /// <param name="keepsLarger">Larger ones stay: the next picture will need them again.</param>
+    public ID3D11ShaderResourceView For(Coat coat, int step = 0, bool keepsLarger = false)
     {
+        // The cat on the desktop asks with the same coat for every picture.
+        if (ReferenceEquals(coat, last) && step == lastStep && known.Count > 0) return known[^1].View;
         var look = CoatLook.Of(coat);
         var i = known.FindIndex(k => k.Id == coat.Id);
-        if (i >= 0)
+        if (i >= 0 && known[i].Step <= step && (keepsLarger || known[i].Step >= step - 1 - Spare))
         {
             var hit = known[i];
-            Paint(coat, look.PartsSince(hit.Look), hit.Texture);
+            Paint(coat, look.PartsSince(hit.Look), hit.Texture, hit.Step);
             known.RemoveAt(i);
             known.Add(hit with { Look = look });
+            (last, lastStep) = (coat, step);
             return hit.View;
         }
+        if (i >= 0) Drop(i);
         while (known.Count >= Kept) Drop(0);
-        var texture = Create();
+        var size = Math.Max(0, step - Spare);
+        var texture = Create(size);
         var view = graphics.Device.CreateShaderResourceView(texture);
-        known.Add((coat.Id, look, texture, view));
-        Paint(coat, Enumerable.Range(0, Coat.Parts.Count).ToList(), texture);
+        known.Add((coat.Id, look, size, texture, view));
+        Paint(coat, Enumerable.Range(0, Coat.Parts.Count).ToList(), texture, size);
+        (last, lastStep) = (coat, step);
         return view;
     }
 
@@ -51,49 +67,54 @@ internal sealed class CoatTextures(GraphicsDevice graphics) : IDisposable
 
     private void Drop(int i)
     {
+        last = null;
         known[i].View.Dispose();
         known[i].Texture.Dispose();
         known.RemoveAt(i);
     }
 
-    private ID3D11Texture2D Create() => graphics.Device.CreateTexture2D(new Texture2DDescription
+    private ID3D11Texture2D Create(int step) => graphics.Device.CreateTexture2D(new Texture2DDescription
     {
-        Width = CoatOutline.TextureSize,
-        Height = CoatOutline.TextureSize,
+        Width = (uint)(CoatOutline.TextureSize >> step),
+        Height = (uint)(CoatOutline.TextureSize >> step),
         ArraySize = (uint)Coat.Parts.Count,
-        MipLevels = MipLevels,
+        MipLevels = (uint)(MipLevels - step),
         Format = Pixels,
         SampleDescription = new SampleDescription(1, 0),
-        BindFlags = BindFlags.ShaderResource | BindFlags.RenderTarget,
-        MiscFlags = ResourceOptionFlags.GenerateMips,
+        BindFlags = BindFlags.ShaderResource,
     });
 
-    private void Paint(Coat coat, IReadOnlyList<int> parts, ID3D11Texture2D all)
+    private void Paint(Coat coat, IReadOnlyList<int> parts, ID3D11Texture2D all, int step)
     {
         if (parts.Count == 0) return;
-        const int size = CoatOutline.TextureSize;
-        // Direct2D cannot draw into one layer of a stack, so every part goes through a single picture.
-        using var page = graphics.Device.CreateTexture2D(new Texture2DDescription
-        {
-            Width = size,
-            Height = size,
-            ArraySize = 1,
-            MipLevels = 1,
-            Format = Pixels,
-            SampleDescription = new SampleDescription(1, 0),
-            BindFlags = BindFlags.RenderTarget | BindFlags.ShaderResource,
-        });
+        // Direct2D cannot draw into one layer of a stack, nor into a texture with smaller sizes. So every part is drawn on a page
+        // of its own, made smaller in a second place, and only the sizes that are looked at are kept.
+        using var page = CreatePage(1);
+        using var sizes = CreatePage(MipLevels);
+        using var view = graphics.Device.CreateShaderResourceView(sizes);
         using var target = graphics.OpenForDrawing(page, Pixels);
         using var painter = new CoatPainter(graphics);
         foreach (var part in parts)
         {
             painter.Paint(coat, part, target);
-            graphics.Context.CopySubresourceRegion(all, (uint)(part * MipLevels), 0, 0, 0, page, 0);
+            graphics.Context.CopySubresourceRegion(sizes, 0, 0, 0, 0, page, 0);
+            graphics.Context.GenerateMips(view);
+            for (var level = step; level < MipLevels; level++)
+                graphics.Context.CopySubresourceRegion(all, (uint)(part * (MipLevels - step) + level - step), 0, 0, 0, sizes, (uint)level);
         }
-        // For all of them: Direct3D does not reliably do it for a single layer.
-        using var view = graphics.Device.CreateShaderResourceView(all);
-        graphics.Context.GenerateMips(view);
     }
+
+    private ID3D11Texture2D CreatePage(int levels) => graphics.Device.CreateTexture2D(new Texture2DDescription
+    {
+        Width = CoatOutline.TextureSize,
+        Height = CoatOutline.TextureSize,
+        ArraySize = 1,
+        MipLevels = (uint)levels,
+        Format = Pixels,
+        SampleDescription = new SampleDescription(1, 0),
+        BindFlags = BindFlags.RenderTarget | BindFlags.ShaderResource,
+        MiscFlags = levels > 1 ? ResourceOptionFlags.GenerateMips : ResourceOptionFlags.None,
+    });
 }
 
 /// <summary>Draws the patches and stripes of one body part, later ones on top.</summary>

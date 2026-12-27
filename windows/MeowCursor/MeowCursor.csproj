@@ -10,6 +10,8 @@
     <!-- Made from assets/AppIcon.icns of the Mac version. -->
     <ApplicationIcon>MeowCursor.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Counting which code runs often costs more at the start than it brings later: most of the work is in the shader. -->
+    <TieredPGO>false</TieredPGO>
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="MeowCursor.ico" LogicalName="MeowCursor.ico" />

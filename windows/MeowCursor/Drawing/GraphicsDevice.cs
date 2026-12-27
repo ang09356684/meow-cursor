@@ -35,10 +35,14 @@ internal sealed class GraphicsDevice : IDisposable
         Canvas.UnitMode = UnitMode.Pixels;
     }
 
+    /// <summary>Test only: pretend that this computer has no graphics card.</summary>
+    public static bool WithoutCard { get; set; }
+
     /// <summary>Falls back to drawing without a graphics card, slower but correct.</summary>
     /// <param name="software">Always without the card. Tests use it to get the same pixels everywhere.</param>
     public static GraphicsDevice Create(bool software = false)
     {
+        software |= WithoutCard;
         if (!software && TryCreate(DriverType.Hardware) is { } hardware) return hardware;
         if (!software) Log.Write("no usable graphics card, drawing in software");
         return TryCreate(DriverType.Warp) ?? throw new InvalidOperationException("Direct3D 11 is not available on this computer.");

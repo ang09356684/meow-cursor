@@ -70,6 +70,9 @@ public sealed class Rig
         return inverse.Transposed * (Xyz(u[uniform]) - Xyz(u[5]));
     }
 
+    /// <summary>A direction in the world.</summary>
+    internal Vector3 Turned(int uniform) => new Mat3(Xyz(u[2]), Xyz(u[3]), Xyz(u[4])).Transposed * Xyz(u[uniform]);
+
     /// <summary>Only the head is left: everything else becomes a small dot inside it. The dots stay apart, or the shader could not tell a direction.</summary>
     public void KeepOnlyHead()
     {

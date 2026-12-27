@@ -9,12 +9,14 @@ public static class CoatTemplates
     private static readonly string[] Order =
         ["white", "black", "grey", "tuxedo", "greywhite", "cow", "orange", "orangewhite", "tabby", "silver", "calico", "tortie", "siamese"];
 
-    private static readonly Lazy<IReadOnlyList<Coat>> Loaded = new(() => Order.Select(Load).ToList());
+    // One by one: at the start of the program only the first pick is needed.
+    private static readonly Dictionary<string, Lazy<Coat>> Loaded = Order.ToDictionary(id => id, id => new Lazy<Coat>(() => Load(id)));
+    private static readonly Lazy<IReadOnlyList<Coat>> Everything = new(() => Order.Select(id => Loaded[id].Value).ToList());
 
-    public static IReadOnlyList<Coat> All => Loaded.Value;
+    public static IReadOnlyList<Coat> All => Everything.Value;
 
     /// <summary>The cat that is there before the user made one.</summary>
-    public static Coat FirstPick => All.First(c => c.Id == "calico");
+    public static Coat FirstPick => Loaded["calico"].Value;
 
     private static Coat Load(string id)
     {

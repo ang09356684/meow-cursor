@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using MeowCursor.Core.Coats;
 using MeowCursor.Core.Motion;
 using MeowCursor.Guard;
 using MeowCursor.Safety;
@@ -93,6 +94,26 @@ internal sealed class DesktopLoop : ICat
         brain.Play(mode);
         pace.Restart(Now);
     });
+
+    /// <summary>The face of a cat for the notification area, premultiplied and blue first. Null when it cannot be drawn here.</summary>
+    public Task<byte[]?> DrawFace(Coat coat, int side)
+    {
+        // The answer must not continue on the desktop thread.
+        var answer = new TaskCompletionSource<byte[]?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        Post(() =>
+        {
+            try
+            {
+                answer.SetResult(view.DrawFace(coat, side));
+            }
+            catch (Exception e)
+            {
+                // Whoever asked has to deal with it. The cat goes on without an icon.
+                answer.SetException(e);
+            }
+        });
+        return answer.Task;
+    }
 
     /// <summary>Test only: stops answering, the way a real hang would.</summary>
     public void Hang() => Post(() =>
@@ -246,7 +267,7 @@ internal sealed class DesktopLoop : ICat
         pace.Note(now, moved || buttons.IsTouched || louder || frame.Active || redraw);
         // Both are always asked, so that the pace stays even.
         var due = pace.ShouldDrawCat(now, refresh);
-        if ((due || redraw) && !view.IsAside) view.DrawCat(frame, look, layout, space.ToScreen(frame.Root), now);
+        if ((due || redraw) && !view.IsAside) view.DrawCat(frame, look, layout, space.ToScreen(frame.Root), now, always: redraw);
         view.DrawMarker(frame, look, layout, space.Pointer, shape, cursor.CursorHidden, now);
         redraw = false;
         if (!view.IsReady) nextCheck = 0;

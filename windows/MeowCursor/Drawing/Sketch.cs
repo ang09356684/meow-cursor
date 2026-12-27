@@ -102,11 +102,14 @@ internal sealed class Sketch : IDisposable
     public void Clip(ID2D1Geometry shape, Action draw) => Layer(shape, 1, draw);
 
     /// <summary>Fades the group as a whole, or the lines below would shine through.</summary>
-    public void Faded(float alpha, Action draw)
+    /// <param name="alpha">0 is gone, 1 is all there.</param>
+    /// <param name="draw">Does the drawing.</param>
+    /// <param name="within">Everything is drawn inside of this. Without it the group takes as much work as the whole picture.</param>
+    public void Faded(float alpha, Action draw, RawRectF? within = null)
     {
         if (alpha <= 0.01f) return;
         if (alpha >= 0.995f) draw();
-        else Layer(null, alpha, draw);
+        else Layer(null, alpha, draw, within);
     }
 
     /// <summary>Mixes two colours, t = 1 is all of the second one.</summary>
@@ -126,11 +129,11 @@ internal sealed class Sketch : IDisposable
         round.Dispose();
     }
 
-    private void Layer(ID2D1Geometry? mask, float alpha, Action draw)
+    private void Layer(ID2D1Geometry? mask, float alpha, Action draw, RawRectF? within = null)
     {
         canvas.PushLayer(new LayerParameters1
         {
-            ContentBounds = new RawRectF(float.NegativeInfinity, float.NegativeInfinity, float.PositiveInfinity, float.PositiveInfinity),
+            ContentBounds = within ?? new RawRectF(float.NegativeInfinity, float.NegativeInfinity, float.PositiveInfinity, float.PositiveInfinity),
             GeometricMask = mask,
             MaskAntialiasMode = AntialiasMode.PerPrimitive,
             MaskTransform = Matrix3x2.Identity,

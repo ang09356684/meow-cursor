@@ -105,16 +105,19 @@ Windows 加「截圖不拍到貓」開關要改的地方：
 
 **0.4 版的結果**（2026-12-27，一台 Windows 11，定義檔是當天的）
 
+下載頁的 Windows 檔案當天晚上換過一次，版本號不變，改成從 `0fa0c80` 打包（多了背對轉向和呼嚕踏步）。檔案變了，所以重測，下面是新檔案的結果，跟舊檔案一樣。
+
 - 用 Edge 從下載頁下載：下載列沒有警告，Defender 沒有紀錄。
 - Defender 掃 zip 和解壓縮後的檔案：沒有發現問題。
-- 解壓縮後從檔案總管打開：只有藍色的 SmartScreen 警告，跟 README 寫的一樣。看到後就關掉，沒有按「仍要執行」；同一個檔案沒有「來自網路」的標記時，能正常啟動。
+- 解壓縮後從檔案總管打開：只有藍色的 SmartScreen 警告，跟 README 寫的一樣。看到後就關掉，沒有按「仍要執行」。
+- 同一個 zip 沒有「來自網路」的標記時，能正常啟動，貓會跟著滑鼠走，正常結束後系統指標會回來。
 - 還沒試：直接在 zip 裡打開、Chrome 和 Firefox、別台電腦、Windows 10。
 
-| v0.4 的檔案 | SHA-256 |
+| v0.4 的檔案（換過後） | SHA-256 |
 |---|---|
-| `Meow-Cursor-0.4-Windows-x64.zip` | `a314d11f369a58438187a3f8984097916552f70702c129693312f8a750543daf` |
-| `MeowCursor.exe` | `9c8f770b917ddf61052934088170fcd98ee7b5f576e9123af7b2664523183a3b` |
-| `MeowCursor.Guard.exe` | `3d1071c980d78d0f3de37caacbe46ccab5c36f0df96648fb5e2d12995144e20c` |
+| `Meow-Cursor-0.4-Windows-x64.zip` | `983332ffc81a2463beb8912450dec27c5e73275289459c864915f04b5b0d1bd7` |
+| `MeowCursor.exe` | `271bbd3e6f2d34d93ec77561fe8c88c113245734b6da9ff9c2d4ab33a7783f30` |
+| `MeowCursor.Guard.exe` | `55c36967712e8a12cd2b0ef1ea7de9aa29aad0a29514a169711236bf565f2479` |
 
 **被擋的話**：由使用者把檔案送到 [Microsoft 的誤報頁面](https://www.microsoft.com/wdsi/filesubmission)，要登入，不要代送。長期的做法是簽章。每次發新版檔案都會變，要重測。
 

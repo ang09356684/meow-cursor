@@ -45,7 +45,7 @@ final class PaintCanvas {
     }
     /// 放大時框外看不到，不能畫，拖了是轉動
     private func open(_ e: NSEvent) -> Bool {
-        guard stage.look != .whole else { return true }
+        guard stage.framed else { return true }
         let b = view.bounds, y = view.convert(e.locationInWindow, from: nil).y; return y > b.minY + CGFloat(PanelLens.trim) && y < b.maxY - CGFloat(PanelLens.lid)
     }
     /// 回傳有沒有點到貓；沒有的話是要轉動

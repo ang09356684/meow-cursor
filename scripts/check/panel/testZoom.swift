@@ -70,6 +70,11 @@ private final class Fingers: NSEvent {
     for p in PanelFacing.allCases { b.tap("看\(p.title)"); settle(); ok(off() < 0.12 && st.span == near, "放大看頭時轉到\(p.title)，頭還在中間 \(off())") }
     b.move(.leftMouseDown, CGPoint(x: 220, y: 300)); b.move(.leftMouseDragged, CGPoint(x: 300, y: 300)); b.move(.leftMouseUp, CGPoint(x: 300, y: 300)); settle(); ok(off() < 0.12, "拖曳轉動也是")
     var lost: [String] = []; for a in PanelMotion.rows.flatMap(\.actions) { st.play(a.mode); for _ in 0..<Int(a.length * 60) { st.step(1 / 60); if off() > 0.5 { lost.append(a.mode.rawValue); break } } }; ok(lost.isEmpty, "放大看頭時做每個動作，頭都在畫面裡 \(lost)")
+    // 鏡頭還在移動時就轉動，也要看著頭；縮回整隻的路上，框線要留到縮完
+    st.see(.whole); b.tap("看右側"); settle(); st.see(.head); settle(); let still = st.center; b.tap("看左側"); st.see(.whole); settle()
+    st.see(.head); for _ in 0..<4 { st.step(1 / 60) }; st.turn(to: .right); settle(); ok(st.look == .head && close(st.center, still, 0.01), "還沒拉近完就轉動，看的還是頭 \(st.center - still)")
+    let state = tr("stage.working"); ok(!b.says(state), "放大時不顯示狀態文字"); st.see(.whole); for _ in 0..<4 { st.step(1 / 60) }; pump(0.02)
+    ok(st.span < whole.0 && !b.says(state), "還沒縮完，框線還在 \(whole.0 / st.span)"); settle(); wait { b.says(state) }; ok(st.span == whole.0 && b.says(state), "縮完才拿掉框線"); st.see(.head)
     settle(); b.tap("調整毛色"); settle(); ok(st.look == .head, "換頁不會跳回整隻"); b.tap("選\(other.name)"); settle(); ok(st.look == .whole, "換一隻貓就回到整隻"); b.tap("選\(c.name)"); settle()
 
     // 放大畫花紋
